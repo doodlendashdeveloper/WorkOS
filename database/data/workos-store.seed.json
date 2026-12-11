@@ -1,0 +1,1681 @@
+{
+  "currentUserId": "emp-1",
+  "departments": [
+    {
+      "id": "dept-eng",
+      "name": "Engineering",
+      "leadId": "emp-2",
+      "budget": "$1.4M",
+      "productivity": 92,
+      "teams": [
+        "Platform Core",
+        "Frontend Systems",
+        "DevOps & Cloud"
+      ],
+      "description": "Core platform architecture, web applications, API reliability, and cloud infrastructure."
+    },
+    {
+      "id": "dept-prod",
+      "name": "Product & Design",
+      "leadId": "emp-3",
+      "budget": "$620K",
+      "productivity": 89,
+      "teams": [
+        "Product Strategy",
+        "UX Design",
+        "Design Systems"
+      ],
+      "description": "Product discovery, user experience architecture, and enterprise design language."
+    },
+    {
+      "id": "dept-ops",
+      "name": "Operations & People",
+      "leadId": "emp-1",
+      "budget": "$480K",
+      "productivity": 94,
+      "teams": [
+        "People Ops",
+        "Finance & Legal",
+        "Workplace"
+      ],
+      "description": "Workforce planning, compliance, employee lifecycle, and operational excellence."
+    },
+    {
+      "id": "dept-growth",
+      "name": "Growth & Success",
+      "leadId": "emp-5",
+      "budget": "$710K",
+      "productivity": 86,
+      "teams": [
+        "Enterprise Sales",
+        "Customer Success",
+        "Solutions"
+      ],
+      "description": "Enterprise onboarding, customer retention, and strategic account expansion."
+    }
+  ],
+  "employees": [
+    {
+      "id": "emp-1",
+      "name": "Shahrukh Ahmed",
+      "email": "shahrukh@workos.io",
+      "initials": "SA",
+      "color": "#6366F1",
+      "designation": "VP of Operations",
+      "departmentId": "dept-ops",
+      "department": "Operations & People",
+      "team": "People Ops",
+      "role": "Admin",
+      "joiningDate": "2023-02-14",
+      "status": "Active",
+      "location": "San Francisco, US",
+      "phone": "+1 (415) 555-0142",
+      "utilization": 94,
+      "skills": [
+        "Operations",
+        "Workforce Strategy",
+        "OKRs",
+        "Governance"
+      ]
+    },
+    {
+      "id": "emp-2",
+      "name": "Elena Rostova",
+      "email": "elena@workos.io",
+      "initials": "ER",
+      "color": "#0EA5E9",
+      "designation": "Principal Systems Architect",
+      "departmentId": "dept-eng",
+      "department": "Engineering",
+      "team": "Platform Core",
+      "role": "Manager",
+      "joiningDate": "2023-05-01",
+      "status": "Active",
+      "location": "New York, US",
+      "phone": "+1 (212) 555-0198",
+      "utilization": 91,
+      "skills": [
+        "Distributed Systems",
+        "Node.js",
+        "PostgreSQL",
+        "Security"
+      ]
+    },
+    {
+      "id": "emp-3",
+      "name": "Marcus Vance",
+      "email": "marcus@workos.io",
+      "initials": "MV",
+      "color": "#10B981",
+      "designation": "Head of Product Design",
+      "departmentId": "dept-prod",
+      "department": "Product & Design",
+      "team": "Design Systems",
+      "role": "Manager",
+      "joiningDate": "2023-08-19",
+      "status": "Active",
+      "location": "Austin, US",
+      "phone": "+1 (512) 555-0173",
+      "utilization": 88,
+      "skills": [
+        "Design Systems",
+        "Figma",
+        "User Research",
+        "Prototyping"
+      ]
+    },
+    {
+      "id": "emp-4",
+      "name": "Priya Nair",
+      "email": "priya@workos.io",
+      "initials": "PN",
+      "color": "#8B5CF6",
+      "designation": "Senior Frontend Engineer",
+      "departmentId": "dept-eng",
+      "department": "Engineering",
+      "team": "Frontend Systems",
+      "role": "Employee",
+      "joiningDate": "2024-01-10",
+      "status": "Remote",
+      "location": "Toronto, CA",
+      "phone": "+1 (416) 555-0129",
+      "utilization": 95,
+      "skills": [
+        "TypeScript",
+        "Bootstrap 5",
+        "Accessibility",
+        "Performance"
+      ]
+    },
+    {
+      "id": "emp-5",
+      "name": "David Kim",
+      "email": "david@workos.io",
+      "initials": "DK",
+      "color": "#F59E0B",
+      "designation": "Director of Customer Success",
+      "departmentId": "dept-growth",
+      "department": "Growth & Success",
+      "team": "Customer Success",
+      "role": "Manager",
+      "joiningDate": "2023-11-06",
+      "status": "Active",
+      "location": "Seattle, US",
+      "phone": "+1 (206) 555-0164",
+      "utilization": 84,
+      "skills": [
+        "Enterprise Onboarding",
+        "Account Strategy",
+        "Analytics"
+      ]
+    },
+    {
+      "id": "emp-6",
+      "name": "Sofia Alvarez",
+      "email": "sofia@workos.io",
+      "initials": "SA",
+      "color": "#EC4899",
+      "designation": "Product Manager",
+      "departmentId": "dept-prod",
+      "department": "Product & Design",
+      "team": "Product Strategy",
+      "role": "Employee",
+      "joiningDate": "2024-04-22",
+      "status": "Active",
+      "location": "Chicago, US",
+      "phone": "+1 (312) 555-0181",
+      "utilization": 89,
+      "skills": [
+        "Roadmapping",
+        "Agile Delivery",
+        "SQL",
+        "Stakeholder Mgmt"
+      ]
+    },
+    {
+      "id": "emp-7",
+      "name": "Liam O'Connor",
+      "email": "liam@workos.io",
+      "initials": "LO",
+      "color": "#14B8A6",
+      "designation": "DevOps & Cloud Engineer",
+      "departmentId": "dept-eng",
+      "department": "Engineering",
+      "team": "DevOps & Cloud",
+      "role": "Employee",
+      "joiningDate": "2024-07-15",
+      "status": "On Leave",
+      "location": "Dublin, IE",
+      "phone": "+353 1 555 0140",
+      "utilization": 78,
+      "skills": [
+        "Kubernetes",
+        "Terraform",
+        "CI/CD",
+        "Observability"
+      ]
+    },
+    {
+      "id": "emp-8",
+      "name": "Hannah Chen",
+      "email": "hannah@workos.io",
+      "initials": "HC",
+      "color": "#EF4444",
+      "designation": "People Operations Specialist",
+      "departmentId": "dept-ops",
+      "department": "Operations & People",
+      "team": "People Ops",
+      "role": "Employee",
+      "joiningDate": "2025-01-20",
+      "status": "Active",
+      "location": "San Francisco, US",
+      "phone": "+1 (415) 555-0115",
+      "utilization": 90,
+      "skills": [
+        "HRIS",
+        "Performance Cycles",
+        "Compliance",
+        "Talent Ops"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-1",
+      "code": "WOS-204",
+      "name": "WorkOS Enterprise Portal v2.4",
+      "description": "Unified workforce portal redesign introducing modular workspaces, real-time time tracking, and executive KPI reporting.",
+      "managerId": "emp-2",
+      "teamIds": [
+        "emp-1",
+        "emp-2",
+        "emp-3",
+        "emp-4",
+        "emp-6"
+      ],
+      "department": "Engineering",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-12-28",
+      "progress": 76,
+      "status": "Active",
+      "priority": "Critical",
+      "budget": "$185,000"
+    },
+    {
+      "id": "proj-2",
+      "code": "SEC-118",
+      "name": "SOC2 Type II Compliance & RBAC Audit",
+      "description": "Zero-trust access control hardening, automated audit trails, and role permission boundary verification across all modules.",
+      "managerId": "emp-1",
+      "teamIds": [
+        "emp-1",
+        "emp-2",
+        "emp-7",
+        "emp-8"
+      ],
+      "department": "Operations & People",
+      "startDate": "2026-10-15",
+      "dueDate": "2026-12-20",
+      "progress": 88,
+      "status": "Active",
+      "priority": "High",
+      "budget": "$92,000"
+    },
+    {
+      "id": "proj-3",
+      "code": "DES-092",
+      "name": "Horizon Component Library & Accessibility",
+      "description": "WCAG AA compliant UI token system, data table patterns, and responsive mobile drawers for cross-product consistency.",
+      "managerId": "emp-3",
+      "teamIds": [
+        "emp-3",
+        "emp-4",
+        "emp-6"
+      ],
+      "department": "Product & Design",
+      "startDate": "2026-11-01",
+      "dueDate": "2027-01-15",
+      "progress": 64,
+      "status": "Active",
+      "priority": "High",
+      "budget": "$64,000"
+    },
+    {
+      "id": "proj-4",
+      "code": "CSX-301",
+      "name": "Enterprise Onboarding Automation",
+      "description": "Automated customer workspace provisioning, health score triggers, and milestone playbooks for enterprise accounts.",
+      "managerId": "emp-5",
+      "teamIds": [
+        "emp-5",
+        "emp-6",
+        "emp-8"
+      ],
+      "department": "Growth & Success",
+      "startDate": "2026-11-10",
+      "dueDate": "2027-01-30",
+      "progress": 42,
+      "status": "At Risk",
+      "priority": "Medium",
+      "budget": "$78,000"
+    },
+    {
+      "id": "proj-5",
+      "code": "INF-150",
+      "name": "Multi-Region Telemetry & Failover",
+      "description": "Active-active failover drills, latency budgets, and automated backup verification across EU and US clusters.",
+      "managerId": "emp-7",
+      "teamIds": [
+        "emp-2",
+        "emp-7"
+      ],
+      "department": "Engineering",
+      "startDate": "2026-12-01",
+      "dueDate": "2027-02-18",
+      "progress": 28,
+      "status": "Planning",
+      "priority": "Medium",
+      "budget": "$110,000"
+    },
+    {
+      "id": "proj-6",
+      "code": "POP-084",
+      "name": "Q4 Annual Performance & Calibration Cycle",
+      "description": "Company-wide 360 review rollout, KPI alignment scoring, and compensation calibration dashboards.",
+      "managerId": "emp-8",
+      "teamIds": [
+        "emp-1",
+        "emp-5",
+        "emp-8"
+      ],
+      "department": "Operations & People",
+      "startDate": "2026-09-15",
+      "dueDate": "2026-12-05",
+      "progress": 100,
+      "status": "Completed",
+      "priority": "Low",
+      "budget": "$35,000"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "ms-1",
+      "projectId": "proj-1",
+      "title": "Core Application Shell & Sidebar Navigation",
+      "dueDate": "2026-11-20",
+      "ownerId": "emp-3",
+      "status": "Completed",
+      "progress": 100
+    },
+    {
+      "id": "ms-2",
+      "projectId": "proj-1",
+      "title": "Real-Time Time Tracking & Kanban Drag-Drop",
+      "dueDate": "2026-12-14",
+      "ownerId": "emp-4",
+      "status": "In Progress",
+      "progress": 80
+    },
+    {
+      "id": "ms-3",
+      "projectId": "proj-1",
+      "title": "Executive Analytics & CSV Export Release",
+      "dueDate": "2026-12-26",
+      "ownerId": "emp-2",
+      "status": "Pending",
+      "progress": 35
+    },
+    {
+      "id": "ms-4",
+      "projectId": "proj-2",
+      "title": "RBAC Permission Matrix Verification",
+      "dueDate": "2026-12-12",
+      "ownerId": "emp-1",
+      "status": "In Progress",
+      "progress": 90
+    },
+    {
+      "id": "ms-5",
+      "projectId": "proj-2",
+      "title": "External Auditor Evidence Sign-off",
+      "dueDate": "2026-12-19",
+      "ownerId": "emp-8",
+      "status": "Pending",
+      "progress": 65
+    },
+    {
+      "id": "ms-6",
+      "projectId": "proj-3",
+      "title": "Responsive Enterprise Table Spec",
+      "dueDate": "2026-12-16",
+      "ownerId": "emp-4",
+      "status": "In Progress",
+      "progress": 75
+    },
+    {
+      "id": "ms-7",
+      "projectId": "proj-4",
+      "title": "Automated Playbook Webhook Integration",
+      "dueDate": "2026-12-22",
+      "ownerId": "emp-5",
+      "status": "At Risk",
+      "progress": 40
+    },
+    {
+      "id": "ms-8",
+      "projectId": "proj-6",
+      "title": "Final Calibration Sign-off",
+      "dueDate": "2026-12-04",
+      "ownerId": "emp-8",
+      "status": "Completed",
+      "progress": 100
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-101",
+      "code": "WOS-101",
+      "title": "Implement sticky column horizontal scroll for enterprise tables",
+      "description": "Ensure all information-dense workforce tables support smooth horizontal scroll with a sticky identifier column on tablet and mobile viewports.",
+      "projectId": "proj-1",
+      "assigneeId": "emp-4",
+      "priority": "High",
+      "status": "In Progress",
+      "startDate": "2026-12-06",
+      "dueDate": "2026-12-13",
+      "estimatedHours": 12,
+      "loggedHours": 8.5,
+      "subtasks": [
+        {
+          "id": "st-1",
+          "title": "Add sticky first-column CSS utilities",
+          "done": true
+        },
+        {
+          "id": "st-2",
+          "title": "Verify action dropdown overflow clipping",
+          "done": true
+        },
+        {
+          "id": "st-3",
+          "title": "Test mobile touch scroll behavior at 375px",
+          "done": false
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-1",
+          "authorId": "emp-3",
+          "text": "Keep row padding at 12px vertical so dense records stay scannable.",
+          "createdAt": "2026-12-09 14:20"
+        },
+        {
+          "id": "c-2",
+          "authorId": "emp-4",
+          "text": "Updated sticky shadow separator; verifying dropdown placement now.",
+          "createdAt": "2026-12-10 09:45"
+        }
+      ],
+      "attachments": [
+        {
+          "name": "table-spacing-spec.pdf",
+          "size": "1.2 MB"
+        }
+      ],
+      "history": [
+        {
+          "action": "Moved to In Progress",
+          "actorId": "emp-4",
+          "timestamp": "2026-12-06 10:00"
+        },
+        {
+          "action": "Logged 4.5h work session",
+          "actorId": "emp-4",
+          "timestamp": "2026-12-09 17:30"
+        }
+      ]
+    },
+    {
+      "id": "task-102",
+      "code": "WOS-102",
+      "title": "Finalize role-based access rules for Administration routes",
+      "description": "Enforce Admin-only access on user management, role matrix, and organization settings with clear read-only fallbacks.",
+      "projectId": "proj-2",
+      "assigneeId": "emp-1",
+      "priority": "Critical",
+      "status": "In Review",
+      "startDate": "2026-12-04",
+      "dueDate": "2026-12-12",
+      "estimatedHours": 16,
+      "loggedHours": 14,
+      "subtasks": [
+        {
+          "id": "st-4",
+          "title": "Audit all admin endpoint permissions",
+          "done": true
+        },
+        {
+          "id": "st-5",
+          "title": "Add activity log records on role change",
+          "done": true
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-3",
+          "authorId": "emp-2",
+          "text": "Reviewed middleware guards — looks clean and deterministic.",
+          "createdAt": "2026-12-10 16:10"
+        }
+      ],
+      "attachments": [
+        {
+          "name": "rbac-matrix-v3.xlsx",
+          "size": "420 KB"
+        }
+      ],
+      "history": [
+        {
+          "action": "Created task",
+          "actorId": "emp-1",
+          "timestamp": "2026-12-04 09:15"
+        },
+        {
+          "action": "Moved to In Review",
+          "actorId": "emp-1",
+          "timestamp": "2026-12-10 15:40"
+        }
+      ]
+    },
+    {
+      "id": "task-103",
+      "code": "WOS-103",
+      "title": "Build persistent live timer widget in top navigation",
+      "description": "Allow employees to start, pause, and stop active task timers directly from the global header or Time Tracking module.",
+      "projectId": "proj-1",
+      "assigneeId": "emp-2",
+      "priority": "High",
+      "status": "In Progress",
+      "startDate": "2026-12-08",
+      "dueDate": "2026-12-15",
+      "estimatedHours": 10,
+      "loggedHours": 6,
+      "subtasks": [
+        {
+          "id": "st-6",
+          "title": "Sync active timer state with server API",
+          "done": true
+        },
+        {
+          "id": "st-7",
+          "title": "Format HH:MM:SS tick indicator in topbar",
+          "done": false
+        }
+      ],
+      "comments": [],
+      "attachments": [],
+      "history": [
+        {
+          "action": "Assigned to Elena Rostova",
+          "actorId": "emp-1",
+          "timestamp": "2026-12-08 11:00"
+        }
+      ]
+    },
+    {
+      "id": "task-104",
+      "code": "WOS-104",
+      "title": "Design department productivity comparison chart",
+      "description": "Create clean horizontal bar comparisons in KPI & Performance using Chart.js without visual clutter.",
+      "projectId": "proj-3",
+      "assigneeId": "emp-3",
+      "priority": "Medium",
+      "status": "Completed",
+      "startDate": "2026-12-01",
+      "dueDate": "2026-12-09",
+      "estimatedHours": 8,
+      "loggedHours": 7.5,
+      "subtasks": [
+        {
+          "id": "st-8",
+          "title": "Define muted gridlines and tooltip formatting",
+          "done": true
+        }
+      ],
+      "comments": [],
+      "attachments": [],
+      "history": [
+        {
+          "action": "Completed task",
+          "actorId": "emp-3",
+          "timestamp": "2026-12-09 18:00"
+        }
+      ]
+    },
+    {
+      "id": "task-105",
+      "code": "WOS-105",
+      "title": "Configure automated webhook retries for onboarding playbooks",
+      "description": "Prevent silent failures when provisioning external CRM records during customer kickoffs.",
+      "projectId": "proj-4",
+      "assigneeId": "emp-5",
+      "priority": "High",
+      "status": "Blocked",
+      "startDate": "2026-12-03",
+      "dueDate": "2026-12-14",
+      "estimatedHours": 14,
+      "loggedHours": 5,
+      "subtasks": [
+        {
+          "id": "st-9",
+          "title": "Waiting on sandbox API credentials from vendor",
+          "done": false
+        }
+      ],
+      "comments": [
+        {
+          "id": "c-4",
+          "authorId": "emp-5",
+          "text": "Blocked pending vendor sandbox key rotation.",
+          "createdAt": "2026-12-10 11:25"
+        }
+      ],
+      "attachments": [],
+      "history": [
+        {
+          "action": "Marked as Blocked",
+          "actorId": "emp-5",
+          "timestamp": "2026-12-10 11:25"
+        }
+      ]
+    },
+    {
+      "id": "task-106",
+      "code": "WOS-106",
+      "title": "Draft Q1 2027 engineering hiring roadmap",
+      "description": "Coordinate headcount allocations across Platform Core and Frontend Systems.",
+      "projectId": "proj-1",
+      "assigneeId": "emp-1",
+      "priority": "Medium",
+      "status": "To Do",
+      "startDate": "2026-12-11",
+      "dueDate": "2026-12-19",
+      "estimatedHours": 6,
+      "loggedHours": 0,
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "history": []
+    },
+    {
+      "id": "task-107",
+      "code": "WOS-107",
+      "title": "Verify SOC2 evidence package for employee onboarding logs",
+      "description": "Export signed acknowledgments and security training completion dates for all 2026 hires.",
+      "projectId": "proj-2",
+      "assigneeId": "emp-8",
+      "priority": "High",
+      "status": "To Do",
+      "startDate": "2026-12-10",
+      "dueDate": "2026-12-16",
+      "estimatedHours": 9,
+      "loggedHours": 2,
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "history": []
+    },
+    {
+      "id": "task-108",
+      "code": "WOS-108",
+      "title": "Implement multi-region database failover runbook",
+      "description": "Document automated DNS cutover steps and RTO validation checkpoints.",
+      "projectId": "proj-5",
+      "assigneeId": "emp-7",
+      "priority": "Medium",
+      "status": "Backlog",
+      "startDate": "2026-12-18",
+      "dueDate": "2027-01-12",
+      "estimatedHours": 20,
+      "loggedHours": 0,
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "history": []
+    },
+    {
+      "id": "task-109",
+      "code": "WOS-109",
+      "title": "Add CSV export for filtered analytics reports",
+      "description": "Ensure department and date range filters apply cleanly to exported CSV files.",
+      "projectId": "proj-1",
+      "assigneeId": "emp-6",
+      "priority": "Medium",
+      "status": "Completed",
+      "startDate": "2026-12-02",
+      "dueDate": "2026-12-10",
+      "estimatedHours": 6,
+      "loggedHours": 6,
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "history": []
+    },
+    {
+      "id": "task-110",
+      "code": "WOS-110",
+      "title": "Accessibility contrast audit for dark mode palette",
+      "description": "Verify WCAG 4.5:1 contrast across muted secondary labels and status badges in dark mode.",
+      "projectId": "proj-3",
+      "assigneeId": "emp-3",
+      "priority": "Low",
+      "status": "In Review",
+      "startDate": "2026-12-07",
+      "dueDate": "2026-12-14",
+      "estimatedHours": 5,
+      "loggedHours": 4.5,
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "history": []
+    },
+    {
+      "id": "task-111",
+      "code": "WOS-111",
+      "title": "Prepare customer health score quarterly review deck",
+      "description": "Aggregate adoption metrics across top 25 enterprise workspaces.",
+      "projectId": "proj-4",
+      "assigneeId": "emp-5",
+      "priority": "Medium",
+      "status": "Backlog",
+      "startDate": "2026-12-15",
+      "dueDate": "2026-12-29",
+      "estimatedHours": 8,
+      "loggedHours": 0,
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "history": []
+    },
+    {
+      "id": "task-112",
+      "code": "WOS-112",
+      "title": "Publish Q4 calibration summary to leadership channel",
+      "description": "Share finalized KPI distribution curves and review completion rate.",
+      "projectId": "proj-6",
+      "assigneeId": "emp-8",
+      "priority": "Low",
+      "status": "Completed",
+      "startDate": "2026-11-28",
+      "dueDate": "2026-12-05",
+      "estimatedHours": 4,
+      "loggedHours": 4,
+      "subtasks": [],
+      "comments": [],
+      "attachments": [],
+      "history": []
+    }
+  ],
+  "attendanceRecords": [
+    {
+      "id": "att-1",
+      "employeeId": "emp-1",
+      "date": "2026-12-11",
+      "checkIn": "08:54",
+      "checkOut": null,
+      "breakMinutes": 15,
+      "workHours": 4.2,
+      "status": "Present",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-2",
+      "employeeId": "emp-2",
+      "date": "2026-12-11",
+      "checkIn": "09:02",
+      "checkOut": null,
+      "breakMinutes": 0,
+      "workHours": 4.1,
+      "status": "Present",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-3",
+      "employeeId": "emp-3",
+      "date": "2026-12-11",
+      "checkIn": "09:24",
+      "checkOut": null,
+      "breakMinutes": 10,
+      "workHours": 3.7,
+      "status": "Late",
+      "late": true,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-4",
+      "employeeId": "emp-4",
+      "date": "2026-12-11",
+      "checkIn": "08:48",
+      "checkOut": null,
+      "breakMinutes": 20,
+      "workHours": 4.3,
+      "status": "Remote",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-5",
+      "employeeId": "emp-5",
+      "date": "2026-12-11",
+      "checkIn": "08:58",
+      "checkOut": null,
+      "breakMinutes": 15,
+      "workHours": 4.1,
+      "status": "Present",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-6",
+      "employeeId": "emp-6",
+      "date": "2026-12-11",
+      "checkIn": "09:18",
+      "checkOut": null,
+      "breakMinutes": 0,
+      "workHours": 3.9,
+      "status": "Late",
+      "late": true,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-7",
+      "employeeId": "emp-7",
+      "date": "2026-12-11",
+      "checkIn": "-",
+      "checkOut": "-",
+      "breakMinutes": 0,
+      "workHours": 0,
+      "status": "On Leave",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-8",
+      "employeeId": "emp-8",
+      "date": "2026-12-11",
+      "checkIn": "08:50",
+      "checkOut": null,
+      "breakMinutes": 15,
+      "workHours": 4.2,
+      "status": "Present",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-9",
+      "employeeId": "emp-1",
+      "date": "2026-12-10",
+      "checkIn": "08:52",
+      "checkOut": "18:05",
+      "breakMinutes": 45,
+      "workHours": 8.4,
+      "status": "Present",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-10",
+      "employeeId": "emp-2",
+      "date": "2026-12-10",
+      "checkIn": "09:00",
+      "checkOut": "18:20",
+      "breakMinutes": 30,
+      "workHours": 8.8,
+      "status": "Present",
+      "late": false,
+      "earlyDeparture": false
+    },
+    {
+      "id": "att-11",
+      "employeeId": "emp-4",
+      "date": "2026-12-10",
+      "checkIn": "08:55",
+      "checkOut": "17:30",
+      "breakMinutes": 30,
+      "workHours": 8,
+      "status": "Remote",
+      "late": false,
+      "earlyDeparture": true
+    },
+    {
+      "id": "att-12",
+      "employeeId": "emp-1",
+      "date": "2026-12-09",
+      "checkIn": "09:05",
+      "checkOut": "18:10",
+      "breakMinutes": 40,
+      "workHours": 8.4,
+      "status": "Present",
+      "late": false,
+      "earlyDeparture": false
+    }
+  ],
+  "timeLogs": [
+    {
+      "id": "tl-1",
+      "employeeId": "emp-1",
+      "taskId": "task-102",
+      "projectId": "proj-2",
+      "date": "2026-12-11",
+      "durationMinutes": 135,
+      "description": "Reviewed RBAC endpoint guards & matrix rules",
+      "billable": true
+    },
+    {
+      "id": "tl-2",
+      "employeeId": "emp-1",
+      "taskId": "task-106",
+      "projectId": "proj-1",
+      "date": "2026-12-11",
+      "durationMinutes": 65,
+      "description": "Aligned Q1 capacity targets with engineering leads",
+      "billable": false
+    },
+    {
+      "id": "tl-3",
+      "employeeId": "emp-4",
+      "taskId": "task-101",
+      "projectId": "proj-1",
+      "date": "2026-12-11",
+      "durationMinutes": 180,
+      "description": "Sticky table header and horizontal scroll polish",
+      "billable": true
+    },
+    {
+      "id": "tl-4",
+      "employeeId": "emp-2",
+      "taskId": "task-103",
+      "projectId": "proj-1",
+      "date": "2026-12-10",
+      "durationMinutes": 210,
+      "description": "Implemented server state sync for topbar timer",
+      "billable": true
+    },
+    {
+      "id": "tl-5",
+      "employeeId": "emp-3",
+      "taskId": "task-110",
+      "projectId": "proj-3",
+      "date": "2026-12-10",
+      "durationMinutes": 150,
+      "description": "WCAG contrast validation across badge tokens",
+      "billable": true
+    }
+  ],
+  "activeTimer": {
+    "isRunning": true,
+    "taskId": "task-102",
+    "description": "Verifying SOC2 RBAC audit checklists",
+    "startedAt": 1796993881855,
+    "accumulatedSeconds": 0
+  },
+  "kpis": [
+    {
+      "id": "kpi-1",
+      "name": "Sprint Delivery Predictability",
+      "category": "Delivery",
+      "department": "Engineering",
+      "ownerId": "emp-2",
+      "target": 90,
+      "actual": 88,
+      "unit": "%",
+      "period": "Q4 2026",
+      "status": "On Track"
+    },
+    {
+      "id": "kpi-2",
+      "name": "Platform Uptime SLA",
+      "category": "Reliability",
+      "department": "Engineering",
+      "ownerId": "emp-7",
+      "target": 99.9,
+      "actual": 99.95,
+      "unit": "%",
+      "period": "Q4 2026",
+      "status": "Exceeded"
+    },
+    {
+      "id": "kpi-3",
+      "name": "Design System Adoption",
+      "category": "Quality",
+      "department": "Product & Design",
+      "ownerId": "emp-3",
+      "target": 85,
+      "actual": 82,
+      "unit": "%",
+      "period": "Q4 2026",
+      "status": "On Track"
+    },
+    {
+      "id": "kpi-4",
+      "name": "Enterprise Onboarding Time",
+      "category": "Efficiency",
+      "department": "Growth & Success",
+      "ownerId": "emp-5",
+      "target": 14,
+      "actual": 18,
+      "unit": "days",
+      "period": "Q4 2026",
+      "status": "At Risk"
+    },
+    {
+      "id": "kpi-5",
+      "name": "Employee Attendance Punctuality",
+      "category": "Workforce",
+      "department": "Operations & People",
+      "ownerId": "emp-8",
+      "target": 95,
+      "actual": 96,
+      "unit": "%",
+      "period": "Q4 2026",
+      "status": "Exceeded"
+    },
+    {
+      "id": "kpi-6",
+      "name": "SOC2 Control Verification",
+      "category": "Security",
+      "department": "Operations & People",
+      "ownerId": "emp-1",
+      "target": 100,
+      "actual": 92,
+      "unit": "%",
+      "period": "Q4 2026",
+      "status": "On Track"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-1",
+      "employeeId": "emp-2",
+      "reviewerId": "emp-1",
+      "cycle": "Q4 2026",
+      "score": 4.8,
+      "rating": "Exceeds Expectations",
+      "status": "Completed",
+      "summary": "Led WorkOS v2.4 architecture and mentored 3 senior engineers."
+    },
+    {
+      "id": "rev-2",
+      "employeeId": "emp-3",
+      "reviewerId": "emp-1",
+      "cycle": "Q4 2026",
+      "score": 4.6,
+      "rating": "Exceeds Expectations",
+      "status": "Completed",
+      "summary": "Delivered unified Horizon design tokens across 12 product modules."
+    },
+    {
+      "id": "rev-3",
+      "employeeId": "emp-4",
+      "reviewerId": "emp-2",
+      "cycle": "Q4 2026",
+      "score": 4.5,
+      "rating": "Exceeds Expectations",
+      "status": "In Review",
+      "summary": "High velocity on responsive table architecture and accessibility."
+    },
+    {
+      "id": "rev-4",
+      "employeeId": "emp-5",
+      "reviewerId": "emp-1",
+      "cycle": "Q4 2026",
+      "score": 3.9,
+      "rating": "Meets Expectations",
+      "status": "Pending Self-Assessment",
+      "summary": "Strong retention metrics; focusing on onboarding cycle reduction."
+    },
+    {
+      "id": "rev-5",
+      "employeeId": "emp-6",
+      "reviewerId": "emp-3",
+      "cycle": "Q4 2026",
+      "score": 4.2,
+      "rating": "Meets Expectations",
+      "status": "Completed",
+      "summary": "Clear roadmap prioritization and stakeholder communication."
+    }
+  ],
+  "approvals": [
+    {
+      "id": "app-1",
+      "type": "Leave Request",
+      "employeeId": "emp-7",
+      "detail": "Annual Leave • Dec 11 – Dec 13 (3 days)",
+      "submittedAt": "2 hours ago",
+      "status": "Pending"
+    },
+    {
+      "id": "app-2",
+      "type": "Timesheet",
+      "employeeId": "emp-4",
+      "detail": "Week 49 Timesheet • 41.5 hrs logged",
+      "submittedAt": "Yesterday",
+      "status": "Pending"
+    },
+    {
+      "id": "app-3",
+      "type": "Expense Claim",
+      "employeeId": "emp-5",
+      "detail": "Enterprise Customer Summit Travel • $640.00",
+      "submittedAt": "2 days ago",
+      "status": "Pending"
+    }
+  ],
+  "folders": [
+    {
+      "id": "fold-root",
+      "name": "All Files",
+      "parentId": null
+    },
+    {
+      "id": "fold-1",
+      "name": "Company Policies",
+      "parentId": "fold-root"
+    },
+    {
+      "id": "fold-2",
+      "name": "WorkOS v2.4 Specs",
+      "parentId": "fold-root"
+    },
+    {
+      "id": "fold-3",
+      "name": "Engineering RFCs",
+      "parentId": "fold-root"
+    },
+    {
+      "id": "fold-4",
+      "name": "Design Assets",
+      "parentId": "fold-root"
+    }
+  ],
+  "files": [
+    {
+      "id": "file-1",
+      "folderId": "fold-1",
+      "name": "Employee_Handbook_2026.pdf",
+      "ext": "pdf",
+      "size": "2.8 MB",
+      "ownerId": "emp-8",
+      "modifiedAt": "2026-12-08",
+      "sharing": "Public",
+      "preview": "Standard workplace policies, remote work guidelines, benefits schedule, and PTO accrual rules for 2026–2027."
+    },
+    {
+      "id": "file-2",
+      "folderId": "fold-1",
+      "name": "SOC2_Access_Control_Policy.docx",
+      "ext": "doc",
+      "size": "640 KB",
+      "ownerId": "emp-1",
+      "modifiedAt": "2026-12-10",
+      "sharing": "Team",
+      "preview": "Role-based access control policy governing production environments, quarterly permission audits, and least-privilege standards."
+    },
+    {
+      "id": "file-3",
+      "folderId": "fold-2",
+      "name": "WorkOS_Q4_Product_Roadmap.xlsx",
+      "ext": "xls",
+      "size": "1.1 MB",
+      "ownerId": "emp-6",
+      "modifiedAt": "2026-12-09",
+      "sharing": "Team",
+      "preview": "Milestone sequencing across Core Shell, Kanban Persistence, Time Tracking, and Analytics Export."
+    },
+    {
+      "id": "file-4",
+      "folderId": "fold-3",
+      "name": "RFC-019_Realtime_Timer_Sync.md",
+      "ext": "md",
+      "size": "48 KB",
+      "ownerId": "emp-2",
+      "modifiedAt": "2026-12-11",
+      "sharing": "Team",
+      "preview": "Architectural proposal for sub-second timer synchronization across browser tabs and mobile views."
+    },
+    {
+      "id": "file-5",
+      "folderId": "fold-4",
+      "name": "Horizon_Design_Tokens_v2.fig",
+      "ext": "fig",
+      "size": "14.4 MB",
+      "ownerId": "emp-3",
+      "modifiedAt": "2026-12-07",
+      "sharing": "Public",
+      "preview": "Typography scale, semantic badge tokens, dark theme surface mappings, and table density specs."
+    },
+    {
+      "id": "file-6",
+      "folderId": "fold-4",
+      "name": "Q4_AllHands_Deck.pptx",
+      "ext": "ppt",
+      "size": "8.9 MB",
+      "ownerId": "emp-5",
+      "modifiedAt": "2026-12-05",
+      "sharing": "Private",
+      "preview": "Executive presentation slides covering Q4 ARR growth, delivery velocity, and 2027 strategic initiatives."
+    }
+  ],
+  "calendarEvents": [
+    {
+      "id": "ev-1",
+      "title": "WorkOS v2.4 Sprint Review",
+      "type": "Meeting",
+      "date": "2026-12-11",
+      "time": "14:00 - 15:00",
+      "location": "Room Aurora / Zoom",
+      "attendees": [
+        "emp-1",
+        "emp-2",
+        "emp-3",
+        "emp-4",
+        "emp-6"
+      ]
+    },
+    {
+      "id": "ev-2",
+      "title": "SOC2 RBAC Matrix Sign-off",
+      "type": "Milestone",
+      "date": "2026-12-12",
+      "time": "11:00 - 11:45",
+      "location": "Security Channel",
+      "attendees": [
+        "emp-1",
+        "emp-2",
+        "emp-8"
+      ]
+    },
+    {
+      "id": "ev-3",
+      "title": "Sticky Table Spec Deadline",
+      "type": "Deadline",
+      "date": "2026-12-13",
+      "time": "17:00",
+      "location": "Project WOS-204",
+      "attendees": [
+        "emp-4"
+      ]
+    },
+    {
+      "id": "ev-4",
+      "title": "Liam O'Connor — Annual Leave",
+      "type": "Leave",
+      "date": "2026-12-11",
+      "time": "All Day",
+      "location": "Dublin, IE",
+      "attendees": [
+        "emp-7"
+      ]
+    },
+    {
+      "id": "ev-5",
+      "title": "Design System Sync",
+      "type": "Meeting",
+      "date": "2026-12-14",
+      "time": "10:30 - 11:15",
+      "location": "Figma Huddle",
+      "attendees": [
+        "emp-3",
+        "emp-4",
+        "emp-6"
+      ]
+    },
+    {
+      "id": "ev-6",
+      "title": "Executive KPI Calibration",
+      "type": "Meeting",
+      "date": "2026-12-16",
+      "time": "15:00 - 16:30",
+      "location": "Boardroom B",
+      "attendees": [
+        "emp-1",
+        "emp-2",
+        "emp-5",
+        "emp-8"
+      ]
+    },
+    {
+      "id": "ev-7",
+      "title": "Playbook Webhook Integration Due",
+      "type": "Milestone",
+      "date": "2026-12-22",
+      "time": "18:00",
+      "location": "Project CSX-301",
+      "attendees": [
+        "emp-5"
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "id": "note-1",
+      "title": "Q4 Operational Priorities & Hiring Plan",
+      "category": "Personal",
+      "tags": [
+        "Q4",
+        "Strategy",
+        "Hiring"
+      ],
+      "pinned": true,
+      "authorId": "emp-1",
+      "updatedAt": "2026-12-11 09:15",
+      "content": "Focus on finalizing SOC2 RBAC controls before Dec 20. Coordinate with Elena on Platform Core senior hire and keep onboarding cycle under 14 days.",
+      "attachments": [
+        "Q4_Headcount.pdf"
+      ]
+    },
+    {
+      "id": "note-2",
+      "title": "WorkOS v2.4 Release Readiness Checklist",
+      "category": "Project",
+      "tags": [
+        "Release",
+        "WOS-204"
+      ],
+      "pinned": true,
+      "authorId": "emp-2",
+      "updatedAt": "2026-12-10 17:40",
+      "content": "1. Verify Kanban drag-and-drop status persistence.\n2. Confirm topbar timer accuracy across route transitions.\n3. Validate mobile drawer navigation and sticky table columns.",
+      "attachments": []
+    },
+    {
+      "id": "note-3",
+      "title": "Engineering & Design Weekly Sync Notes",
+      "category": "Team",
+      "tags": [
+        "Engineering",
+        "Design"
+      ],
+      "pinned": false,
+      "authorId": "emp-3",
+      "updatedAt": "2026-12-09 15:00",
+      "content": "Agreed on #6366F1 indigo primary accent with #111827 dark sidebar and crisp 1px #E2E8F0 borders. Avoid oversized pill badges in dense data tables.",
+      "attachments": [
+        "tokens-diff.png"
+      ]
+    },
+    {
+      "id": "note-4",
+      "title": "Enterprise Customer Onboarding Retrospective",
+      "category": "Shared",
+      "tags": [
+        "Customer Success",
+        "Playbook"
+      ],
+      "pinned": false,
+      "authorId": "emp-5",
+      "updatedAt": "2026-12-08 11:30",
+      "content": "Average onboarding time increased to 18 days due to manual webhook setup. Automating provisioning in CSX-301 will bring this back below 12 days.",
+      "attachments": []
+    }
+  ],
+  "channels": [
+    {
+      "id": "ch-1",
+      "name": "company-announcements",
+      "type": "Department",
+      "unread": 1,
+      "description": "Company-wide updates and leadership announcements"
+    },
+    {
+      "id": "ch-2",
+      "name": "engineering",
+      "type": "Department",
+      "unread": 2,
+      "description": "Architecture, deployments, and incident response"
+    },
+    {
+      "id": "ch-3",
+      "name": "proj-workos-v2",
+      "type": "Project",
+      "unread": 0,
+      "description": "WorkOS Enterprise Portal v2.4 delivery room"
+    },
+    {
+      "id": "ch-4",
+      "name": "leadership-sync",
+      "type": "Group",
+      "unread": 0,
+      "description": "Cross-functional department leads"
+    },
+    {
+      "id": "dm-1",
+      "name": "Elena Rostova",
+      "type": "Direct",
+      "employeeId": "emp-2",
+      "unread": 1,
+      "description": "Principal Systems Architect"
+    },
+    {
+      "id": "dm-2",
+      "name": "Marcus Vance",
+      "type": "Direct",
+      "employeeId": "emp-3",
+      "unread": 0,
+      "description": "Head of Product Design"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-1",
+      "channelId": "ch-2",
+      "senderId": "emp-2",
+      "text": "The new Kanban status persistence endpoint is live and verified against all 6 workflow columns.",
+      "timestamp": "09:12 AM",
+      "readBy": [
+        "emp-1",
+        "emp-3",
+        "emp-4"
+      ],
+      "attachments": [],
+      "reactions": [
+        {
+          "emoji": "🚀",
+          "count": 4
+        },
+        {
+          "emoji": "✅",
+          "count": 2
+        }
+      ],
+      "replies": [
+        {
+          "id": "rep-1",
+          "senderId": "emp-4",
+          "text": "Awesome! Just hooked up the card drag events to it.",
+          "timestamp": "09:18 AM"
+        }
+      ]
+    },
+    {
+      "id": "msg-2",
+      "channelId": "ch-2",
+      "senderId": "emp-4",
+      "text": "Uploaded the updated sticky-column table spec for mobile viewports. Ready for design sign-off.",
+      "timestamp": "10:04 AM",
+      "readBy": [
+        "emp-1",
+        "emp-2"
+      ],
+      "attachments": [
+        {
+          "name": "sticky-table-preview.png",
+          "size": "310 KB"
+        }
+      ],
+      "reactions": [
+        {
+          "emoji": "👏",
+          "count": 3
+        }
+      ],
+      "replies": []
+    },
+    {
+      "id": "msg-3",
+      "channelId": "ch-1",
+      "senderId": "emp-1",
+      "text": "Reminder: Q4 Performance Calibration reviews close next Friday. Please finalize self-assessments in the Performance tab.",
+      "timestamp": "Yesterday",
+      "readBy": [
+        "emp-2",
+        "emp-3",
+        "emp-5",
+        "emp-8"
+      ],
+      "attachments": [],
+      "reactions": [
+        {
+          "emoji": "👍",
+          "count": 7
+        }
+      ],
+      "replies": []
+    },
+    {
+      "id": "msg-4",
+      "channelId": "dm-1",
+      "senderId": "emp-2",
+      "text": "Hey Shahrukh — I reviewed the SOC2 RBAC matrix and left one note on Manager approval scopes.",
+      "timestamp": "10:22 AM",
+      "readBy": [
+        "emp-1"
+      ],
+      "attachments": [
+        {
+          "name": "rbac-notes.md",
+          "size": "12 KB"
+        }
+      ],
+      "reactions": [],
+      "replies": []
+    },
+    {
+      "id": "msg-5",
+      "channelId": "ch-3",
+      "senderId": "emp-3",
+      "text": "All 12 module layouts now share the unified sidebar shell and Inter typographic hierarchy.",
+      "timestamp": "09:45 AM",
+      "readBy": [
+        "emp-1",
+        "emp-2",
+        "emp-4",
+        "emp-6"
+      ],
+      "attachments": [],
+      "reactions": [
+        {
+          "emoji": "✨",
+          "count": 5
+        }
+      ],
+      "replies": []
+    },
+    {
+      "id": "msg-6",
+      "channelId": "ch-4",
+      "senderId": "emp-5",
+      "text": "Customer Success onboarding automation is awaiting sandbox key rotation from the vendor.",
+      "timestamp": "Yesterday",
+      "readBy": [
+        "emp-1",
+        "emp-2"
+      ],
+      "attachments": [],
+      "reactions": [],
+      "replies": []
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif-1",
+      "title": "RBAC Audit Task Ready for Review",
+      "detail": "WOS-102 moved to In Review",
+      "time": "12m ago",
+      "read": false,
+      "href": "/tasks/task-102"
+    },
+    {
+      "id": "notif-2",
+      "title": "New Leave Request Submitted",
+      "detail": "Liam O'Connor requested 3 days annual leave",
+      "time": "2h ago",
+      "read": false,
+      "href": "/attendance"
+    },
+    {
+      "id": "notif-3",
+      "title": "Milestone Approaching",
+      "detail": "Real-Time Time Tracking due Dec 14",
+      "time": "4h ago",
+      "read": true,
+      "href": "/milestones"
+    }
+  ],
+  "activityLogs": [
+    {
+      "id": "log-1",
+      "actorId": "emp-4",
+      "action": "Updated task WOS-101 progress and logged 3.0 hours",
+      "module": "Tasks",
+      "ip": "10.24.8.14",
+      "timestamp": "2026-12-11 10:15"
+    },
+    {
+      "id": "log-2",
+      "actorId": "emp-2",
+      "action": "Published RFC-019_Realtime_Timer_Sync.md to Engineering RFCs",
+      "module": "File Manager",
+      "ip": "10.24.4.91",
+      "timestamp": "2026-12-11 09:42"
+    },
+    {
+      "id": "log-3",
+      "actorId": "emp-1",
+      "action": "Verified SOC2 RBAC permission boundaries for Manager role",
+      "module": "Administration",
+      "ip": "10.24.1.5",
+      "timestamp": "2026-12-11 09:05"
+    },
+    {
+      "id": "log-4",
+      "actorId": "emp-8",
+      "action": "Completed Q4 Annual Performance Calibration milestone",
+      "module": "Performance",
+      "ip": "10.24.2.33",
+      "timestamp": "2026-12-10 17:50"
+    },
+    {
+      "id": "log-5",
+      "actorId": "emp-5",
+      "action": "Flagged task WOS-105 as Blocked pending vendor credentials",
+      "module": "Kanban",
+      "ip": "10.24.6.19",
+      "timestamp": "2026-12-10 11:25"
+    }
+  ],
+  "roles": [
+    {
+      "id": "role-admin",
+      "name": "Admin",
+      "description": "Full platform governance, security settings, role assignments, and cross-organization analytics.",
+      "permissions": [
+        "View All Workspaces",
+        "Manage Projects & Tasks",
+        "Approve Leave & Timesheets",
+        "Manage KPIs & Reviews",
+        "Manage Users & Roles",
+        "Organization Settings",
+        "View Audit Logs"
+      ]
+    },
+    {
+      "id": "role-manager",
+      "name": "Manager",
+      "description": "Department and project leadership with team approvals, KPI management, and reporting.",
+      "permissions": [
+        "View Team Workspaces",
+        "Manage Projects & Tasks",
+        "Approve Leave & Timesheets",
+        "Manage KPIs & Reviews",
+        "View Reports & Analytics"
+      ]
+    },
+    {
+      "id": "role-employee",
+      "name": "Employee",
+      "description": "Day-to-day execution across assigned projects, tasks, attendance, time tracking, notes, and messaging.",
+      "permissions": [
+        "View Assigned Projects",
+        "Create & Update Tasks",
+        "Track Attendance & Time",
+        "View Personal KPIs",
+        "Access Shared Files & Notes",
+        "Internal Messaging"
+      ]
+    }
+  ],
+  "orgSettings": {
+    "companyName": "WorkOS Enterprise Inc.",
+    "domain": "workos.io",
+    "timezone": "America/Los_Angeles (PST)",
+    "workStart": "09:00",
+    "workEnd": "18:00",
+    "lateGraceMinutes": 15,
+    "fiscalQuarter": "Q4 2026",
+    "twoFactorRequired": true,
+    "allowRemoteCheckIn": true
+  }
+}

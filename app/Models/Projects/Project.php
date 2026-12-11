@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Models\Projects;
+
+use App\Models\Kanban\Board;
+use App\Models\Organization\Department;
+use App\Models\Organization\EmployeeProfile;
+use App\Models\Organization\Team;
+use App\Models\Tasks\Task;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Project extends Model
+{
+    protected $fillable = [
+        'product_id', 'name', 'code', 'description', 'manager_id', 'department_id',
+        'start_date', 'target_date', 'priority', 'status', 'progress', 'repository_url',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'date',
+            'target_date' => 'date',
+            'progress' => 'decimal:2',
+        ];
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function manager(): BelongsTo
+    {
+        return $this->belongsTo(EmployeeProfile::class, 'manager_id');
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(ProjectMember::class);
+    }
+
+    public function employees(): BelongsToMany
+    {
+        return $this->belongsToMany(EmployeeProfile::class, 'project_members', 'project_id', 'employee_id')
+            ->withPivot(['role', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    public function teams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'project_teams')->withTimestamps();
+    }
+
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(Milestone::class);
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    public function boards(): HasMany
+    {
+        return $this->hasMany(Board::class);
+    }
+
+    public function releases(): HasMany
+    {
+        return $this->hasMany(Release::class);
+    }
+
+    public function calendarEvents(): HasMany
+    {
+        return $this->hasMany(\App\Models\Calendar\CalendarEvent::class);
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(\App\Models\Notes\Note::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
+
+    public function scopeOverdue($query)
+    {
+        return $query->whereNotNull('target_date')->where('target_date', '<', now()->toDateString());
+    }
+}
