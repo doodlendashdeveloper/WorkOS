@@ -285,7 +285,11 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.Chart) return;
-  const mutedColor = getComputedStyle(document.documentElement).getPropertyValue('--wo-text-muted').trim() || '#64748B';
+  const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  const mutedColor = cssVar('--wo-text-muted', '#6B7280');
+  const primaryColor = cssVar('--wo-primary', '#4F46E5');
+  const primarySoft = cssVar('--wo-primary-soft', 'rgba(79,70,229,0.12)');
+  const gridColor = cssVar('--wo-border', 'rgba(148,163,184,0.15)');
 
   new Chart(document.getElementById('completionTrendsChart'), {
     type: 'line',
@@ -295,15 +299,15 @@ document.addEventListener('DOMContentLoaded', function () {
         {
           label: 'Tasks Completed',
           data: @json($tasksCompletedSeries),
-          borderColor: '#6366F1',
-          backgroundColor: 'rgba(99, 102, 241, 0.12)',
+          borderColor: primaryColor,
+          backgroundColor: primarySoft,
           fill: true,
           tension: 0.35
         },
         {
           label: 'Attendance %',
           data: @json($attendanceSeries),
-          borderColor: '#10B981',
+          borderColor: cssVar('--wo-success', '#16A34A'),
           backgroundColor: 'transparent',
           borderDash: [4, 4],
           tension: 0.3
@@ -316,7 +320,7 @@ document.addEventListener('DOMContentLoaded', function () {
       plugins: { legend: { position: 'bottom', labels: { color: mutedColor, boxWidth: 10 } } },
       scales: {
         x: { grid: { display: false }, ticks: { color: mutedColor } },
-        y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.15)' }, ticks: { color: mutedColor } }
+        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: mutedColor } }
       }
     }
   });
@@ -327,7 +331,7 @@ document.addEventListener('DOMContentLoaded', function () {
       labels: @json(array_keys($taskDistribution)),
       datasets: [{
         data: @json(array_values($taskDistribution)),
-        backgroundColor: ['#94A3B8', '#64748B', '#6366F1', '#0EA5E9', '#EF4444', '#10B981'],
+        backgroundColor: [cssVar('--wo-text-faint', '#9CA3AF'), cssVar('--wo-text-muted', '#6B7280'), primaryColor, cssVar('--wo-info', '#0284C7'), cssVar('--wo-danger', '#DC2626'), cssVar('--wo-success', '#16A34A')],
         borderWidth: 0
       }]
     },
@@ -346,7 +350,7 @@ document.addEventListener('DOMContentLoaded', function () {
       datasets: [{
         label: 'Productivity Score',
         data: @json(array_map(fn ($d) => $d['productivity'] ?? 0, $departments)),
-        backgroundColor: '#6366F1',
+        backgroundColor: primaryColor,
         borderRadius: 6,
         barThickness: 18
       }]
@@ -357,7 +361,7 @@ document.addEventListener('DOMContentLoaded', function () {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { max: 100, beginAtZero: true, grid: { color: 'rgba(148,163,184,0.15)' }, ticks: { color: mutedColor } },
+        x: { max: 100, beginAtZero: true, grid: { color: gridColor }, ticks: { color: mutedColor } },
         y: { grid: { display: false }, ticks: { color: mutedColor } }
       }
     }

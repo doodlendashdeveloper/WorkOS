@@ -8,9 +8,10 @@
   <meta name="description" content="WorkOS — Enterprise Company Workforce & Project Management Platform">
   <meta property="og:title" content="WorkOS — Workforce & Project Management">
   <meta property="og:description" content="Unified enterprise workforce, projects, tasks, KPIs, and collaboration platform.">
+  <link rel="icon" type="image/png" href="{{ asset('assets/theme/img/favicon.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}">

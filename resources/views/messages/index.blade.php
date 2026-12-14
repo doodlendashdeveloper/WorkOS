@@ -14,22 +14,22 @@
 
 <div class="wo-split-shell">
   <!-- Channel List -->
-  <div class="wo-split-aside p-2">
-    <div class="px-2 py-1 text-muted fw-semibold" style="font-size: 11px; text-transform: uppercase;">Channels &amp; Groups</div>
+  <div class="wo-split-aside p-2 overflow-y-auto">
+    <div class="wo-conv-label">Channels &amp; Groups</div>
     @foreach(array_filter($channels, fn ($c) => ($c['type'] ?? null) !== 'Direct') as $ch)
-      <a href="{{ url('/messages') }}?channel={{ $ch['id'] }}" class="d-flex align-items-center justify-content-between px-2.5 py-2 rounded mb-1 text-reset {{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'fw-semibold' : '' }}" style="{{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
+      <a href="{{ url('/messages') }}?channel={{ $ch['id'] }}" class="wo-conv-item {{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'active' : '' }}">
         <span class="small text-truncate"><i class="bi bi-hash me-1"></i>{{ $ch['name'] }}</span>
-        <span class="d-flex align-items-center gap-1">
+        <span class="d-flex align-items-center gap-1 flex-shrink-0">
           @if(($ch['lastMessageAt'] ?? null))<span class="text-muted" style="font-size: 10px;">{{ $ch['lastMessageAt'] }}</span>@endif
           @if(($ch['unread'] ?? 0) > 0)<span class="wo-badge wo-badge-primary">{{ $ch['unread'] }}</span>@endif
         </span>
       </a>
     @endforeach
 
-    <div class="px-2 pt-3 pb-1 text-muted fw-semibold" style="font-size: 11px; text-transform: uppercase;">Direct Messages</div>
+    <div class="wo-conv-label">Direct Messages</div>
     @foreach(array_filter($channels, fn ($c) => ($c['type'] ?? null) === 'Direct') as $ch)
       @php($emp = getEmployeeById($ch['employeeId'] ?? null))
-      <a href="{{ url('/messages') }}?channel={{ $ch['id'] }}" class="d-flex align-items-center justify-content-between px-2.5 py-2 rounded mb-1 text-reset {{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'fw-semibold' : '' }}" style="{{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
+      <a href="{{ url('/messages') }}?channel={{ $ch['id'] }}" class="wo-conv-item {{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'active' : '' }}">
         <span class="d-flex align-items-center gap-2 small text-truncate">
           @if($emp)<span class="wo-avatar wo-avatar-sm" style="background-color: {{ $emp['color'] }}">{{ $emp['initials'] }}</span>@endif
           {{ $ch['name'] }}
@@ -38,14 +38,22 @@
       </a>
     @endforeach
     @if(count($channels) === 0)
-      <div class="px-2 py-3 text-muted small">No conversations yet. Start one with the button above.</div>
+      <div class="wo-empty-state" style="padding: 2rem 1rem;">
+        <i class="bi bi-chat-left-text" style="font-size: 1.75rem; opacity: .5;"></i>
+        <div class="wo-empty-title" style="font-size: .85rem;">No conversations yet</div>
+        <div class="wo-empty-text">Start one with the button above.</div>
+      </div>
     @endif
   </div>
 
   <!-- Conversation Pane -->
   <div class="wo-split-main">
     @if(!$activeChannel)
-      <div class="d-flex align-items-center justify-content-center h-100 text-muted small p-4">Select a conversation or start a new one.</div>
+      <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted p-4">
+        <i class="bi bi-chat-square-text" style="font-size: 2.5rem; opacity: .35;"></i>
+        <div class="mt-3 fw-semibold" style="color: var(--wo-text);">Select a conversation</div>
+        <div class="small">Choose a channel or direct message, or start a new conversation.</div>
+      </div>
     @else
     <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--wo-border) !important;">
       <div>
@@ -55,20 +63,26 @@
       <span class="wo-badge wo-badge-success">Live</span>
     </div>
 
-    <div class="flex-grow-1 p-4 overflow-y-auto" style="max-height: 440px;" id="messageThread">
+    <div class="flex-grow-1 p-3 overflow-y-auto" id="messageThread">
       @if(count($messages) === 0)
-        <div class="text-center text-muted py-5 small">No messages in this conversation yet. Start the discussion below.</div>
+        <div class="wo-empty-state">
+          <i class="bi bi-chat-square-text" style="font-size: 2rem; opacity: .5;"></i>
+          <div class="wo-empty-title">No messages yet</div>
+          <div class="wo-empty-text">Start the discussion below.</div>
+        </div>
       @else
+        <div class="wo-msg-list">
         @foreach($messages as $m)
           @php($sender = getEmployeeById($m['senderId'] ?? null))
-          <div class="d-flex gap-3 mb-4" id="msg-{{ $m['id'] }}">
-            <span class="wo-avatar" style="background-color: {{ $sender ? $sender['color'] : '#6366F1' }}">{{ $sender ? $sender['initials'] : 'U' }}</span>
-            <div class="flex-grow-1">
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="fw-semibold small">{{ $sender ? $sender['name'] : 'User' }}</span>
+          @php($isOwn = ($m['senderId'] ?? null) === $myEmployeeId)
+          <div class="wo-msg {{ $isOwn ? 'wo-msg-own' : '' }}" id="msg-{{ $m['id'] }}">
+            <span class="wo-avatar wo-avatar-sm" style="background-color: {{ $sender ? $sender['color'] : 'var(--wo-primary)' }}; margin-top: 2px;">{{ $sender ? $sender['initials'] : 'U' }}</span>
+            <div class="wo-msg-content flex-grow-1">
+              <div class="wo-msg-meta">
+                <span class="fw-semibold" style="color: var(--wo-text);">{{ $sender ? $sender['name'] : 'User' }}</span>
                 <span class="text-muted" style="font-size: 11px;">{{ $m['timestamp'] }}{{ !empty($m['isEdited']) ? ' · edited' : '' }}</span>
-                <span class="text-muted" style="font-size: 11px;" title="Read by {{ count($m['readBy'] ?? []) }} members"><i class="bi bi-check2-all text-primary"></i></span>
-                @if(($m['senderId'] ?? null) === $myEmployeeId)
+                <span class="text-muted" style="font-size: 11px;" title="Read by {{ count($m['readBy'] ?? []) }} members"><i class="bi bi-check2-all {{ $isOwn ? 'text-white' : 'text-primary' }}"></i></span>
+                @if($isOwn)
                   @if($m['canEdit'] ?? false)
                     <button type="button" class="btn btn-link btn-sm p-0 text-muted" style="font-size: 11px;" onclick="editMessage({{ $m['id'] }}, this)"><i class="bi bi-pencil"></i></button>
                   @endif
@@ -80,8 +94,10 @@
                   @endif
                 @endif
               </div>
-              <div class="small mb-2 msg-body-{{ $m['id'] }}">{{ $m['text'] }}</div>
-              <form action="{{ url('/api/messages/'.$m['id'].'/update') }}" method="POST" class="d-none msg-edit-form-{{ $m['id'] }} d-flex gap-2 mb-2">
+              <div class="wo-msg-bubble">
+                <span class="msg-body-{{ $m['id'] }}">{{ $m['text'] }}</span>
+              </div>
+              <form action="{{ url('/api/messages/'.$m['id'].'/update') }}" method="POST" class="d-none msg-edit-form-{{ $m['id'] }} d-flex gap-2 mt-2">
                 @csrf
                 <input type="text" name="text" class="form-control form-control-sm" value="{{ $m['text'] }}">
                 <button type="submit" class="btn btn-primary btn-sm">Save</button>
@@ -128,6 +144,7 @@
             </div>
           </div>
         @endforeach
+        </div>
       @endif
     </div>
 

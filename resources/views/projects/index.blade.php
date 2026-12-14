@@ -46,11 +46,13 @@
 </form>
 
 @if($projects->isEmpty())
-  <div class="wo-card p-5 text-center">
-    <i class="bi bi-folder-x fs-1 text-muted d-block mb-2"></i>
-    <h3 class="h6 fw-semibold">No projects found</h3>
-    <p class="text-muted small mb-3">Adjust your filters or create a new project workspace.</p>
-    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickProjectModal">Create Project</button>
+  <div class="wo-card">
+    <div class="wo-empty-state">
+      <img src="{{ asset('assets/theme/img/priority/project-01.svg') }}" alt="">
+      <div class="wo-empty-title">No projects found</div>
+      <div class="wo-empty-text mb-3">Adjust your filters or create a new project workspace.</div>
+      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickProjectModal">Create Project</button>
+    </div>
   </div>
 @elseif($filters['view'] === 'grid')
   <div class="row g-3">
