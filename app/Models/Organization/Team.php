@@ -8,7 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Team extends Model
 {
-    protected $fillable = ['name', 'department_id', 'lead_id', 'description'];
+    protected $fillable = ['name', 'code', 'department_id', 'lead_id', 'description', 'status'];
+
+    protected function casts(): array
+    {
+        return ['status' => 'string'];
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
 
     public function department(): BelongsTo
     {

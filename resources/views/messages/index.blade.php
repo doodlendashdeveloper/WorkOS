@@ -1,11 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
+@php $myEmployeeId = auth()->user()?->employeeProfile?->id; @endphp
 <div class="wo-page-header">
   <div>
     <h1 class="wo-page-title">Internal Messaging</h1>
     <p class="wo-page-subtitle">Direct messages, group chats, department channels, and project rooms.</p>
   </div>
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newConversationModal">
+    <i class="bi bi-plus-lg me-1"></i>New Conversation
+  </button>
 </div>
 
 <div class="wo-split-shell">
@@ -15,7 +19,10 @@
     @foreach(array_filter($channels, fn ($c) => ($c['type'] ?? null) !== 'Direct') as $ch)
       <a href="{{ url('/messages') }}?channel={{ $ch['id'] }}" class="d-flex align-items-center justify-content-between px-2.5 py-2 rounded mb-1 text-reset {{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'fw-semibold' : '' }}" style="{{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
         <span class="small text-truncate"><i class="bi bi-hash me-1"></i>{{ $ch['name'] }}</span>
-        @if(($ch['unread'] ?? 0) > 0)<span class="wo-badge wo-badge-primary">{{ $ch['unread'] }}</span>@endif
+        <span class="d-flex align-items-center gap-1">
+          @if(($ch['lastMessageAt'] ?? null))<span class="text-muted" style="font-size: 10px;">{{ $ch['lastMessageAt'] }}</span>@endif
+          @if(($ch['unread'] ?? 0) > 0)<span class="wo-badge wo-badge-primary">{{ $ch['unread'] }}</span>@endif
+        </span>
       </a>
     @endforeach
 
@@ -30,10 +37,16 @@
         @if(($ch['unread'] ?? 0) > 0)<span class="wo-badge wo-badge-primary">{{ $ch['unread'] }}</span>@endif
       </a>
     @endforeach
+    @if(count($channels) === 0)
+      <div class="px-2 py-3 text-muted small">No conversations yet. Start one with the button above.</div>
+    @endif
   </div>
 
   <!-- Conversation Pane -->
   <div class="wo-split-main">
+    @if(!$activeChannel)
+      <div class="d-flex align-items-center justify-content-center h-100 text-muted small p-4">Select a conversation or start a new one.</div>
+    @else
     <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--wo-border) !important;">
       <div>
         <div class="fw-semibold">{{ ($activeChannel['type'] ?? null) === 'Direct' ? $activeChannel['name'] : '#'.($activeChannel['name'] ?? '') }}</div>
@@ -42,26 +55,43 @@
       <span class="wo-badge wo-badge-success">Live</span>
     </div>
 
-    <div class="flex-grow-1 p-4 overflow-y-auto" style="max-height: 440px;">
+    <div class="flex-grow-1 p-4 overflow-y-auto" style="max-height: 440px;" id="messageThread">
       @if(count($messages) === 0)
         <div class="text-center text-muted py-5 small">No messages in this conversation yet. Start the discussion below.</div>
       @else
         @foreach($messages as $m)
           @php($sender = getEmployeeById($m['senderId'] ?? null))
-          <div class="d-flex gap-3 mb-4">
+          <div class="d-flex gap-3 mb-4" id="msg-{{ $m['id'] }}">
             <span class="wo-avatar" style="background-color: {{ $sender ? $sender['color'] : '#6366F1' }}">{{ $sender ? $sender['initials'] : 'U' }}</span>
             <div class="flex-grow-1">
               <div class="d-flex align-items-center gap-2 mb-1">
                 <span class="fw-semibold small">{{ $sender ? $sender['name'] : 'User' }}</span>
-                <span class="text-muted" style="font-size: 11px;">{{ $m['timestamp'] }}</span>
+                <span class="text-muted" style="font-size: 11px;">{{ $m['timestamp'] }}{{ !empty($m['isEdited']) ? ' · edited' : '' }}</span>
                 <span class="text-muted" style="font-size: 11px;" title="Read by {{ count($m['readBy'] ?? []) }} members"><i class="bi bi-check2-all text-primary"></i></span>
+                @if(($m['senderId'] ?? null) === $myEmployeeId)
+                  @if($m['canEdit'] ?? false)
+                    <button type="button" class="btn btn-link btn-sm p-0 text-muted" style="font-size: 11px;" onclick="editMessage({{ $m['id'] }}, this)"><i class="bi bi-pencil"></i></button>
+                  @endif
+                  @if($m['canDelete'] ?? false)
+                    <form action="{{ url('/api/messages/'.$m['id']) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this message?');">
+                      @csrf @method('DELETE')
+                      <button type="submit" class="btn btn-link btn-sm p-0 text-muted" style="font-size: 11px;"><i class="bi bi-trash"></i></button>
+                    </form>
+                  @endif
+                @endif
               </div>
-              <div class="small mb-2">{{ $m['text'] }}</div>
+              <div class="small mb-2 msg-body-{{ $m['id'] }}">{{ $m['text'] }}</div>
+              <form action="{{ url('/api/messages/'.$m['id'].'/update') }}" method="POST" class="d-none msg-edit-form-{{ $m['id'] }} d-flex gap-2 mb-2">
+                @csrf
+                <input type="text" name="text" class="form-control form-control-sm" value="{{ $m['text'] }}">
+                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                <button type="button" class="btn btn-wo-outline btn-sm" onclick="cancelEdit({{ $m['id'] }})">Cancel</button>
+              </form>
 
               @if(count($m['attachments'] ?? []) > 0)
                 <div class="mb-2">
                   @foreach($m['attachments'] as $att)
-                    <span class="wo-badge wo-badge-neutral"><i class="bi bi-paperclip"></i>{{ $att['name'] }} ({{ $att['size'] }})</span>
+                    <a href="{{ $att['url'] ?? '#' }}" class="wo-badge wo-badge-neutral text-decoration-none"><i class="bi bi-paperclip"></i>{{ $att['name'] }} ({{ $att['size'] }})</a>
                   @endforeach
                 </div>
               @endif
@@ -101,11 +131,60 @@
       @endif
     </div>
 
-    <form action="{{ url('/api/messages') }}" method="POST" class="p-3 border-top d-flex gap-2" style="border-color: var(--wo-border) !important;">
+    <form action="{{ url('/api/messages') }}" method="POST" enctype="multipart/form-data" class="p-3 border-top d-flex gap-2 align-items-center" style="border-color: var(--wo-border) !important;">
       @csrf
       <input type="hidden" name="channelId" value="{{ $activeChannel['id'] ?? '' }}">
-      <input type="text" name="text" class="form-control" placeholder="Message {{ ($activeChannel['type'] ?? null) === 'Direct' ? $activeChannel['name'] : '#'.($activeChannel['name'] ?? '') }}..." required>
+      <input type="file" name="attachment" class="form-control form-control-sm" style="max-width: 220px;" title="Attach file">
+      <input type="text" name="text" class="form-control" placeholder="Message {{ ($activeChannel['type'] ?? null) === 'Direct' ? $activeChannel['name'] : '#'.($activeChannel['name'] ?? '') }}...">
       <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Send</button>
+    </form>
+    @endif
+  </div>
+</div>
+
+{{-- New conversation modal --}}
+<div class="modal fade" id="newConversationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" action="{{ url('/messages/conversations') }}" method="POST">
+      @csrf
+      <div class="modal-header"><h5 class="modal-title fw-semibold fs-6">New Conversation</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Type</label>
+          <select name="type" id="convType" class="form-select" onchange="toggleConvFields()">
+            <option value="direct">Direct message</option>
+            <option value="group">Group chat</option>
+          </select>
+        </div>
+        <div class="mb-3" id="directField">
+          <label class="form-label">With</label>
+          <select name="employee_id" class="form-select">
+            <option value="">Select employee…</option>
+            @foreach($messageEmployees as $emp)
+              @if($emp->id !== $myEmployeeId)<option value="{{ $emp->id }}">{{ $emp->name ?? $emp->employee_code }}</option>@endif
+            @endforeach
+          </select>
+        </div>
+        <div id="groupFields" class="d-none">
+          <div class="mb-3"><label class="form-label">Group name</label><input type="text" name="name" class="form-control" maxlength="120"></div>
+          <div class="mb-3"><label class="form-label">Members</label>
+            <div class="border rounded p-2" style="max-height: 160px; overflow-y: auto;">
+              @foreach($messageEmployees as $emp)
+                @if($emp->id !== $myEmployeeId)
+                  <div class="form-check">
+                    <input type="checkbox" name="member_ids[]" value="{{ $emp->id }}" class="form-check-input" id="cm{{ $emp->id }}">
+                    <label class="form-check-label small" for="cm{{ $emp->id }}">{{ $emp->name ?? $emp->employee_code }}</label>
+                  </div>
+                @endif
+              @endforeach
+            </div>
+          </div>
+          <div class="mb-1"><label class="form-label">Description</label><input type="text" name="description" class="form-control"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-wo-outline" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Start</button>
+      </div>
     </form>
   </div>
 </div>
@@ -113,14 +192,47 @@
 
 @push('scripts')
 <script>
+function toggleConvFields() {
+  const isGroup = document.getElementById('convType').value === 'group';
+  document.getElementById('directField').classList.toggle('d-none', isGroup);
+  document.getElementById('groupFields').classList.toggle('d-none', !isGroup);
+}
+
 async function reactMsg(id, emoji) {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-  await fetch(`/api/messages/${id}/react`, {
+  const res = await fetch(`/api/messages/${id}/react`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
     body: JSON.stringify({ emoji })
   });
-  window.location.reload();
+  if (res.ok) window.location.reload();
 }
+
+function editMessage(id, btn) {
+  const wrap = btn.closest('.flex-grow-1');
+  wrap.querySelector(`.msg-body-${id}`)?.classList.add('d-none');
+  wrap.querySelector(`.msg-edit-form-${id}`)?.classList.remove('d-none');
+}
+function cancelEdit(id) {
+  const wrap = document.getElementById(`msg-${id}`)?.querySelector('.flex-grow-1');
+  wrap?.querySelector(`.msg-body-${id}`)?.classList.remove('d-none');
+  wrap?.querySelector(`.msg-edit-form-${id}`)?.classList.add('d-none');
+}
+
+// Lightweight polling: reload the thread when a newer message arrives.
+(function () {
+  const channelId = {{ $activeChannel['id'] ?? 'null' }};
+  if (!channelId) return;
+  let lastId = {{ $messages->max('id') ?? 'null' }};
+  setInterval(async () => {
+    try {
+      const res = await fetch(`/api/messages/poll?channel=${channelId}`, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.latestId && lastId && data.latestId > lastId) { window.location.reload(); }
+      else if (data.latestId) { lastId = data.latestId; }
+    } catch (e) { /* offline — retry next tick */ }
+  }, 15000);
+})();
 </script>
 @endpush

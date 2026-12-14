@@ -2,54 +2,55 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\WorkOSStore;
+use App\Models\Projects\Milestone;
+use App\Services\MilestoneService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class MilestoneController extends Controller
 {
-    public function index(WorkOSStore $store)
+    public function __construct(private MilestoneService $milestones) {}
+
+    public function index(): View
     {
+        $this->authorize('viewAny', Milestone::class);
+
+        $milestones = Milestone::with(['project', 'owner.user'])
+            ->withCount('tasks')
+            ->orderBy('due_date')
+            ->get();
+
         return view('projects.milestones', [
             'title' => 'Milestones',
             'breadcrumbs' => [['label' => 'Work Management'], ['label' => 'Milestones']],
-            'milestones' => $store->data['milestones'] ?? [],
+            'milestones' => $milestones,
         ]);
     }
 
-    public function store(Request $request, WorkOSStore $store)
+    public function store(Request $request): RedirectResponse
     {
-        $title = trim((string) $request->input('title', ''));
-        if ($title !== '') {
-            array_unshift($store->data['milestones'], [
-                'id' => 'ms-'.(int) (microtime(true) * 1000),
-                'projectId' => $request->input('projectId') ?: ($store->data['projects'][0]['id'] ?? null),
-                'title' => $title,
-                'dueDate' => $request->input('dueDate') ?: now()->addDays(20)->toDateString(),
-                'ownerId' => $request->input('ownerId') ?: ($store->data['currentUserId'] ?? null),
-                'status' => 'In Progress',
-                'progress' => 25,
-            ]);
-            $store->logActivity($store->data['currentUserId'] ?? null, "Added milestone \"{$title}\"", 'Milestones');
-            $store->save();
-        }
+        $this->authorize('create', Milestone::class);
 
-        return redirect('/milestones');
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:191'],
+            'project_id' => ['required', 'integer', 'exists:projects,id'],
+            'owner_id' => ['nullable', 'integer', 'exists:employee_profiles,id'],
+            'description' => ['nullable', 'string'],
+            'start_date' => ['nullable', 'date'],
+            'due_date' => ['nullable', 'date'],
+        ]);
+
+        $this->milestones->create($data, $request->user());
+
+        return redirect('/milestones')->with('success', 'Milestone created.');
     }
 
-    public function toggle(WorkOSStore $store, string $id)
+    public function toggle(Milestone $milestone, Request $request): RedirectResponse
     {
-        $ms = &$store->findRef('milestones', $id);
-        if ($ms !== null) {
-            if (($ms['status'] ?? null) === 'Completed') {
-                $ms['status'] = 'In Progress';
-                $ms['progress'] = 75;
-            } else {
-                $ms['status'] = 'Completed';
-                $ms['progress'] = 100;
-            }
-            $store->logActivity($store->data['currentUserId'] ?? null, "Marked milestone \"{$ms['title']}\" as {$ms['status']}", 'Milestones');
-            $store->save();
-        }
+        $this->authorize('update', $milestone);
+
+        $this->milestones->toggle($milestone, $request->user());
 
         return redirect('/milestones');
     }

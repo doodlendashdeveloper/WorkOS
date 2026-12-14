@@ -18,36 +18,36 @@
 <form method="GET" action="{{ url('/tasks') }}" class="wo-card p-3 mb-4">
   <div class="row g-2">
     <div class="col-md-3">
-      <input type="text" name="q" value="{{ $filters['q'] }}" class="form-control" placeholder="Search task title or code...">
+      <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control" placeholder="Search task title or code...">
     </div>
     <div class="col-6 col-md-2">
       <select name="status" class="form-select">
-        @foreach(['All', 'Backlog', 'To Do', 'In Progress', 'In Review', 'Blocked', 'Completed'] as $s)
-          <option value="{{ $s }}" {{ $filters['status'] === $s ? 'selected' : '' }}>Status: {{ $s }}</option>
+        @foreach(['All', 'Backlog', 'To Do', 'In Progress', 'In Review', 'Blocked', 'Completed', 'Cancelled'] as $s)
+          <option value="{{ $s }}" {{ ($filters['status'] ?? 'All') === $s ? 'selected' : '' }}>Status: {{ $s }}</option>
         @endforeach
       </select>
     </div>
     <div class="col-6 col-md-2">
       <select name="priority" class="form-select">
         @foreach(['All', 'Critical', 'High', 'Medium', 'Low'] as $pr)
-          <option value="{{ $pr }}" {{ $filters['priority'] === $pr ? 'selected' : '' }}>Priority: {{ $pr }}</option>
+          <option value="{{ $pr }}" {{ ($filters['priority'] ?? 'All') === $pr ? 'selected' : '' }}>Priority: {{ $pr }}</option>
         @endforeach
       </select>
     </div>
     <div class="col-6 col-md-2">
       <select name="assignee" class="form-select">
-        <option value="All" {{ $filters['assignee'] === 'All' ? 'selected' : '' }}>Assignee: All</option>
-        <option value="me" {{ $filters['assignee'] === 'me' ? 'selected' : '' }}>Assigned to Me</option>
+        <option value="All" {{ ($filters['assignee'] ?? 'All') === 'All' ? 'selected' : '' }}>Assignee: All</option>
+        <option value="me" {{ ($filters['assignee'] ?? null) === 'me' ? 'selected' : '' }}>Assigned to Me</option>
         @foreach($allEmployees as $e)
-          <option value="{{ $e['id'] }}" {{ $filters['assignee'] === $e['id'] ? 'selected' : '' }}>{{ $e['name'] }}</option>
+          <option value="{{ $e->id }}" {{ (string) ($filters['assignee'] ?? '') === (string) $e->id ? 'selected' : '' }}>{{ $e->name }}</option>
         @endforeach
       </select>
     </div>
     <div class="col-6 col-md-1">
       <select name="sort" class="form-select">
-        <option value="dueDate" {{ $filters['sort'] === 'dueDate' ? 'selected' : '' }}>Due</option>
-        <option value="priority" {{ $filters['sort'] === 'priority' ? 'selected' : '' }}>Priority</option>
-        <option value="status" {{ $filters['sort'] === 'status' ? 'selected' : '' }}>Status</option>
+        <option value="dueDate" {{ ($filters['sort'] ?? 'dueDate') === 'dueDate' ? 'selected' : '' }}>Due</option>
+        <option value="priority" {{ ($filters['sort'] ?? null) === 'priority' ? 'selected' : '' }}>Priority</option>
+        <option value="status" {{ ($filters['sort'] ?? null) === 'status' ? 'selected' : '' }}>Status</option>
       </select>
     </div>
     <div class="col-md-2 d-flex gap-2">
@@ -58,7 +58,7 @@
 </form>
 
 <div class="wo-card">
-  @if(count($tasks) === 0)
+  @if($tasks->isEmpty())
     <div class="p-5 text-center">
       <i class="bi bi-check2-square fs-1 text-muted d-block mb-2"></i>
       <h3 class="h6 fw-semibold">No tasks match your filters</h3>
@@ -83,42 +83,36 @@
         </thead>
         <tbody>
           @foreach($tasks as $t)
-            @php($proj = getProjectById($t['projectId'] ?? null))
-            @php($ass = getEmployeeById($t['assigneeId'] ?? null))
+            @php($ass = $t->assignee)
             <tr>
               <td style="max-width: 300px;">
-                <a href="{{ url('/tasks/'.$t['id']) }}" class="fw-semibold text-reset d-block text-truncate">{{ $t['title'] }}</a>
-                <span class="text-muted" style="font-size: 11px;">{{ $t['code'] }} · {{ count($t['subtasks'] ?? []) }} subtasks</span>
+                <a href="{{ url('/tasks/'.$t->id) }}" class="fw-semibold text-reset d-block text-truncate">{{ $t->title }}</a>
+                <span class="text-muted" style="font-size: 11px;">{{ $t->reference }} · {{ $t->subtasks->count() }} subtasks</span>
               </td>
-              <td><a href="{{ url('/projects/'.$t['projectId']) }}" class="text-muted">{{ $proj ? $proj['code'] : '-' }}</a></td>
+              <td><a href="{{ $t->project ? url('/projects/'.$t->project->id) : '#' }}" class="text-muted">{{ $t->project?->code ?? '—' }}</a></td>
               <td>
                 @if($ass)
                   <div class="d-flex align-items-center gap-2">
-                    <span class="wo-avatar wo-avatar-sm" style="background-color: {{ $ass['color'] }}">{{ $ass['initials'] }}</span>
-                    <span class="text-nowrap">{{ $ass['name'] }}</span>
+                    <span class="wo-avatar wo-avatar-sm">{{ strtoupper(mb_substr($ass->user?->name ?? '?', 0, 1)) }}</span>
+                    <span class="text-nowrap">{{ $ass->user?->name }}</span>
                   </div>
+                @else
+                  <span class="text-muted">—</span>
                 @endif
               </td>
-              <td><span class="wo-badge {{ statusBadgeClass($t['priority'] ?? null) }}">{{ $t['priority'] }}</span></td>
-              <td><span class="wo-badge {{ statusBadgeClass($t['status'] ?? null) }}">{{ $t['status'] }}</span></td>
-              <td class="text-nowrap">{{ $t['startDate'] }}</td>
-              <td class="text-nowrap">{{ $t['dueDate'] }}</td>
-              <td class="text-nowrap">{{ $t['loggedHours'] }}h / {{ $t['estimatedHours'] }}h</td>
-              <td class="text-end"><a href="{{ url('/tasks/'.$t['id']) }}" class="btn btn-wo-outline btn-sm">Details</a></td>
+              <td><span class="wo-badge {{ statusBadgeClass($t->priority) }}">{{ $t->priority }}</span></td>
+              <td><span class="wo-badge {{ statusBadgeClass($t->status?->name) }}">{{ $t->status?->name }}</span></td>
+              <td class="text-nowrap">{{ optional($t->start_date)->format('Y-m-d') ?? '—' }}</td>
+              <td class="text-nowrap">{{ optional($t->due_date)->format('Y-m-d') ?? '—' }}</td>
+              <td class="text-nowrap">{{ $t->logged_hours }}h / {{ $t->estimated_hours }}h</td>
+              <td class="text-end"><a href="{{ url('/tasks/'.$t->id) }}" class="btn btn-wo-outline btn-sm">Details</a></td>
             </tr>
           @endforeach
         </tbody>
       </table>
     </div>
-    @if($totalPages > 1)
-      <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center" style="border-color: var(--wo-border) !important;">
-        <span class="text-muted small">Page {{ $page }} of {{ $totalPages }}</span>
-        <div class="d-flex gap-1">
-          @for($i = 1; $i <= $totalPages; $i++)
-            <a href="{{ url('/tasks') }}?page={{ $i }}&q={{ urlencode($filters['q']) }}&status={{ $filters['status'] }}&priority={{ $filters['priority'] }}&assignee={{ $filters['assignee'] }}&sort={{ $filters['sort'] }}" class="btn btn-sm {{ $i === $page ? 'btn-primary' : 'btn-wo-outline' }}">{{ $i }}</a>
-          @endfor
-        </div>
-      </div>
+    @if($tasks->hasPages())
+      <div class="px-3 py-2 border-top">{{ $tasks->links() }}</div>
     @endif
   @endif
 </div>

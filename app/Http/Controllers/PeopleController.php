@@ -150,149 +150,71 @@ class PeopleController extends Controller
         ]);
     }
 
-    public function attendanceIndex(Request $request, WorkOSStore $store)
+    public function timeIndex(Request $request)
     {
-        $employeeFilter = $request->query('employee', 'All');
-        $statusFilter = $request->query('status', 'All');
-        $today = $store->today();
+        $profile = $request->user()->employeeProfile;
 
-        $myToday = null;
-        foreach ($store->data['attendanceRecords'] ?? [] as $a) {
-            if (($a['employeeId'] ?? null) === ($store->data['currentUserId'] ?? null) && ($a['date'] ?? null) === $today) {
-                $myToday = $a;
-                break;
-            }
-        }
+        $entries = \App\Models\TimeTracking\TaskTimeEntry::with(['task', 'employee.user', 'project'])
+            ->when($profile, fn ($q) => $q->where('employee_id', $profile->id))
+            ->latest('started_at')
+            ->limit(50)
+            ->get();
 
-        $filtered = array_values(array_filter($store->data['attendanceRecords'] ?? [], fn ($a) =>
-            ($employeeFilter === 'All' || ($a['employeeId'] ?? null) === $employeeFilter)
-            && ($statusFilter === 'All' || ($a['status'] ?? null) === $statusFilter)
-        ));
-
-        $todayAll = array_values(array_filter($store->data['attendanceRecords'] ?? [], fn ($a) => ($a['date'] ?? null) === $today));
-        $summary = [
-            'present' => count(array_filter($todayAll, fn ($a) => ($a['status'] ?? null) === 'Present')),
-            'remote' => count(array_filter($todayAll, fn ($a) => ($a['status'] ?? null) === 'Remote')),
-            'late' => count(array_filter($todayAll, fn ($a) => ! empty($a['late']))),
-            'onLeave' => count(array_filter($todayAll, fn ($a) => ($a['status'] ?? null) === 'On Leave')),
-        ];
-
-        return view('attendance.index', [
-            'title' => 'Attendance',
-            'breadcrumbs' => [['label' => 'People Management'], ['label' => 'Attendance']],
-            'records' => $filtered,
-            'myToday' => $myToday,
-            'summary' => $summary,
-            'filters' => ['employee' => $employeeFilter, 'status' => $statusFilter],
-        ]);
-    }
-
-    public function attendanceAction(Request $request, WorkOSStore $store)
-    {
-        $today = $store->today();
-        $nowStr = now()->format('H:i');
-        $action = $request->input('action');
-
-        $rec = null;
-        foreach ($store->data['attendanceRecords'] ?? [] as $a) {
-            if (($a['employeeId'] ?? null) === ($store->data['currentUserId'] ?? null) && ($a['date'] ?? null) === $today) {
-                $rec = $a;
-                break;
-            }
-        }
-
-        if ($action === 'check_in') {
-            if (! $rec) {
-                array_unshift($store->data['attendanceRecords'], [
-                    'id' => 'att-'.(int) (microtime(true) * 1000),
-                    'employeeId' => $store->data['currentUserId'] ?? null,
-                    'date' => $today,
-                    'checkIn' => $nowStr,
-                    'checkOut' => null,
-                    'breakMinutes' => 0,
-                    'workHours' => 0.1,
-                    'status' => 'Present',
-                    'late' => false,
-                    'earlyDeparture' => false,
-                ]);
-            } else {
-                $ref = &$store->findRef('attendanceRecords', $rec['id']);
-                if (($ref['checkIn'] ?? '-') === '-' || empty($ref['checkIn'])) {
-                    $ref['checkIn'] = $nowStr;
-                    $ref['status'] = 'Present';
-                }
-                unset($ref);
-            }
-            $store->logActivity($store->data['currentUserId'] ?? null, "Checked in at {$nowStr}", 'Attendance');
-        } elseif ($action === 'break' && $rec) {
-            $ref = &$store->findRef('attendanceRecords', $rec['id']);
-            $ref['breakMinutes'] = ($ref['breakMinutes'] ?? 0) + 15;
-            unset($ref);
-            $store->logActivity($store->data['currentUserId'] ?? null, 'Logged a 15-minute break', 'Attendance');
-        } elseif ($action === 'check_out' && $rec) {
-            $ref = &$store->findRef('attendanceRecords', $rec['id']);
-            $ref['checkOut'] = $nowStr;
-            $ref['workHours'] = round(($ref['workHours'] ?? 0) + 4.0, 1);
-            unset($ref);
-            $store->logActivity($store->data['currentUserId'] ?? null, "Checked out at {$nowStr}", 'Attendance');
-        }
-
-        $store->save();
-
-        return redirect('/attendance');
-    }
-
-    public function timeIndex(WorkOSStore $store)
-    {
-        $myLogs = array_values(array_filter($store->data['timeLogs'] ?? [], fn ($l) => ($l['employeeId'] ?? null) === ($store->data['currentUserId'] ?? null)));
-        $today = $store->today();
-        $todayMinutes = array_sum(array_map(
-            fn ($l) => ($l['date'] ?? null) === $today ? (int) ($l['durationMinutes'] ?? 0) : 0,
-            $store->data['timeLogs'] ?? []
-        ));
-        $weekMinutes = array_sum(array_map(fn ($l) => (int) ($l['durationMinutes'] ?? 0), $store->data['timeLogs'] ?? []));
+        $today = today();
+        $todaySeconds = $entries->filter(fn ($e) => $e->started_at?->isToday())->sum('duration_seconds');
+        $weekSeconds = $entries->filter(fn ($e) => $e->started_at?->gte($today->copy()->startOfWeek()))->sum('duration_seconds');
 
         return view('time.index', [
             'title' => 'Time Tracking',
             'breadcrumbs' => [['label' => 'People Management'], ['label' => 'Time Tracking']],
-            'timeLogs' => $store->data['timeLogs'] ?? [],
-            'myLogsCount' => count($myLogs),
-            'todayHours' => number_format($todayMinutes / 60, 1),
-            'weekHours' => number_format($weekMinutes / 60, 1),
+            'timeLogs' => $entries,
+            'myLogsCount' => $entries->count(),
+            'todayHours' => number_format($todaySeconds / 3600, 1),
+            'weekHours' => number_format($weekSeconds / 3600, 1),
         ]);
     }
 
-    public function storeTimeLog(Request $request, WorkOSStore $store)
+    public function storeTimeLog(Request $request)
     {
-        $taskId = $request->input('taskId');
-        $task = null;
-        foreach ($store->data['tasks'] ?? [] as $t) {
-            if (($t['id'] ?? null) === $taskId) {
-                $task = $t;
-                break;
-            }
-        }
-        $task = $task ?: ($store->data['tasks'][0] ?? null);
+        $data = $request->validate([
+            'task_id' => ['nullable', 'integer', 'exists:tasks,id'],
+            'taskId' => ['nullable', 'integer', 'exists:tasks,id'],
+            'date' => ['nullable', 'date'],
+            'durationMinutes' => ['nullable', 'integer', 'min:5'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $task = isset($data['task_id']) || isset($data['taskId'])
+            ? \App\Models\Tasks\Task::find($data['task_id'] ?? $data['taskId'])
+            : \App\Models\Tasks\Task::latest()->first();
+
+        $profile = $request->user()->employeeProfile;
+        $mins = max(5, (int) ($data['durationMinutes'] ?? 30));
+        $date = isset($data['date']) ? \Illuminate\Support\Carbon::parse($data['date']) : now();
+        $startedAt = $date->copy()->setTime(9, 0);
 
         if ($task) {
-            $mins = max(5, (int) ($request->input('durationMinutes') ?: 30));
-            array_unshift($store->data['timeLogs'], [
-                'id' => 'tl-'.(int) (microtime(true) * 1000),
-                'employeeId' => $store->data['currentUserId'] ?? null,
-                'taskId' => $task['id'],
-                'projectId' => $task['projectId'] ?? null,
-                'date' => $request->input('date') ?: $store->today(),
-                'durationMinutes' => $mins,
-                'description' => $request->input('description') ?: "Work logged on {$task['code']}",
-                'billable' => true,
+            \App\Models\TimeTracking\TaskTimeEntry::create([
+                'employee_id' => $profile?->id,
+                'task_id' => $task->id,
+                'project_id' => $task->project_id,
+                'description' => $data['description'] ?? 'Work logged on '.$task->reference,
+                'started_at' => $startedAt,
+                'ended_at' => $startedAt->copy()->addMinutes($mins),
+                'duration_seconds' => $mins * 60,
+                'is_manual' => true,
+                'source' => 'manual',
             ]);
 
-            $taskRef = &$store->findRef('tasks', $task['id']);
-            $taskRef['loggedHours'] = round(($taskRef['loggedHours'] ?? 0) + $mins / 60, 1);
-            unset($taskRef);
-
-            $store->logActivity($store->data['currentUserId'] ?? null, "Logged {$mins}m on {$task['code']}", 'Time Tracking');
-            $store->save();
+            \App\Models\ActivityTimeline\ActivityLog::create([
+                'actor_id' => $request->user()->id,
+                'event_type' => 'time.logged',
+                'subject_type' => \App\Models\Tasks\Task::class,
+                'subject_id' => $task->id,
+                'description' => 'Logged '.$mins.'m on '.$task->reference,
+                'ip_address' => $request->ip(),
+                'created_at' => now(),
+            ]);
         }
 
         return redirect('/time-tracking');

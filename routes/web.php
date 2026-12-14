@@ -1,9 +1,18 @@
 <?php
 
+use App\Http\Controllers\Access\PermissionController;
+use App\Http\Controllers\Access\RoleController;
+use App\Http\Controllers\Access\UserController as AccessUserController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\CollaborationController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FileController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\NoteController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\ProjectController;
@@ -11,6 +20,24 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
 use App\Http\Controllers\UtilityController;
 use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Guest routes — internal auth only, no public registration
+|--------------------------------------------------------------------------
+*/
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
+    Route::post('/login', [LoginController::class, 'login']);
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:6,1');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
+});
+
+Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::middleware('auth')->group(function () {
 
 // ==================== Dashboard ====================
 Route::get('/', [DashboardController::class, 'index']);
@@ -20,33 +47,55 @@ Route::post('/switch-role', [UtilityController::class, 'switchRole']);
 // ==================== Projects & Milestones ====================
 Route::get('/projects', [ProjectController::class, 'index']);
 Route::post('/projects', [ProjectController::class, 'store']);
-Route::get('/projects/{id}', [ProjectController::class, 'show']);
+Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
 
 Route::get('/milestones', [MilestoneController::class, 'index']);
 Route::post('/milestones', [MilestoneController::class, 'store']);
-Route::post('/milestones/{id}/toggle', [MilestoneController::class, 'toggle']);
+Route::post('/milestones/{milestone}/toggle', [MilestoneController::class, 'toggle'])->name('milestones.toggle');
 
 // ==================== Tasks & Kanban ====================
 Route::get('/tasks', [TaskController::class, 'index']);
 Route::post('/tasks', [TaskController::class, 'store']);
-Route::get('/tasks/{id}', [TaskController::class, 'show']);
-Route::post('/tasks/{id}/update', [TaskController::class, 'update']);
-Route::post('/tasks/{id}/subtasks', [TaskController::class, 'addSubtask']);
-Route::post('/tasks/{id}/subtasks/{subId}/toggle', [TaskController::class, 'toggleSubtask']);
-Route::post('/tasks/{id}/comments', [TaskController::class, 'addComment']);
-Route::get('/kanban', [TaskController::class, 'kanban']);
-Route::patch('/api/tasks/{id}/status', [TaskController::class, 'updateStatus']);
+Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
+Route::post('/tasks/{task}/update', [TaskController::class, 'update'])->name('tasks.update');
+Route::post('/tasks/{task}/subtasks', [TaskController::class, 'addSubtask'])->name('tasks.subtasks.store');
+Route::post('/tasks/{task}/subtasks/{subtask}/toggle', [TaskController::class, 'toggleSubtask'])->name('tasks.subtasks.toggle');
+Route::post('/tasks/{task}/comments', [TaskController::class, 'addComment'])->name('tasks.comments.store');
+Route::get('/kanban', [TaskController::class, 'kanban'])->name('kanban');
+Route::patch('/api/tasks/{task}/status', [TaskController::class, 'updateStatus'])->name('api.tasks.status');
 
 // ==================== People ====================
-Route::get('/employees', [PeopleController::class, 'employeesIndex']);
-Route::post('/employees', [PeopleController::class, 'storeEmployee']);
-Route::get('/employees/{id}', [PeopleController::class, 'showEmployee']);
-Route::get('/departments', [PeopleController::class, 'departments']);
+Route::get('/employees', [\App\Http\Controllers\EmployeeController::class, 'index']);
+Route::get('/employees/create', [\App\Http\Controllers\EmployeeController::class, 'create']);
+Route::post('/employees', [\App\Http\Controllers\EmployeeController::class, 'store']);
+Route::get('/employees/{employee}/edit', [\App\Http\Controllers\EmployeeController::class, 'edit']);
+Route::put('/employees/{employee}', [\App\Http\Controllers\EmployeeController::class, 'update']);
+Route::post('/employees/{employee}/status', [\App\Http\Controllers\EmployeeController::class, 'updateStatus']);
+Route::get('/employees/{employee}', [\App\Http\Controllers\EmployeeController::class, 'show'])->name('employees.show');
+Route::get('/departments', [\App\Http\Controllers\DepartmentController::class, 'index']);
+Route::get('/departments/create', [\App\Http\Controllers\DepartmentController::class, 'create']);
+Route::post('/departments', [\App\Http\Controllers\DepartmentController::class, 'store']);
+Route::get('/departments/{department}/edit', [\App\Http\Controllers\DepartmentController::class, 'edit']);
+Route::put('/departments/{department}', [\App\Http\Controllers\DepartmentController::class, 'update']);
+Route::get('/departments/{department}', [\App\Http\Controllers\DepartmentController::class, 'show'])->name('departments.show');
+
+Route::get('/teams', [\App\Http\Controllers\TeamController::class, 'index']);
+Route::get('/teams/create', [\App\Http\Controllers\TeamController::class, 'create']);
+Route::post('/teams', [\App\Http\Controllers\TeamController::class, 'store']);
+Route::get('/teams/{team}/edit', [\App\Http\Controllers\TeamController::class, 'edit']);
+Route::put('/teams/{team}', [\App\Http\Controllers\TeamController::class, 'update']);
+Route::post('/teams/{team}/members', [\App\Http\Controllers\TeamController::class, 'addMember']);
+Route::delete('/teams/{team}/members/{employee}', [\App\Http\Controllers\TeamController::class, 'removeMember']);
+Route::get('/teams/{team}', [\App\Http\Controllers\TeamController::class, 'show'])->name('teams.show');
+Route::get('/api/departments/{department}/employees', [\App\Http\Controllers\TeamController::class, 'employeesByDepartment'])->name('departments.employees');
 Route::get('/timeline', [PeopleController::class, 'timeline']);
 
 // ==================== Attendance & Time ====================
-Route::get('/attendance', [PeopleController::class, 'attendanceIndex']);
-Route::post('/attendance/action', [PeopleController::class, 'attendanceAction']);
+Route::get('/attendance', [\App\Http\Controllers\AttendanceController::class, 'index']);
+Route::post('/attendance/action', [\App\Http\Controllers\AttendanceController::class, 'action']);
+Route::post('/attendance/{session}/corrections', [\App\Http\Controllers\AttendanceController::class, 'requestCorrection']);
+Route::post('/attendance/corrections/{correction}/review', [\App\Http\Controllers\AttendanceController::class, 'reviewCorrection']);
+Route::get('/attendance/{session}', [\App\Http\Controllers\AttendanceController::class, 'show'])->name('attendance.show');
 Route::get('/time-tracking', [PeopleController::class, 'timeIndex']);
 Route::post('/time-logs', [PeopleController::class, 'storeTimeLog']);
 
@@ -64,26 +113,36 @@ Route::get('/reports', [PerformanceController::class, 'reports']);
 Route::get('/reports/export', [PerformanceController::class, 'exportReports']);
 
 // ==================== Files, Calendar, Notes, Messages ====================
-Route::get('/files', [CollaborationController::class, 'filesIndex']);
-Route::post('/files', [CollaborationController::class, 'storeFile']);
+Route::get('/files', [FileController::class, 'index']);
+Route::post('/files', [FileController::class, 'store']);
+Route::get('/files/{file}/download', [FileController::class, 'download'])->name('files.download');
+Route::delete('/files/{file}', [FileController::class, 'destroy'])->name('files.destroy');
 
-Route::get('/calendar', [CollaborationController::class, 'calendarIndex']);
-Route::post('/calendar', [CollaborationController::class, 'storeEvent']);
+Route::get('/calendar', [CalendarController::class, 'index']);
+Route::post('/calendar', [CalendarController::class, 'store']);
+Route::put('/calendar/{event}', [CalendarController::class, 'update']);
+Route::delete('/calendar/{event}', [CalendarController::class, 'destroy']);
 
-Route::get('/notes', [CollaborationController::class, 'notesIndex']);
-Route::post('/notes', [CollaborationController::class, 'storeNote']);
-Route::post('/notes/{id}/update', [CollaborationController::class, 'updateNote']);
-Route::post('/notes/{id}/pin', [CollaborationController::class, 'pinNote']);
+Route::get('/notes', [NoteController::class, 'index']);
+Route::post('/notes', [NoteController::class, 'store']);
+Route::post('/notes/{note}/update', [NoteController::class, 'update']);
+Route::post('/notes/{note}/pin', [NoteController::class, 'pin']);
+Route::delete('/notes/{note}', [NoteController::class, 'destroy'])->name('notes.destroy');
+Route::post('/notes/{note}/shares', [NoteController::class, 'share']);
+Route::delete('/notes/{note}/shares/{share}', [NoteController::class, 'unshare']);
+Route::post('/notes/{note}/versions/{version}/restore', [NoteController::class, 'restoreVersion']);
 
-Route::get('/messages', [CollaborationController::class, 'messagesIndex']);
-Route::post('/api/messages', [CollaborationController::class, 'storeMessage']);
-Route::post('/api/messages/{id}/react', [CollaborationController::class, 'reactMessage']);
-Route::post('/api/messages/{id}/reply', [CollaborationController::class, 'replyMessage']);
+Route::get('/messages', [ConversationController::class, 'index']);
+Route::post('/messages/conversations', [ConversationController::class, 'store']);
+Route::post('/api/messages', [MessageController::class, 'store']);
+Route::post('/api/messages/{message}/react', [MessageController::class, 'react']);
+Route::post('/api/messages/{message}/reply', [MessageController::class, 'reply']);
+Route::post('/api/messages/{message}/update', [MessageController::class, 'update']);
+Route::delete('/api/messages/{message}', [MessageController::class, 'destroy']);
+Route::get('/api/messages/attachments/{attachment}', [MessageController::class, 'attachment']);
+Route::get('/api/messages/poll', [MessageController::class, 'poll']);
 
 // ==================== Administration ====================
-Route::get('/admin/users', [AdminController::class, 'users']);
-Route::post('/admin/users/{id}/role', [AdminController::class, 'updateRole']);
-Route::get('/admin/roles', [AdminController::class, 'roles']);
 Route::get('/admin/settings', [AdminController::class, 'settings']);
 Route::post('/admin/settings', [AdminController::class, 'updateSettings']);
 Route::get('/admin/activity-logs', [AdminController::class, 'activityLogs']);
@@ -92,10 +151,31 @@ Route::get('/admin/activity-logs', [AdminController::class, 'activityLogs']);
 Route::post('/api/notifications/read-all', [UtilityController::class, 'notificationsReadAll']);
 Route::get('/api/search', [UtilityController::class, 'search']);
 
+// ==================== Access Administration (RBAC) ====================
+Route::middleware('role:Super Admin|Management|HR')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/users', [AccessUserController::class, 'index'])->name('users.index');
+    Route::get('/users/create', [AccessUserController::class, 'create'])->name('users.create');
+    Route::post('/users', [AccessUserController::class, 'store'])->name('users.store');
+    Route::get('/users/{user}/edit', [AccessUserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{user}', [AccessUserController::class, 'update'])->name('users.update');
+    Route::post('/users/{user}/activate', [AccessUserController::class, 'activate'])->name('users.activate');
+    Route::post('/users/{user}/deactivate', [AccessUserController::class, 'deactivate'])->name('users.deactivate');
+
+    Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::get('/roles/create', [RoleController::class, 'create'])->name('roles.create');
+    Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+    Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+
+    Route::get('/permissions', [PermissionController::class, 'index'])->name('permissions.index');
+});
+
 // ==================== 404 ====================
 Route::fallback(function () {
     return response()->view('errors.404', [
         'title' => 'Page Not Found',
         'breadcrumbs' => [['label' => '404']],
     ], 404);
+});
+
 });

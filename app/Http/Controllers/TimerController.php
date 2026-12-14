@@ -2,88 +2,44 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\WorkOSStore;
+use App\Services\TimerService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TimerController extends Controller
 {
-    public function start(Request $request, WorkOSStore $store)
+    public function __construct(private TimerService $timer) {}
+
+    public function start(Request $request): JsonResponse
     {
-        if ($request->filled('taskId')) {
-            $store->data['activeTimer']['taskId'] = $request->input('taskId');
-        }
-        if ($request->has('description')) {
-            $store->data['activeTimer']['description'] = $request->input('description');
-        }
-        if (! ($store->data['activeTimer']['isRunning'] ?? false)) {
-            $store->data['activeTimer']['isRunning'] = true;
-            $store->data['activeTimer']['startedAt'] = (int) (microtime(true) * 1000);
-        }
-        $store->save();
+        $data = $request->validate([
+            'taskId' => ['nullable', 'integer'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ]);
 
         return response()->json([
             'ok' => true,
-            'activeTimer' => $store->data['activeTimer'],
-            'seconds' => $store->activeTimerSeconds(),
+            'activeTimer' => $this->timer->start($request->user(), $data['taskId'] ?? null, $data['description'] ?? null),
+            'seconds' => $this->timer->seconds($request->user()),
         ]);
     }
 
-    public function pause(WorkOSStore $store)
+    public function pause(Request $request): JsonResponse
     {
-        if ($store->data['activeTimer']['isRunning'] ?? false) {
-            $store->data['activeTimer']['accumulatedSeconds'] = $store->activeTimerSeconds();
-            $store->data['activeTimer']['isRunning'] = false;
-            $store->data['activeTimer']['startedAt'] = null;
-        }
-        $store->save();
+        return response()->json([
+            'ok' => true,
+            'activeTimer' => $this->timer->pause($request->user()),
+            'seconds' => $this->timer->seconds($request->user()),
+        ]);
+    }
+
+    public function stop(Request $request): JsonResponse
+    {
+        $result = $this->timer->stop($request->user());
 
         return response()->json([
             'ok' => true,
-            'activeTimer' => $store->data['activeTimer'],
-            'seconds' => $store->activeTimerSeconds(),
+            'loggedMinutes' => (int) round($result['loggedSeconds'] / 60),
         ]);
-    }
-
-    public function stop(WorkOSStore $store)
-    {
-        $totalSec = $store->activeTimerSeconds();
-        $mins = max(1, (int) round($totalSec / 60));
-
-        $task = null;
-        foreach ($store->data['tasks'] ?? [] as $t) {
-            if (($t['id'] ?? null) === ($store->data['activeTimer']['taskId'] ?? null)) {
-                $task = $t;
-                break;
-            }
-        }
-        $task = $task ?: ($store->data['tasks'][0] ?? null);
-
-        if ($totalSec > 0 && $task) {
-            array_unshift($store->data['timeLogs'], [
-                'id' => 'tl-'.(int) (microtime(true) * 1000),
-                'employeeId' => $store->data['currentUserId'] ?? null,
-                'taskId' => $task['id'],
-                'projectId' => $task['projectId'] ?? null,
-                'date' => $store->today(),
-                'durationMinutes' => $mins,
-                'description' => ($store->data['activeTimer']['description'] ?? '') !== ''
-                    ? $store->data['activeTimer']['description']
-                    : "Tracked session on {$task['code']}",
-                'billable' => true,
-            ]);
-
-            $taskRef = &$store->findRef('tasks', $task['id']);
-            $taskRef['loggedHours'] = round(($taskRef['loggedHours'] ?? 0) + $mins / 60, 1);
-            unset($taskRef);
-
-            $store->logActivity($store->data['currentUserId'] ?? null, "Stopped timer and logged {$mins}m on {$task['code']}", 'Time Tracking');
-        }
-
-        $store->data['activeTimer']['isRunning'] = false;
-        $store->data['activeTimer']['startedAt'] = null;
-        $store->data['activeTimer']['accumulatedSeconds'] = 0;
-        $store->save();
-
-        return response()->json(['ok' => true, 'loggedMinutes' => $mins]);
     }
 }

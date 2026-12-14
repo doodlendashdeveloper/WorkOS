@@ -15,17 +15,17 @@
         <div class="row g-3 mb-3">
           <div class="col-md-6">
             <label class="form-label">Project</label>
-            <select name="projectId" class="form-select">
+            <select name="project_id" class="form-select">
               @foreach($allProjects as $p)
-                <option value="{{ $p['id'] }}">{{ $p['code'] }} — {{ $p['name'] }}</option>
+                <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
               @endforeach
             </select>
           </div>
           <div class="col-md-6">
             <label class="form-label">Assignee</label>
-            <select name="assigneeId" class="form-select">
+            <select name="assignee_id" class="form-select">
               @foreach($allEmployees as $e)
-                <option value="{{ $e['id'] }}" {{ $e['id'] === ($currentUser['id'] ?? null) ? 'selected' : '' }}>{{ $e['name'] }}</option>
+                <option value="{{ $e->id }}" {{ $e->id === $authUser?->employeeProfile?->id ? 'selected' : '' }}>{{ $e->name }}</option>
               @endforeach
             </select>
           </div>
@@ -51,17 +51,17 @@
           </div>
           <div class="col-md-4">
             <label class="form-label">Est. Hours</label>
-            <input type="number" name="estimatedHours" class="form-control" value="8" min="1">
+            <input type="number" name="estimated_hours" class="form-control" value="8" min="1" step="0.5">
           </div>
         </div>
         <div class="row g-3 mb-3">
           <div class="col-md-6">
             <label class="form-label">Start Date</label>
-            <input type="date" name="startDate" class="form-control" value="{{ now()->toDateString() }}">
+            <input type="date" name="start_date" class="form-control" value="{{ now()->toDateString() }}">
           </div>
           <div class="col-md-6">
             <label class="form-label">Due Date</label>
-            <input type="date" name="dueDate" class="form-control" value="{{ now()->addDays(9)->toDateString() }}">
+            <input type="date" name="due_date" class="form-control" value="{{ now()->addDays(9)->toDateString() }}">
           </div>
         </div>
         <div>
@@ -100,18 +100,17 @@
         <div class="row g-3 mb-3">
           <div class="col-md-6">
             <label class="form-label">Department</label>
-            <select name="department" class="form-select">
-              <option value="Engineering">Engineering</option>
-              <option value="Product &amp; Design">Product &amp; Design</option>
-              <option value="Operations &amp; People">Operations &amp; People</option>
-              <option value="Growth &amp; Success">Growth &amp; Success</option>
+            <select name="department_id" class="form-select">
+              @foreach($allDepartments ?? [] as $d)
+                <option value="{{ $d->id }}">{{ $d->name }}</option>
+              @endforeach
             </select>
           </div>
           <div class="col-md-6">
             <label class="form-label">Project Manager</label>
-            <select name="managerId" class="form-select">
+            <select name="manager_id" class="form-select">
               @foreach($allEmployees as $e)
-                <option value="{{ $e['id'] }}">{{ $e['name'] }}</option>
+                <option value="{{ $e->id }}">{{ $e->name }}</option>
               @endforeach
             </select>
           </div>
@@ -128,11 +127,11 @@
           </div>
           <div class="col-md-4">
             <label class="form-label">Start Date</label>
-            <input type="date" name="startDate" class="form-control" value="{{ now()->toDateString() }}">
+            <input type="date" name="start_date" class="form-control" value="{{ now()->toDateString() }}">
           </div>
           <div class="col-md-4">
             <label class="form-label">Due Date</label>
-            <input type="date" name="dueDate" class="form-control" value="{{ now()->addMonths(2)->toDateString() }}">
+            <input type="date" name="due_date" class="form-control" value="{{ now()->addMonths(2)->toDateString() }}">
           </div>
         </div>
         <div>

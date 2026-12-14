@@ -47,7 +47,7 @@ class AttendanceSession extends Model
 
     public function scopeForDate($query, string $date)
     {
-        return $query->where('work_date', $date);
+        return $query->whereDate('work_date', $date);
     }
 
     public function scopeOpen($query)

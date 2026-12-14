@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Messaging\Conversation;
+use App\Models\Organization\EmployeeProfile;
+use App\Services\ConversationService;
+use Illuminate\Http\Request;
+
+class ConversationController extends Controller
+{
+    public function __construct(private ConversationService $conversations) {}
+
+    public function index(Request $request)
+    {
+        $this->authorize('viewAny', Conversation::class);
+
+        $channels = $this->conversations->inbox($request->user());
+        $activeId = $request->query('channel');
+        $active = collect($channels)->firstWhere('id', (int) $activeId)
+            ?? ($channels[0] ?? null);
+
+        $messages = collect();
+        $activeModel = null;
+        if ($active) {
+            $activeModel = $this->conversations->find($active['id']);
+            if ($activeModel) {
+                // Mark the thread read once the user actually opens it.
+                $this->conversations->isMember($activeModel, $request->user())
+                    && app(\App\Services\MessageService::class)->markRead($activeModel);
+                // Chronological order for the thread view (query returns newest first).
+                $messages = app(\App\Services\MessageService::class)->thread($activeModel)
+                    ->getCollection()->reverse()->values()
+                    ->map(fn ($m) => $this->messageArray($m, $request->user()));
+                // Refresh unread badge after marking read.
+                $channels = $this->conversations->inbox($request->user());
+                $active = collect($channels)->firstWhere('id', $active['id']) ?? $active;
+            }
+        }
+
+        return view('messages.index', [
+            'title' => 'Messages',
+            'breadcrumbs' => [['label' => 'Workspace'], ['label' => 'Messages']],
+            'channels' => $channels,
+            'activeChannel' => $active,
+            'messages' => $messages,
+            'messageEmployees' => EmployeeProfile::with('user')->where('employment_status', 'active')
+                ->orderBy('employee_code')->get(),
+        ]);
+    }
+
+    /** Start a DM or create a group conversation. */
+    public function store(Request $request)
+    {
+        $this->authorize('create', Conversation::class);
+
+        $data = $request->validate([
+            'type' => ['required', 'in:direct,group'],
+            'employee_id' => ['required_if:type,direct', 'nullable', 'integer', 'exists:employee_profiles,id'],
+            'name' => ['required_if:type,group', 'nullable', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'member_ids' => ['required_if:type,group', 'nullable', 'array'],
+            'member_ids.*' => ['integer', 'exists:employee_profiles,id'],
+        ]);
+
+        if ($data['type'] === 'direct') {
+            $target = EmployeeProfile::findOrFail($data['employee_id']);
+            $conversation = $this->conversations->findOrCreateDirect($request->user(), $target);
+        } else {
+            $this->authorize('createGroup', Conversation::class);
+            $conversation = $this->conversations->createGroup(
+                $request->user(),
+                $data['name'],
+                $data['member_ids'] ?? [],
+                $data['description'] ?? null
+            );
+        }
+
+        return redirect('/messages?channel='.$conversation->id)->with('success', 'Conversation ready.');
+    }
+
+    /** Shape a message for the thread view (keeps the original array contract). */
+    private function messageArray(\App\Models\Messaging\Message $m, $user): array
+    {
+        $myId = $user->employeeProfile?->id;
+        $reactions = $m->reactions
+            ->groupBy('emoji')
+            ->map(fn ($group, $emoji) => [
+                'emoji' => $emoji,
+                'count' => $group->count(),
+                'mine' => $group->contains('employee_id', $myId),
+            ])->values();
+
+        return [
+            'id' => $m->id,
+            'senderId' => $m->sender_id,
+            'text' => $m->deleted_at ? 'This message was deleted.' : $m->body,
+            'deleted' => (bool) $m->deleted_at,
+            'isEdited' => (bool) $m->is_edited,
+            'timestamp' => optional($m->created_at)->format('g:i A'),
+            'readBy' => $m->reads->pluck('employee_id')->all(),
+            'canEdit' => $m->sender_id === $myId && $user->can('messages.edit-own') && ! $m->deleted_at,
+            'canDelete' => ($m->sender_id === $myId && $user->can('messages.delete-own'))
+                || $user->can('messages.manage-group') || $user->can('messages.manage-members'),
+            'attachments' => $m->attachments->map(fn ($a) => [
+                'name' => $a->file_name,
+                'size' => $a->size_bytes >= 1048576
+                    ? round($a->size_bytes / 1048576, 1).' MB'
+                    : round($a->size_bytes / 1024, 1).' KB',
+                'url' => url('/api/messages/attachments/'.$a->id),
+            ])->all(),
+            'reactions' => $reactions->all(),
+            'replies' => $m->replies->map(fn ($r) => [
+                'id' => $r->id,
+                'senderId' => $r->sender_id,
+                'text' => $r->deleted_at ? 'This message was deleted.' : $r->body,
+                'timestamp' => optional($r->created_at)->format('g:i A'),
+            ])->all(),
+        ];
+    }
+}

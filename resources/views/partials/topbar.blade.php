@@ -104,26 +104,19 @@
       </button>
       <div class="dropdown-menu dropdown-menu-end shadow-sm" style="min-width: 230px; font-size: 0.8125rem;">
         <div class="px-3 py-2 border-bottom" style="border-color: var(--wo-border) !important;">
-          <div class="fw-semibold">{{ $currentUser['name'] ?? '' }}</div>
-          <div class="text-muted small">{{ $currentUser['designation'] ?? '' }}</div>
+          <div class="fw-semibold">{{ $authUser?->name ?? $currentUser['name'] ?? '' }}</div>
+          <div class="text-muted small">{{ $authUser?->roles->first()?->name ?? $currentUser['role'] ?? 'Employee' }}</div>
         </div>
-        <a class="dropdown-item py-2" href="{{ url('/employees/'.($currentUser['id'] ?? '')) }}"><i class="bi bi-person me-2"></i>My Profile</a>
+        <a class="dropdown-item py-2" href="{{ $authUser?->employeeProfile ? url('/employees/'.$authUser->employeeProfile->id) : url('/employees') }}"><i class="bi bi-person me-2"></i>My Profile</a>
         <a class="dropdown-item py-2" href="{{ url('/attendance') }}"><i class="bi bi-clock me-2"></i>Attendance</a>
         @if($isAdmin)
           <a class="dropdown-item py-2" href="{{ url('/admin/settings') }}"><i class="bi bi-gear me-2"></i>Organization Settings</a>
         @endif
         <div class="dropdown-divider"></div>
-        <div class="px-3 py-1 text-muted" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;">Preview Role (RBAC)</div>
-        @foreach(['Admin', 'Manager', 'Employee'] as $r)
-          <form action="{{ url('/switch-role') }}" method="POST" class="d-inline">
-            @csrf
-            <input type="hidden" name="role" value="{{ $r }}">
-            <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between py-1.5">
-              <span>{{ $r }}</span>
-              @if(($currentUser['role'] ?? null) === $r)<i class="bi bi-check2 text-primary"></i>@endif
-            </button>
-          </form>
-        @endforeach
+        <form method="POST" action="{{ route('logout') }}">
+          @csrf
+          <button type="submit" class="dropdown-item py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button>
+        </form>
       </div>
     </div>
   </div>

@@ -8,7 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Department extends Model
 {
-    protected $fillable = ['name', 'code', 'description', 'head_id'];
+    protected $fillable = ['name', 'code', 'description', 'head_id', 'status'];
+
+    protected function casts(): array
+    {
+        return ['status' => 'string'];
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
 
     public function head(): BelongsTo
     {

@@ -100,26 +100,31 @@
       <span class="wo-nav-label">Reports &amp; Analytics</span>
     </a>
 
-    @if($isManagerOrAdmin)
+    @php($canAdmin = $authUser && $authUser->can('users.view'))
+    @if($canAdmin || ($authUser && $authUser->can('roles.view')) || $isAdmin)
       <div class="wo-nav-group-label">Administration</div>
-      <a href="{{ url('/admin/users') }}" class="wo-nav-link {{ str_starts_with($currentPath, '/admin/users') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="User Management">
-        <i class="bi bi-person-gear"></i>
-        <span class="wo-nav-label">User Management</span>
-      </a>
-      <a href="{{ url('/admin/roles') }}" class="wo-nav-link {{ str_starts_with($currentPath, '/admin/roles') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="Roles & Permissions">
-        <i class="bi bi-shield-lock"></i>
-        <span class="wo-nav-label">Roles &amp; Permissions</span>
-      </a>
+      @if($authUser && $authUser->can('users.view'))
+        <a href="{{ url('/admin/users') }}" class="wo-nav-link {{ str_starts_with($currentPath, '/admin/users') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="User Management">
+          <i class="bi bi-person-gear"></i>
+          <span class="wo-nav-label">User Management</span>
+        </a>
+      @endif
+      @if($authUser && ($authUser->can('roles.view') || $authUser->can('permissions.view')))
+        <a href="{{ url('/admin/roles') }}" class="wo-nav-link {{ str_starts_with($currentPath, '/admin/roles') || str_starts_with($currentPath, '/admin/permissions') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="Roles & Permissions">
+          <i class="bi bi-shield-lock"></i>
+          <span class="wo-nav-label">Roles &amp; Permissions</span>
+        </a>
+      @endif
       @if($isAdmin)
         <a href="{{ url('/admin/settings') }}" class="wo-nav-link {{ str_starts_with($currentPath, '/admin/settings') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="Organization Settings">
           <i class="bi bi-sliders"></i>
           <span class="wo-nav-label">Organization Settings</span>
         </a>
+        <a href="{{ url('/admin/activity-logs') }}" class="wo-nav-link {{ str_starts_with($currentPath, '/admin/activity-logs') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="Activity Logs">
+          <i class="bi bi-terminal"></i>
+          <span class="wo-nav-label">Activity Logs</span>
+        </a>
       @endif
-      <a href="{{ url('/admin/activity-logs') }}" class="wo-nav-link {{ str_starts_with($currentPath, '/admin/activity-logs') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="Activity Logs">
-        <i class="bi bi-terminal"></i>
-        <span class="wo-nav-label">Activity Logs</span>
-      </a>
     @endif
   </nav>
 

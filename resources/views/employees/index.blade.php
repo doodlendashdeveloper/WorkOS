@@ -1,177 +1,155 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+  $statusBadge = ['active' => 'wo-badge-success', 'on_leave' => 'wo-badge-warning', 'inactive' => 'wo-badge-neutral', 'terminated' => 'wo-badge-danger'];
+  $statusLabel = ['active' => 'Active', 'on_leave' => 'On Leave', 'inactive' => 'Inactive', 'terminated' => 'Terminated'];
+@endphp
+
 <div class="wo-page-header">
   <div>
-    <h1 class="wo-page-title">Employee Directory</h1>
-    <p class="wo-page-subtitle">{{ count($employees) }} team members across {{ count($departments) }} departments.</p>
+    <h1 class="wo-page-title">Employees</h1>
+    <p class="wo-page-subtitle">{{ $stats['total'] }} employee(s) in scope.</p>
   </div>
   <div class="d-flex gap-2">
-    <div class="btn-group">
-      <a href="{{ url('/employees') }}?view=table&q={{ urlencode($filters['q']) }}&department={{ urlencode($filters['department']) }}&status={{ $filters['status'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'table' ? 'active' : '' }}"><i class="bi bi-list-ul"></i></a>
-      <a href="{{ url('/employees') }}?view=grid&q={{ urlencode($filters['q']) }}&department={{ urlencode($filters['department']) }}&status={{ $filters['status'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'grid' ? 'active' : '' }}"><i class="bi bi-grid"></i></a>
-    </div>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
-      <i class="bi bi-person-plus me-1"></i>Add Employee
-    </button>
+    <a href="{{ url('/departments') }}" class="btn btn-wo-outline"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
+    @can('create', \App\Models\Organization\EmployeeProfile::class)
+      <a href="{{ url('/employees/create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Add Employee</a>
+    @endcan
   </div>
 </div>
 
-<form method="GET" action="{{ url('/employees') }}" class="wo-card p-3 mb-4">
-  <input type="hidden" name="view" value="{{ $filters['view'] }}">
-  <div class="row g-2">
-    <div class="col-md-5">
-      <input type="text" name="q" value="{{ $filters['q'] }}" class="form-control" placeholder="Search by name, designation, or email...">
-    </div>
-    <div class="col-6 col-md-3">
-      <select name="department" class="form-select">
-        <option value="All">All Departments</option>
-        @foreach($departments as $d)
-          <option value="{{ $d['name'] }}" {{ $filters['department'] === $d['name'] ? 'selected' : '' }}>{{ $d['name'] }}</option>
-        @endforeach
-      </select>
-    </div>
-    <div class="col-6 col-md-2">
-      <select name="status" class="form-select">
-        @foreach(['All', 'Active', 'Remote', 'On Leave'] as $s)
-          <option value="{{ $s }}" {{ $filters['status'] === $s ? 'selected' : '' }}>{{ $s }}</option>
-        @endforeach
-      </select>
-    </div>
-    <div class="col-md-2 d-flex gap-2">
-      <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
-      <a href="{{ url('/employees') }}" class="btn btn-wo-outline">Reset</a>
-    </div>
-  </div>
-</form>
+@if(session('success'))<div class="alert alert-success py-2 small">{{ session('success') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>@endif
 
-@if(count($employees) === 0)
-  <div class="wo-card p-5 text-center">
-    <i class="bi bi-people fs-1 text-muted d-block mb-2"></i>
-    <h3 class="h6 fw-semibold">No employees found</h3>
-    <p class="text-muted small mb-0">Try broadening your search or department filter.</p>
+{{-- Stats --}}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="wo-kpi-card"><div class="wo-kpi-label">Total</div><div class="wo-kpi-value">{{ $stats['total'] }}</div></div>
   </div>
-@elseif($filters['view'] === 'grid')
-  <div class="row g-3">
-    @foreach($employees as $e)
-      <div class="col-sm-6 col-lg-4 col-xl-3">
-        <div class="wo-card h-100 p-3 d-flex flex-column">
-          <div class="d-flex align-items-center justify-content-between mb-3">
-            <span class="wo-avatar wo-avatar-lg" style="background-color: {{ $e['color'] }}">{{ $e['initials'] }}</span>
-            <span class="wo-badge {{ statusBadgeClass($e['status'] ?? null) }}">{{ $e['status'] }}</span>
-          </div>
-          <h3 class="h6 fw-semibold mb-0"><a href="{{ url('/employees/'.$e['id']) }}" class="text-reset">{{ $e['name'] }}</a></h3>
-          <div class="text-muted small mb-2">{{ $e['designation'] }}</div>
-          <div class="text-muted mb-3" style="font-size: 12px;">
-            <div><i class="bi bi-diagram-3 me-1"></i>{{ $e['department'] }} · {{ $e['team'] }}</div>
-            <div><i class="bi bi-calendar-check me-1"></i>Joined {{ $e['joiningDate'] }}</div>
-          </div>
-          <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center" style="border-color: var(--wo-border) !important;">
-            <span class="text-muted" style="font-size: 11px;">{{ $e['location'] }}</span>
-            <a href="{{ url('/employees/'.$e['id']) }}" class="small fw-semibold text-primary">Profile →</a>
-          </div>
-        </div>
+  <div class="col-6 col-md-3">
+    <div class="wo-kpi-card"><div class="wo-kpi-label">Active</div><div class="wo-kpi-value text-success">{{ $stats['active'] }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="wo-kpi-card"><div class="wo-kpi-label">Inactive / Terminated</div><div class="wo-kpi-value text-danger">{{ $stats['inactive'] }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="wo-kpi-card"><div class="wo-kpi-label">Recently Joined</div><div class="wo-kpi-value" style="font-size:1.4rem;">{{ $stats['recent']->count() }}</div></div>
+  </div>
+</div>
+
+{{-- Filters --}}
+<div class="wo-card p-3 mb-4">
+  <form method="GET" action="{{ url('/employees') }}">
+    <input type="hidden" name="sort" value="{{ $filters['sort'] ?? 'name' }}">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <input type="text" name="q" class="form-control" placeholder="Search name, ID, email, phone…" value="{{ $filters['q'] ?? '' }}">
       </div>
-    @endforeach
-  </div>
-@else
-  <div class="wo-card">
-    <div class="wo-table-wrap">
-      <table class="wo-table wo-sticky-table">
-        <thead>
+      <div class="col-6 col-md-2">
+        <select name="department_id" class="form-select">
+          <option value="">All Departments</option>
+          @foreach($departments as $d)<option value="{{ $d->id }}" @selected(($filters['department_id'] ?? '') == $d->id)>{{ $d->name }}</option>@endforeach
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="team_id" class="form-select">
+          <option value="">All Teams</option>
+          @foreach($teams as $t)<option value="{{ $t->id }}" @selected(($filters['team_id'] ?? '') == $t->id)>{{ $t->name }}</option>@endforeach
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="designation_id" class="form-select">
+          <option value="">All Designations</option>
+          @foreach($designations as $d)<option value="{{ $d->id }}" @selected(($filters['designation_id'] ?? '') == $d->id)>{{ $d->name }}</option>@endforeach
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <select name="employment_status" class="form-select">
+          <option value="">Status</option>
+          @foreach($statuses as $v => $l)<option value="{{ $v }}" @selected(($filters['employment_status'] ?? '') === $v)>{{ $l }}</option>@endforeach
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <select name="sort" class="form-select" onchange="this.form.submit()">
+          <option value="name" @selected(($filters['sort'] ?? 'name') === 'name')>Name ↑</option>
+          <option value="name_desc" @selected(($filters['sort'] ?? '') === 'name_desc')>Name ↓</option>
+          <option value="employee_code" @selected(($filters['sort'] ?? '') === 'employee_code')>ID</option>
+          <option value="joining_date" @selected(($filters['sort'] ?? '') === 'joining_date')>Joined</option>
+          <option value="employment_status" @selected(($filters['sort'] ?? '') === 'employment_status')>Status</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-1 d-flex gap-1">
+        <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i></button>
+        <a href="{{ url('/employees') }}" class="btn btn-wo-outline" title="Clear filters"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </div>
+    <div class="row g-2 mt-1">
+      <div class="col-6 col-md-2">
+        <input type="date" name="joined_from" class="form-control form-control-sm" value="{{ $filters['joined_from'] ?? '' }}" title="Joined from">
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" name="joined_to" class="form-control form-control-sm" value="{{ $filters['joined_to'] ?? '' }}" title="Joined to">
+      </div>
+    </div>
+  </form>
+</div>
+
+{{-- Table --}}
+<div class="wo-card">
+  <div class="wo-table-wrap">
+    <table class="wo-table wo-sticky-table">
+      <thead>
+        <tr>
+          <th>Employee</th><th>ID</th><th>Department</th><th>Designation</th><th>Team</th><th>Joined</th><th>Status</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse($employees as $e)
+          @php($status = $e->employment_status ?? 'active')
           <tr>
-            <th>Employee</th>
-            <th>Designation</th>
-            <th>Department</th>
-            <th>Team</th>
-            <th>Joining Date</th>
-            <th>Status</th>
-            <th></th>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                @if($imageUrl($e))
+                  <img src="{{ $imageUrl($e) }}" class="rounded-circle" width="34" height="34" style="object-fit:cover;" alt="">
+                @else
+                  <span class="wo-avatar wo-avatar-sm">{{ strtoupper(mb_substr($e->user?->name ?? '?', 0, 1)) }}</span>
+                @endif
+                <div>
+                  <a href="{{ route('employees.show', $e) }}" class="fw-medium text-decoration-none">{{ $e->user?->name ?? '—' }}</a>
+                  <div class="text-muted" style="font-size:11px;">{{ $e->user?->email }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="text-muted" style="font-size:12px;">{{ $e->employee_code }}</td>
+            <td>{{ $e->department?->name ?? '—' }}</td>
+            <td>{{ $e->designation?->name ?? '—' }}</td>
+            <td>{{ $e->team?->name ?? '—' }}</td>
+            <td class="text-muted" style="font-size:12px;">{{ $e->joining_date?->format('M j, Y') ?? '—' }}</td>
+            <td><span class="wo-badge {{ $statusBadge[$status] ?? 'wo-badge-neutral' }}">{{ $statusLabel[$status] ?? ucfirst($status) }}</span></td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                @can('update', $e)
+                  <a href="{{ route('employees.show', $e) }}" class="btn btn-sm btn-wo-outline" title="View"><i class="bi bi-eye"></i></a>
+                  <a href="{{ url('/employees/'.$e->id.'/edit') }}" class="btn btn-sm btn-wo-outline" title="Edit"><i class="bi bi-pencil"></i></a>
+                @else
+                  <a href="{{ route('employees.show', $e) }}" class="btn btn-sm btn-wo-outline" title="View"><i class="bi bi-eye"></i></a>
+                @endcan
+              </div>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          @foreach($employees as $e)
-            <tr>
-              <td>
-                <a href="{{ url('/employees/'.$e['id']) }}" class="d-flex align-items-center gap-2 text-reset">
-                  <span class="wo-avatar" style="background-color: {{ $e['color'] }}">{{ $e['initials'] }}</span>
-                  <div>
-                    <div class="fw-semibold">{{ $e['name'] }}</div>
-                    <div class="text-muted" style="font-size: 11px;">{{ $e['email'] }}</div>
-                  </div>
-                </a>
-              </td>
-              <td>{{ $e['designation'] }}</td>
-              <td>{{ $e['department'] }}</td>
-              <td>{{ $e['team'] }}</td>
-              <td>{{ $e['joiningDate'] }}</td>
-              <td><span class="wo-badge {{ statusBadgeClass($e['status'] ?? null) }}">{{ $e['status'] }}</span></td>
-              <td class="text-end"><a href="{{ url('/employees/'.$e['id']) }}" class="btn btn-wo-outline btn-sm">Profile</a></td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
-    </div>
+        @empty
+          <tr><td colspan="8" class="text-center text-muted py-5">
+            <i class="bi bi-people" style="font-size:2rem;"></i>
+            <div class="mt-2">No employees found.</div>
+            <div class="small">Adjust filters or <a href="{{ url('/employees') }}">clear them</a>.</div>
+          </td></tr>
+        @endforelse
+      </tbody>
+    </table>
   </div>
-@endif
-
-<div class="modal fade" id="addEmployeeModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <form class="modal-content" action="{{ url('/employees') }}" method="POST">
-      @csrf
-      <div class="modal-header">
-        <h5 class="modal-title fw-semibold fs-6">Add New Employee</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div class="row g-3 mb-3">
-          <div class="col-md-6">
-            <label class="form-label">Full Name</label>
-            <input type="text" name="name" class="form-control" required placeholder="e.g., Jordan Lee">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">Work Email</label>
-            <input type="email" name="email" class="form-control" required placeholder="jordan@workos.io">
-          </div>
-        </div>
-        <div class="row g-3 mb-3">
-          <div class="col-md-6">
-            <label class="form-label">Designation</label>
-            <input type="text" name="designation" class="form-control" required placeholder="Product Designer">
-          </div>
-          <div class="col-md-6">
-            <label class="form-label">Department</label>
-            <select name="department" class="form-select">
-              @foreach($departments as $d)
-                <option value="{{ $d['name'] }}">{{ $d['name'] }}</option>
-              @endforeach
-            </select>
-          </div>
-        </div>
-        <div class="row g-3">
-          <div class="col-md-4">
-            <label class="form-label">Team</label>
-            <input type="text" name="team" class="form-control" value="Platform Core">
-          </div>
-          <div class="col-md-4">
-            <label class="form-label">Status</label>
-            <select name="status" class="form-select">
-              <option value="Active">Active</option>
-              <option value="Remote">Remote</option>
-              <option value="On Leave">On Leave</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label">Location</label>
-            <input type="text" name="location" class="form-control" value="San Francisco, US">
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-wo-outline" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-primary">Add Employee</button>
-      </div>
-    </form>
-  </div>
+  @if($employees->hasPages())
+    <div class="p-3 border-top">{{ $employees->links() }}</div>
+  @endif
 </div>
 @endsection

@@ -15,7 +15,7 @@ class File extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'folder_id', 'name', 'disk', 'path', 'mime_type', 'size_bytes',
+        'folder_id', 'project_id', 'name', 'disk', 'path', 'mime_type', 'size_bytes',
         'uploaded_by', 'visibility', 'current_version', 'description',
     ];
 
@@ -30,6 +30,11 @@ class File extends Model
     public function folder(): BelongsTo
     {
         return $this->belongsTo(Folder::class);
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Projects\Project::class);
     }
 
     public function uploadedBy(): BelongsTo

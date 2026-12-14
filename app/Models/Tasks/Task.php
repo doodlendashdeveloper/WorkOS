@@ -4,9 +4,11 @@ namespace App\Models\Tasks;
 
 use App\Models\Kanban\BoardColumn;
 use App\Models\Organization\EmployeeProfile;
-use App\Models\Products\Product;
+use App\Models\Projects\Product;
 use App\Models\Projects\Project;
+use App\Models\Projects\Milestone;
 use App\Models\TimeTracking\TaskTimeEntry;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -19,8 +21,8 @@ class Task extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'reference', 'title', 'description', 'product_id', 'project_id', 'type',
-        'priority', 'status_id', 'board_column_id', 'creator_id', 'reviewer_id',
+        'reference', 'title', 'description', 'product_id', 'project_id', 'milestone_id', 'type',
+        'priority', 'status_id', 'board_column_id', 'board_position', 'creator_id', 'reviewer_id',
         'start_date', 'due_date', 'completed_at', 'estimated_hours', 'story_points',
         'completion_criteria', 'progress',
     ];
@@ -36,6 +38,26 @@ class Task extends Model
         ];
     }
 
+    /** UI alias for the task reference (e.g. WOS-101). */
+    protected function code(): Attribute
+    {
+        return Attribute::get(fn () => $this->reference);
+    }
+
+    /** Total hours logged across all time entries (uses eager-loaded relation when present). */
+    protected function loggedHours(): Attribute
+    {
+        return Attribute::get(fn () => round($this->timeEntries->sum('duration_seconds') / 3600, 1));
+    }
+
+    /** Primary assignee (first assignment by pivot order). */
+    protected function assignee(): Attribute
+    {
+        return Attribute::get(fn () => $this->assignees
+            ->sortBy(fn ($e) => $e->pivot?->created_at ?? $e->pivot?->id ?? 0)
+            ->first());
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
@@ -44,6 +66,11 @@ class Task extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function milestone(): BelongsTo
+    {
+        return $this->belongsTo(Milestone::class);
     }
 
     public function status(): BelongsTo

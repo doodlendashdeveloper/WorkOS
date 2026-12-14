@@ -16,7 +16,7 @@ class Project extends Model
 {
     protected $fillable = [
         'product_id', 'name', 'code', 'description', 'manager_id', 'department_id',
-        'start_date', 'target_date', 'priority', 'status', 'progress', 'repository_url',
+        'start_date', 'target_date', 'priority', 'status', 'progress', 'budget', 'repository_url',
     ];
 
     protected function casts(): array
@@ -78,6 +78,11 @@ class Project extends Model
     public function releases(): HasMany
     {
         return $this->hasMany(Release::class);
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(\App\Models\FileManagement\File::class);
     }
 
     public function calendarEvents(): HasMany

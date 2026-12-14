@@ -15,7 +15,7 @@
       <label class="form-label">Active Task</label>
       <select id="timerTaskSelect" class="form-select">
         @foreach($allTasks as $t)
-          <option value="{{ $t['id'] }}" {{ ($activeTimer['taskId'] ?? null) === $t['id'] ? 'selected' : '' }}>{{ $t['code'] }} — {{ $t['title'] }}</option>
+          <option value="{{ $t->id }}" {{ (string) ($activeTimer['taskId'] ?? '') === (string) $t->id ? 'selected' : '' }}>{{ $t->reference }} — {{ $t->title }}</option>
         @endforeach
       </select>
     </div>
@@ -65,7 +65,7 @@
           <label class="form-label">Task</label>
           <select name="taskId" class="form-select">
             @foreach($allTasks as $t)
-              <option value="{{ $t['id'] }}">{{ $t['code'] }} — {{ $t['title'] }}</option>
+              <option value="{{ $t->id }}">{{ $t->reference }} — {{ $t->title }}</option>
             @endforeach
           </select>
         </div>
@@ -95,17 +95,17 @@
         <table class="wo-table wo-sticky-table">
           <thead><tr><th>Employee</th><th>Task</th><th>Date</th><th>Duration</th><th>Description</th></tr></thead>
           <tbody>
-            @foreach($timeLogs as $l)
-              @php($emp = getEmployeeById($l['employeeId'] ?? null))
-              @php($task = collect($allTasks)->firstWhere('id', $l['taskId'] ?? null))
+            @forelse($timeLogs as $l)
               <tr>
-                <td class="fw-medium">{{ $emp ? $emp['name'] : '-' }}</td>
-                <td><a href="{{ url('/tasks/'.$l['taskId']) }}" class="text-primary">{{ $task ? $task['code'] : '-' }}</a></td>
-                <td>{{ $l['date'] }}</td>
-                <td><span class="wo-badge wo-badge-primary">{{ number_format(($l['durationMinutes'] ?? 0) / 60, 1) }}h ({{ $l['durationMinutes'] }}m)</span></td>
-                <td class="text-muted">{{ $l['description'] }}</td>
+                <td class="fw-medium">{{ $l->employee?->user?->name ?? '—' }}</td>
+                <td><a href="{{ $l->task ? url('/tasks/'.$l->task->id) : '#' }}" class="text-primary">{{ $l->task?->reference ?? '—' }}</a></td>
+                <td>{{ optional($l->started_at)->format('Y-m-d') }}</td>
+                <td><span class="wo-badge wo-badge-primary">{{ number_format(($l->duration_seconds ?? 0) / 3600, 1) }}h ({{ (int) round(($l->duration_seconds ?? 0) / 60) }}m)</span></td>
+                <td class="text-muted">{{ $l->description }}</td>
               </tr>
-            @endforeach
+            @empty
+              <tr><td colspan="5" class="text-center text-muted py-4">No time logged yet.</td></tr>
+            @endforelse
           </tbody>
         </table>
       </div>

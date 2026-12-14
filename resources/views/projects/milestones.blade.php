@@ -26,31 +26,32 @@
         </tr>
       </thead>
       <tbody>
-        @foreach($milestones as $m)
-          @php($proj = getProjectById($m['projectId'] ?? null))
-          @php($owner = getEmployeeById($m['ownerId'] ?? null))
+        @forelse($milestones as $m)
+          @php($progress = $m->progressPercent())
           <tr>
-            <td class="fw-semibold">{{ $m['title'] }}</td>
-            <td><a href="{{ url('/projects/'.$m['projectId']) }}" class="text-primary">{{ $proj ? $proj['code'].' — '.$proj['name'] : '-' }}</a></td>
-            <td>{{ $owner ? $owner['name'] : '-' }}</td>
-            <td>{{ $m['dueDate'] }}</td>
+            <td class="fw-semibold">{{ $m->title }}</td>
+            <td><a href="{{ url('/projects/'.$m->project_id) }}" class="text-primary">{{ $m->project ? $m->project->code.' — '.$m->project->name : '—' }}</a></td>
+            <td>{{ $m->owner?->user?->name ?? '—' }}</td>
+            <td>{{ optional($m->due_date)->format('Y-m-d') ?? '—' }}</td>
             <td style="min-width: 130px;">
               <div class="d-flex align-items-center gap-2">
-                <div class="progress flex-grow-1" style="height: 6px;"><div class="progress-bar" style="width: {{ $m['progress'] }}%; background: var(--wo-primary);"></div></div>
-                <span class="small">{{ $m['progress'] }}%</span>
+                <div class="progress flex-grow-1" style="height: 6px;"><div class="progress-bar" style="width: {{ $progress }}%; background: var(--wo-primary);"></div></div>
+                <span class="small">{{ $progress }}%</span>
               </div>
             </td>
-            <td><span class="wo-badge {{ statusBadgeClass($m['status'] ?? null) }}">{{ $m['status'] }}</span></td>
+            <td><span class="wo-badge {{ statusBadgeClass($m->status) }}">{{ $m->status }}</span></td>
             <td class="text-end">
-              <form action="{{ url('/milestones/'.$m['id'].'/toggle') }}" method="POST" class="d-inline">
+              <form action="{{ url('/milestones/'.$m->id.'/toggle') }}" method="POST" class="d-inline">
                 @csrf
                 <button type="submit" class="btn btn-wo-outline btn-sm">
-                  {{ ($m['status'] ?? null) === 'Completed' ? 'Reopen' : 'Mark Complete' }}
+                  {{ $m->status === 'Completed' ? 'Reopen' : 'Mark Complete' }}
                 </button>
               </form>
             </td>
           </tr>
-        @endforeach
+        @empty
+          <tr><td colspan="7" class="text-center text-muted py-4">No milestones yet.</td></tr>
+        @endforelse
       </tbody>
     </table>
   </div>
@@ -71,24 +72,24 @@
         </div>
         <div class="mb-3">
           <label class="form-label">Project</label>
-          <select name="projectId" class="form-select">
+          <select name="project_id" class="form-select" required>
             @foreach($allProjects as $p)
-              <option value="{{ $p['id'] }}">{{ $p['code'] }} — {{ $p['name'] }}</option>
+              <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
             @endforeach
           </select>
         </div>
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label">Owner</label>
-            <select name="ownerId" class="form-select">
+            <select name="owner_id" class="form-select">
               @foreach($allEmployees as $e)
-                <option value="{{ $e['id'] }}">{{ $e['name'] }}</option>
+                <option value="{{ $e->id }}">{{ $e->name }}</option>
               @endforeach
             </select>
           </div>
           <div class="col-md-6">
             <label class="form-label">Due Date</label>
-            <input type="date" name="dueDate" class="form-control" value="{{ now()->addDays(17)->toDateString() }}">
+            <input type="date" name="due_date" class="form-control" value="{{ now()->addDays(17)->toDateString() }}">
           </div>
         </div>
       </div>

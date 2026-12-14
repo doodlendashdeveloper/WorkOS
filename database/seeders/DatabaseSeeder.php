@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             TaskStatusSeeder::class,
             KpiCategorySeeder::class,
             RolesAndPermissionsSeeder::class,
+            AdminSeeder::class,
         ]);
     }
 }

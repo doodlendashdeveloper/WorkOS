@@ -45,7 +45,7 @@
   </div>
 </form>
 
-@if(count($projects) === 0)
+@if($projects->isEmpty())
   <div class="wo-card p-5 text-center">
     <i class="bi bi-folder-x fs-1 text-muted d-block mb-2"></i>
     <h3 class="h6 fw-semibold">No projects found</h3>
@@ -55,42 +55,41 @@
 @elseif($filters['view'] === 'grid')
   <div class="row g-3">
     @foreach($projects as $p)
-      @php($mgr = getEmployeeById($p['managerId'] ?? null))
       <div class="col-md-6 col-xl-4">
         <div class="wo-card h-100 d-flex flex-column">
           <div class="wo-card-body flex-grow-1">
             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-              <span class="text-muted fw-semibold" style="font-size: 11px;">{{ $p['code'] }} · {{ $p['department'] }}</span>
-              <span class="wo-badge {{ statusBadgeClass($p['status'] ?? null) }}">{{ $p['status'] }}</span>
+              <span class="text-muted fw-semibold" style="font-size: 11px;">{{ $p->code }} · {{ $p->department?->name ?? '—' }}</span>
+              <span class="wo-badge {{ statusBadgeClass($p->status) }}">{{ $p->status }}</span>
             </div>
             <h3 class="h6 fw-semibold mb-2">
-              <a href="{{ url('/projects/'.$p['id']) }}" class="text-reset">{{ $p['name'] }}</a>
+              <a href="{{ url('/projects/'.$p->id) }}" class="text-reset">{{ $p->name }}</a>
             </h3>
-            <p class="text-muted small mb-3">{{ $p['description'] }}</p>
+            <p class="text-muted small mb-3">{{ \Illuminate\Support\Str::limit($p->description, 110) }}</p>
 
             <div class="mb-3">
               <div class="d-flex justify-content-between small mb-1">
                 <span class="text-muted">Progress</span>
-                <span class="fw-semibold">{{ $p['progress'] }}%</span>
+                <span class="fw-semibold">{{ (float) $p->progress }}%</span>
               </div>
               <div class="progress" style="height: 6px;">
-                <div class="progress-bar" style="width: {{ $p['progress'] }}%; background-color: var(--wo-primary);"></div>
+                <div class="progress-bar" style="width: {{ (float) $p->progress }}%; background-color: var(--wo-primary);"></div>
               </div>
             </div>
 
             <div class="d-flex align-items-center justify-content-between pt-2 border-top" style="border-color: var(--wo-border) !important;">
               <div class="d-flex align-items-center gap-2">
-                @if($mgr)
-                  <span class="wo-avatar wo-avatar-sm" style="background-color: {{ $mgr['color'] }}">{{ $mgr['initials'] }}</span>
-                  <span class="small">{{ $mgr['name'] }}</span>
+                @if($p->manager?->user)
+                  <span class="wo-avatar wo-avatar-sm">{{ strtoupper(mb_substr($p->manager->user->name, 0, 1)) }}</span>
+                  <span class="small">{{ $p->manager->user->name }}</span>
                 @endif
               </div>
-              <span class="wo-badge {{ statusBadgeClass($p['priority'] ?? null) }}">{{ $p['priority'] }}</span>
+              <span class="wo-badge {{ statusBadgeClass($p->priority) }}">{{ $p->priority }}</span>
             </div>
           </div>
           <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center" style="border-color: var(--wo-border) !important; font-size: 12px;">
-            <span class="text-muted"><i class="bi bi-calendar3 me-1"></i>{{ $p['startDate'] }} → {{ $p['dueDate'] }}</span>
-            <a href="{{ url('/projects/'.$p['id']) }}" class="fw-semibold text-primary">Workspace →</a>
+            <span class="text-muted"><i class="bi bi-calendar3 me-1"></i>{{ optional($p->start_date)->format('Y-m-d') ?? '—' }} → {{ optional($p->target_date)->format('Y-m-d') ?? '—' }}</span>
+            <a href="{{ url('/projects/'.$p->id) }}" class="fw-semibold text-primary">Workspace →</a>
           </div>
         </div>
       </div>
@@ -115,39 +114,39 @@
         </thead>
         <tbody>
           @foreach($projects as $p)
-            @php($mgr = getEmployeeById($p['managerId'] ?? null))
             <tr>
               <td>
-                <a href="{{ url('/projects/'.$p['id']) }}" class="fw-semibold text-reset">{{ $p['name'] }}</a>
-                <div class="text-muted" style="font-size: 11px;">{{ $p['code'] }} · {{ $p['department'] }}</div>
+                <a href="{{ url('/projects/'.$p->id) }}" class="fw-semibold text-reset">{{ $p->name }}</a>
+                <div class="text-muted" style="font-size: 11px;">{{ $p->code }} · {{ $p->department?->name ?? '—' }}</div>
               </td>
-              <td>{{ $mgr ? $mgr['name'] : '-' }}</td>
+              <td>{{ $p->manager?->user?->name ?? '—' }}</td>
               <td>
                 <div class="d-flex">
-                  @foreach(array_slice($p['teamIds'] ?? [], 0, 4) as $tid)
-                    @php($m = getEmployeeById($tid))
-                    @if($m)
-                      <span class="wo-avatar wo-avatar-sm border border-white" style="background-color: {{ $m['color'] }}; margin-right: -6px;" title="{{ $m['name'] }}">{{ $m['initials'] }}</span>
-                    @endif
+                  @foreach($p->employees->take(4) as $m)
+                    <span class="wo-avatar wo-avatar-sm border border-white" title="{{ $m->user?->name }}" style="margin-right: -6px;">{{ strtoupper(mb_substr($m->user?->name ?? '?', 0, 1)) }}</span>
                   @endforeach
                 </div>
               </td>
-              <td>{{ $p['startDate'] }}</td>
-              <td>{{ $p['dueDate'] }}</td>
+              <td>{{ optional($p->start_date)->format('Y-m-d') ?? '—' }}</td>
+              <td>{{ optional($p->target_date)->format('Y-m-d') ?? '—' }}</td>
               <td style="min-width: 120px;">
                 <div class="d-flex align-items-center gap-2">
-                  <div class="progress flex-grow-1" style="height: 6px;"><div class="progress-bar" style="width: {{ $p['progress'] }}%; background: var(--wo-primary);"></div></div>
-                  <span class="small">{{ $p['progress'] }}%</span>
+                  <div class="progress flex-grow-1" style="height: 6px;"><div class="progress-bar" style="width: {{ (float) $p->progress }}%; background: var(--wo-primary);"></div></div>
+                  <span class="small">{{ (float) $p->progress }}%</span>
                 </div>
               </td>
-              <td><span class="wo-badge {{ statusBadgeClass($p['priority'] ?? null) }}">{{ $p['priority'] }}</span></td>
-              <td><span class="wo-badge {{ statusBadgeClass($p['status'] ?? null) }}">{{ $p['status'] }}</span></td>
-              <td class="text-end"><a href="{{ url('/projects/'.$p['id']) }}" class="btn btn-wo-outline btn-sm">Open</a></td>
+              <td><span class="wo-badge {{ statusBadgeClass($p->priority) }}">{{ $p->priority }}</span></td>
+              <td><span class="wo-badge {{ statusBadgeClass($p->status) }}">{{ $p->status }}</span></td>
+              <td class="text-end"><a href="{{ url('/projects/'.$p->id) }}" class="btn btn-wo-outline btn-sm">Open</a></td>
             </tr>
           @endforeach
         </tbody>
       </table>
     </div>
   </div>
+@endif
+
+@if($projects->hasPages())
+  <div class="mt-3">{{ $projects->links() }}</div>
 @endif
 @endsection

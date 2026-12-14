@@ -9,9 +9,9 @@
   <div class="d-flex flex-wrap gap-2">
     <form method="GET" action="{{ url('/kanban') }}" class="d-flex gap-2">
       <select name="project" class="form-select" onchange="this.form.submit()">
-        <option value="All" {{ $projectFilter === 'All' ? 'selected' : '' }}>All Projects</option>
+        <option value="" {{ $projectFilter === 'All' ? 'selected' : '' }}>All Projects</option>
         @foreach($allProjects as $p)
-          <option value="{{ $p['id'] }}" {{ $projectFilter === $p['id'] ? 'selected' : '' }}>{{ $p['code'] }} — {{ $p['name'] }}</option>
+          <option value="{{ $p->id }}" {{ (string) $projectFilter === (string) $p->id ? 'selected' : '' }}>{{ $p->code }} — {{ $p->name }}</option>
         @endforeach
       </select>
     </form>
@@ -23,30 +23,29 @@
 
 <div class="wo-kanban-board">
   @foreach($columns as $col)
-    @php($colTasks = array_values(array_filter($tasks, fn ($t) => ($t['status'] ?? null) === $col)))
-    <div class="wo-kanban-col" data-status="{{ $col }}">
+    @php($colTasks = $tasksByStatus->get($col->id, collect()))
+    <div class="wo-kanban-col" data-status="{{ $col->name }}">
       <div class="d-flex align-items-center justify-content-between mb-2">
-        <span class="fw-semibold small">{{ $col }}</span>
-        <span class="wo-badge wo-badge-neutral wo-col-count">{{ count($colTasks) }}</span>
+        <span class="fw-semibold small">{{ $col->name }}</span>
+        <span class="wo-badge wo-badge-neutral wo-col-count">{{ $colTasks->count() }}</span>
       </div>
       <div class="wo-kanban-list" style="min-height: 120px;">
         @foreach($colTasks as $t)
-          @php($ass = getEmployeeById($t['assigneeId'] ?? null))
-          @php($proj = getProjectById($t['projectId'] ?? null))
-          <div class="wo-kanban-card" draggable="true" data-task-id="{{ $t['id'] }}">
+          @php($ass = $t->assignee)
+          <div class="wo-kanban-card" draggable="true" data-task-id="{{ $t->id }}">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="text-muted fw-semibold" style="font-size: 11px;">{{ $t['code'] }} · {{ $proj ? $proj['code'] : '' }}</span>
-              <span class="wo-badge {{ statusBadgeClass($t['priority'] ?? null) }}">{{ $t['priority'] }}</span>
+              <span class="text-muted fw-semibold" style="font-size: 11px;">{{ $t->reference }} · {{ $t->project?->code ?? '' }}</span>
+              <span class="wo-badge {{ statusBadgeClass($t->priority) }}">{{ $t->priority }}</span>
             </div>
-            <a href="{{ url('/tasks/'.$t['id']) }}" class="fw-medium small d-block mb-2 text-reset">{{ $t['title'] }}</a>
+            <a href="{{ url('/tasks/'.$t->id) }}" class="fw-medium small d-block mb-2 text-reset">{{ $t->title }}</a>
             <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--wo-border) !important;">
               <div class="d-flex align-items-center gap-1">
                 @if($ass)
-                  <span class="wo-avatar wo-avatar-sm" style="background-color: {{ $ass['color'] }}" title="{{ $ass['name'] }}">{{ $ass['initials'] }}</span>
+                  <span class="wo-avatar wo-avatar-sm" title="{{ $ass->user?->name }}">{{ strtoupper(mb_substr($ass->user?->name ?? '?', 0, 1)) }}</span>
                 @endif
-                <span class="text-muted" style="font-size: 11px;">{{ $t['loggedHours'] }}/{{ $t['estimatedHours'] }}h</span>
+                <span class="text-muted" style="font-size: 11px;">{{ $t->logged_hours }}/{{ $t->estimated_hours }}h</span>
               </div>
-              <span class="text-muted" style="font-size: 11px;">{{ $t['dueDate'] }}</span>
+              <span class="text-muted" style="font-size: 11px;">{{ optional($t->due_date)->format('Y-m-d') }}</span>
             </div>
           </div>
         @endforeach
@@ -94,11 +93,15 @@ document.addEventListener('DOMContentLoaded', function () {
         c.querySelector('.wo-col-count').textContent = c.querySelectorAll('.wo-kanban-card').length;
       });
 
-      await fetch(`/api/tasks/${taskId}/status`, {
+      const res = await fetch(`/api/tasks/${taskId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
         body: JSON.stringify({ status: newStatus })
       });
+      if (!res.ok) {
+        // Revert on failure
+        window.location.reload();
+      }
     });
   });
 });

@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\SaveNoteRequest;
+use App\Models\Notes\Note;
+use App\Models\Notes\NoteShare;
+use App\Models\Notes\NoteVersion;
+use App\Services\NoteService;
+use Illuminate\Http\Request;
+
+class NoteController extends Controller
+{
+    public function __construct(private NoteService $notes) {}
+
+    public function index(Request $request)
+    {
+        $this->authorize('viewAny', Note::class);
+
+        $category = in_array($request->query('category'), ['All', 'Personal', 'Shared', 'Team', 'Project'], true)
+            ? $request->query('category', 'All') : 'All';
+        $q = trim((string) $request->query('q', ''));
+        $activeId = $request->query('id');
+
+        $notes = $this->notes->list($request->user(), $category, $q);
+
+        $selected = $notes->firstWhere('id', $activeId) ?? $notes->first();
+        // Allow opening a note shared with me even if it falls outside filters.
+        if (! $selected && $activeId) {
+            $selected = Note::find($activeId);
+            if ($selected && ! $this->notes->canView($selected, $request->user())) {
+                $selected = null;
+            }
+        }
+
+        return view('notes.index', [
+            'title' => 'Notes',
+            'breadcrumbs' => [['label' => 'Workspace'], ['label' => 'My Notes']],
+            'notes' => $notes->map(fn (Note $n) => $this->noteArray($n, $request)),
+            'selectedNote' => $selected ? $this->noteArray($selected->loadMissing(['tags', 'shares.sharedWithEmployee.user', 'shares.team', 'shares.department', 'versions.editedBy.user']), $request, true) : null,
+            'category' => $category,
+            'q' => $q,
+            'shareTargets' => \App\Models\Organization\EmployeeProfile::with('user')
+                ->where('employment_status', 'active')->orderBy('employee_code')->get(),
+        ]);
+    }
+
+    public function store(SaveNoteRequest $request)
+    {
+        $this->authorize('create', Note::class);
+
+        $note = $this->notes->create($request->user(), $request->validated());
+
+        return redirect('/notes?id='.$note->id)->with('success', 'Note created.');
+    }
+
+    public function update(SaveNoteRequest $request, Note $note)
+    {
+        $this->authorize('update', $note);
+
+        $this->notes->update($note, $request->validated(), $request->user());
+
+        return redirect('/notes?id='.$note->id)->with('success', 'Note saved.');
+    }
+
+    public function destroy(Request $request, Note $note)
+    {
+        $this->authorize('delete', $note);
+        $note->delete();
+
+        return redirect('/notes')->with('success', 'Note deleted.');
+    }
+
+    public function pin(Request $request, Note $note)
+    {
+        $this->authorize('update', $note);
+        $this->notes->togglePin($note);
+
+        return redirect('/notes?id='.$note->id);
+    }
+
+    public function share(Request $request, Note $note)
+    {
+        $this->authorize('share', $note);
+
+        $data = $request->validate([
+            'shared_with_employee_id' => ['nullable', 'integer', 'exists:employee_profiles,id'],
+            'team_id' => ['nullable', 'integer', 'exists:teams,id'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'permission' => ['required', 'in:view,edit'],
+        ]);
+        abort_unless($data['shared_with_employee_id'] || $data['team_id'] || $data['department_id'], 422, 'Choose an employee, team, or department.');
+
+        $this->notes->addShare($note, $data, $request->user());
+
+        return redirect('/notes?id='.$note->id)->with('success', 'Note shared.');
+    }
+
+    public function unshare(Request $request, Note $note, NoteShare $share)
+    {
+        $this->authorize('share', $note);
+        $this->notes->removeShare($note, $share);
+
+        return redirect('/notes?id='.$note->id)->with('success', 'Share removed.');
+    }
+
+    public function restoreVersion(Request $request, Note $note, NoteVersion $version)
+    {
+        $this->authorize('restoreVersion', [$note, $version]);
+        $this->notes->restoreVersion($note, $version, $request->user());
+
+        return redirect('/notes?id='.$note->id)->with('success', 'Version restored.');
+    }
+
+    private function noteArray(Note $n, Request $request, bool $detailed = false): array
+    {
+        $user = $request->user();
+        $employee = $user->employeeProfile;
+
+        $array = [
+            'id' => $n->id,
+            'title' => $n->title,
+            'content' => $n->content ?? '',
+            'category' => ucfirst($n->category ?? 'general'),
+            'tags' => $n->tags->pluck('name')->all(),
+            'tagIds' => $n->tags->pluck('id')->all(),
+            'pinned' => (bool) $n->is_pinned,
+            'favorite' => (bool) $n->is_favorite,
+            'visibility' => $n->visibility,
+            'updatedAt' => optional($n->updated_at)->format('M j, Y H:i'),
+            'authorId' => $n->author_id,
+            'authorName' => $n->author?->name,
+            'attachments' => [],
+            'canEdit' => $this->notes->canEdit($n, $user),
+            'canDelete' => $n->author_id === $employee?->id || $user->can('notes.delete'),
+        ];
+
+        if ($detailed) {
+            $array['shares'] = $n->shares->map(fn (NoteShare $s) => [
+                'id' => $s->id,
+                'target' => $s->sharedWithEmployee?->name
+                    ?? $s->team?->name
+                    ?? $s->department?->name
+                    ?? 'Unknown',
+                'kind' => $s->shared_with_employee_id ? 'Employee' : ($s->team_id ? 'Team' : 'Department'),
+                'permission' => $s->permission,
+            ])->all();
+            $array['versions'] = $n->versions->sortByDesc('version')->take(10)->map(fn (NoteVersion $v) => [
+                'id' => $v->id,
+                'version' => $v->version,
+                'title' => $v->title,
+                'editedBy' => $v->editedBy?->name ?? 'System',
+                'createdAt' => optional($v->created_at)->format('M j, Y H:i'),
+            ])->values()->all();
+        }
+
+        return $array;
+    }
+}

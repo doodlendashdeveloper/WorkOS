@@ -23,10 +23,14 @@
     <div class="wo-card p-3">
       <div class="text-muted fw-semibold mb-2" style="font-size: 11px; text-transform: uppercase;">Folders</div>
       <div class="d-flex flex-column gap-1">
+        <a href="{{ url('/files') }}?folder=root&view={{ $viewMode }}" class="d-flex align-items-center gap-2 px-2.5 py-2 rounded text-reset {{ $activeFolderId === 'root' ? 'fw-semibold' : '' }}" style="{{ $activeFolderId === 'root' ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
+          <i class="bi bi-hdd"></i>
+          <span class="small">All Files</span>
+        </a>
         @foreach($folders as $f)
-          <a href="{{ url('/files') }}?folder={{ $f['id'] }}&view={{ $viewMode }}" class="d-flex align-items-center gap-2 px-2.5 py-2 rounded text-reset {{ $activeFolderId === $f['id'] ? 'fw-semibold' : '' }}" style="{{ $activeFolderId === $f['id'] ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
-            <i class="bi {{ $f['id'] === 'fold-root' ? 'bi-hdd' : 'bi-folder2' }}"></i>
-            <span class="small">{{ $f['name'] }}</span>
+          <a href="{{ url('/files') }}?folder={{ $f->id }}&view={{ $viewMode }}" class="d-flex align-items-center gap-2 px-2.5 py-2 rounded text-reset {{ (string) $activeFolderId === (string) $f->id ? 'fw-semibold' : '' }}" style="{{ (string) $activeFolderId === (string) $f->id ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
+            <i class="bi bi-folder2"></i>
+            <span class="small">{{ $f->name }}</span>
           </a>
         @endforeach
       </div>
@@ -42,7 +46,7 @@
       <button type="submit" class="btn btn-primary">Search</button>
     </form>
 
-    @if(count($files) === 0)
+    @if($files->isEmpty())
       <div class="wo-card p-5 text-center">
         <i class="bi bi-folder2-open fs-1 text-muted d-block mb-2"></i>
         <h3 class="h6 fw-semibold">No files in this folder</h3>
@@ -51,18 +55,24 @@
     @elseif($viewMode === 'grid')
       <div class="row g-3">
         @foreach($files as $file)
-          @php($owner = getEmployeeById($file['ownerId'] ?? null))
+          @php($owner = $file->uploadedBy?->user)
+          @php($shareLabel = ['public' => 'Public', 'team' => 'Team', 'private' => 'Private'][$file->visibility] ?? 'Private')
           <div class="col-sm-6 col-md-4">
             <div class="wo-card p-3 h-100 d-flex flex-column">
               <div class="d-flex justify-content-between align-items-start mb-2">
                 <i class="bi bi-file-earmark-text fs-2 text-primary"></i>
-                <span class="wo-badge {{ $file['sharing'] === 'Public' ? 'wo-badge-success' : ($file['sharing'] === 'Team' ? 'wo-badge-primary' : 'wo-badge-neutral') }}">{{ $file['sharing'] }}</span>
+                <span class="wo-badge {{ $file->visibility === 'public' ? 'wo-badge-success' : ($file->visibility === 'team' ? 'wo-badge-primary' : 'wo-badge-neutral') }}">{{ $shareLabel }}</span>
               </div>
-              <div class="fw-semibold small text-truncate mb-1" title="{{ $file['name'] }}">{{ $file['name'] }}</div>
-              <div class="text-muted mb-3" style="font-size: 11px;">{{ $file['size'] }} · Modified {{ $file['modifiedAt'] }}</div>
+              <div class="fw-semibold small text-truncate mb-1" title="{{ $file->name }}">{{ $file->name }}</div>
+              <div class="text-muted mb-3" style="font-size: 11px;">{{ $humanSize((int) $file->size_bytes) }} · Modified {{ $file->updated_at?->format('Y-m-d') }}</div>
               <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--wo-border) !important;">
-                <span class="text-muted" style="font-size: 11px;">{{ $owner ? $owner['name'] : '-' }}</span>
-                <button type="button" class="btn btn-wo-outline btn-sm py-0.5 px-2" style="font-size: 11px;" onclick="previewWorkosFile(@js($file['name']), @js($file['preview'] ?? ''), @js($file['size'] ?? ''), @js($file['sharing'] ?? ''))">Preview</button>
+                <span class="text-muted" style="font-size: 11px;">{{ $owner?->name ?? '—' }}</span>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-wo-outline btn-sm py-0.5 px-2" style="font-size: 11px;" onclick="previewWorkosFile(@js($file->name), @js($file->description ?: 'No preview available for this file.'), @js($humanSize((int) $file->size_bytes)), @js($shareLabel))">Preview</button>
+                  @unless(str_starts_with($file->path ?? '', 'virtual/'))
+                    <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm py-0.5 px-2" style="font-size: 11px;" title="Download"><i class="bi bi-download"></i></a>
+                  @endunless
+                </div>
               </div>
             </div>
           </div>
@@ -75,14 +85,20 @@
             <thead><tr><th>Name</th><th>Owner</th><th>Size</th><th>Last Modified</th><th>Sharing</th><th></th></tr></thead>
             <tbody>
               @foreach($files as $file)
-                @php($owner = getEmployeeById($file['ownerId'] ?? null))
+                @php($owner = $file->uploadedBy?->user)
+                @php($shareLabel = ['public' => 'Public', 'team' => 'Team', 'private' => 'Private'][$file->visibility] ?? 'Private')
                 <tr>
-                  <td class="fw-semibold"><i class="bi bi-file-earmark-text text-primary me-2"></i>{{ $file['name'] }}</td>
-                  <td>{{ $owner ? $owner['name'] : '-' }}</td>
-                  <td>{{ $file['size'] }}</td>
-                  <td>{{ $file['modifiedAt'] }}</td>
-                  <td><span class="wo-badge wo-badge-neutral">{{ $file['sharing'] }}</span></td>
-                  <td class="text-end"><button type="button" class="btn btn-wo-outline btn-sm" onclick="previewWorkosFile(@js($file['name']), @js($file['preview'] ?? ''), @js($file['size'] ?? ''), @js($file['sharing'] ?? ''))">Preview</button></td>
+                  <td class="fw-semibold"><i class="bi bi-file-earmark-text text-primary me-2"></i>{{ $file->name }}</td>
+                  <td>{{ $owner?->name ?? '—' }}</td>
+                  <td>{{ $humanSize((int) $file->size_bytes) }}</td>
+                  <td>{{ $file->updated_at?->format('Y-m-d') }}</td>
+                  <td><span class="wo-badge wo-badge-neutral">{{ $shareLabel }}</span></td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-wo-outline btn-sm" onclick="previewWorkosFile(@js($file->name), @js($file->description ?: 'No preview available for this file.'), @js($humanSize((int) $file->size_bytes)), @js($shareLabel))">Preview</button>
+                    @unless(str_starts_with($file->path ?? '', 'virtual/'))
+                      <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm" title="Download"><i class="bi bi-download"></i></a>
+                    @endunless
+                  </td>
                 </tr>
               @endforeach
             </tbody>
@@ -96,23 +112,40 @@
 <!-- Upload Modal -->
 <div class="modal fade" id="uploadFileModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
-    <form class="modal-content" action="{{ url('/files') }}" method="POST">
+    <form class="modal-content" action="{{ url('/files') }}" method="POST" enctype="multipart/form-data">
       @csrf
       <div class="modal-header"><h5 class="modal-title fw-semibold fs-6">Upload File</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
+        <div class="mb-3"><label class="form-label">File</label><input type="file" name="document" class="form-control"></div>
         <div class="mb-3"><label class="form-label">File Name</label><input type="text" name="name" class="form-control" required placeholder="e.g., Q1_Budget_Plan.xlsx"></div>
         <div class="row g-3">
           <div class="col-6">
             <label class="form-label">Folder</label>
-            <select name="folderId" class="form-select">
-              @foreach(array_filter($folders, fn ($f) => $f['id'] !== 'fold-root') as $f)
-                <option value="{{ $f['id'] }}">{{ $f['name'] }}</option>
+            <select name="folder_id" class="form-select">
+              <option value="">— Root —</option>
+              @foreach($folders as $f)
+                <option value="{{ $f->id }}">{{ $f->name }}</option>
               @endforeach
             </select>
           </div>
           <div class="col-6">
+            <label class="form-label">Project</label>
+            <select name="project_id" class="form-select">
+              <option value="">— None —</option>
+              @foreach($projects as $p)
+                <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-6">
             <label class="form-label">Sharing</label>
-            <select name="sharing" class="form-select"><option>Team</option><option>Public</option><option>Private</option></select>
+            <select name="visibility" class="form-select"><option value="team">Team</option><option value="public">Public</option><option value="private">Private</option></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Description</label>
+            <input type="text" name="description" class="form-control" placeholder="Optional note">
           </div>
         </div>
       </div>

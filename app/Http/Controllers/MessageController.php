@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Messaging\Conversation;
+use App\Models\Messaging\Message;
+use App\Models\Messaging\MessageAttachment;
+use App\Services\ConversationService;
+use App\Services\MessageService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class MessageController extends Controller
+{
+    public function __construct(
+        private MessageService $messages,
+        private ConversationService $conversations,
+    ) {}
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'channelId' => ['required', 'integer', 'exists:conversations,id'],
+            'text' => ['nullable', 'string', 'max:5000'],
+            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip'],
+        ]);
+
+        $conversation = Conversation::findOrFail($data['channelId']);
+        $this->authorize('view', $conversation);
+        abort_unless($request->user()->can('messages.send'), 403);
+
+        $body = trim((string) ($data['text'] ?? ''));
+        $files = $request->hasFile('attachment') ? [$request->file('attachment')] : [];
+        abort_if($body === '' && $files === [], 422, 'Message text or an attachment is required.');
+
+        $message = $this->messages->send($conversation, $request->user(), $body, $files);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $this->messageJson($message->load('sender.user', 'attachments'))]);
+        }
+
+        return redirect('/messages?channel='.$conversation->id);
+    }
+
+    public function react(Request $request, Message $message)
+    {
+        $this->authorize('react', $message);
+        $data = $request->validate(['emoji' => ['required', 'string', 'max:16']]);
+
+        return response()->json(['ok' => true, 'reactions' => $this->messages->toggleReaction($message, $request->user(), $data['emoji'])]);
+    }
+
+    public function reply(Request $request, Message $message)
+    {
+        $this->authorize('reply', $message);
+        $data = $request->validate(['text' => ['required', 'string', 'max:5000']]);
+
+        $reply = $this->messages->reply($message, $request->user(), trim($data['text']));
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return redirect('/messages?channel='.$message->conversation_id);
+    }
+
+    public function update(Request $request, Message $message)
+    {
+        $this->authorize('update', $message);
+        $data = $request->validate(['text' => ['required', 'string', 'max:5000']]);
+
+        $message->update([
+            'body' => trim($data['text']),
+            'is_edited' => true,
+            'edited_at' => now(),
+        ]);
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true])
+            : redirect('/messages?channel='.$message->conversation_id);
+    }
+
+    public function destroy(Request $request, Message $message)
+    {
+        $this->authorize('delete', $message);
+        $conversationId = $message->conversation_id;
+        $message->delete(); // soft delete — history and replies stay intact
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true])
+            : redirect('/messages?channel='.$conversationId);
+    }
+
+    public function attachment(MessageAttachment $attachment)
+    {
+        // Membership check via the parent message's conversation.
+        $conversation = $attachment->message?->conversation;
+        abort_unless($conversation && $this->conversations->isMember($conversation, request()->user()), 403);
+
+        $path = $this->messages->attachmentFile($attachment);
+        abort_unless($path && is_file($path), 404);
+
+        return response()->download($path, $attachment->file_name);
+    }
+
+    /** Lightweight poll endpoint for live-ish updates. */
+    public function poll(Request $request)
+    {
+        $data = $request->validate(['channel' => ['required', 'integer']]);
+        $conversation = Conversation::find($data['channel']);
+        abort_unless($conversation && $this->conversations->isMember($conversation, $request->user()), 403);
+
+        return response()->json($this->messages->latestState($conversation));
+    }
+
+    private function messageJson(Message $m): array
+    {
+        return [
+            'id' => $m->id,
+            'senderId' => $m->sender_id,
+            'senderName' => $m->sender?->name,
+            'text' => $m->body,
+            'timestamp' => optional($m->created_at)->format('g:i A'),
+            'attachments' => $m->attachments->map(fn ($a) => [
+                'name' => $a->file_name,
+                'size' => $this->humanSize($a->size_bytes),
+                'url' => url('/api/messages/attachments/'.$a->id),
+            ])->all(),
+        ];
+    }
+
+    private function humanSize(?int $bytes): string
+    {
+        if (! $bytes) {
+            return '0 KB';
+        }
+        if ($bytes >= 1048576) {
+            return round($bytes / 1048576, 1).' MB';
+        }
+
+        return round($bytes / 1024, 1).' KB';
+    }
+}

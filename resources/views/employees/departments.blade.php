@@ -42,7 +42,13 @@
           <div class="d-flex align-items-center gap-2">
             @if($lead)
               <span class="wo-avatar wo-avatar-sm" style="background-color: {{ $lead['color'] }}">{{ $lead['initials'] }}</span>
-              <div class="small"><span class="text-muted">Lead:</span> <a href="{{ url('/employees/'.$lead['id']) }}" class="fw-medium text-reset">{{ $lead['name'] }}</a></div>
+              <div class="small"><span class="text-muted">Lead:</span>
+                @if(is_numeric($lead['id']))
+                  <a href="{{ url('/employees/'.$lead['id']) }}" class="fw-medium text-reset">{{ $lead['name'] }}</a>
+                @else
+                  <span class="fw-medium">{{ $lead['name'] }}</span>
+                @endif
+              </div>
             @endif
           </div>
           <span class="text-muted small">Budget: {{ $d['budget'] }}</span>

@@ -23,7 +23,7 @@
         <span class="wo-kpi-icon wo-badge-primary"><i class="bi bi-people"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['totalEmployees'] }}</div>
-      <div class="text-muted mt-1" style="font-size: 11px;">4 departments active</div>
+      <div class="text-muted mt-1" style="font-size: 11px;">{{ $stats['departmentsCount'] }} departments · {{ $stats['teamsCount'] }} teams</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
@@ -33,7 +33,7 @@
         <span class="wo-kpi-icon wo-badge-info"><i class="bi bi-folder2-open"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['activeProjects'] }}</div>
-      <div class="text-muted mt-1" style="font-size: 11px;">1 flagged at risk</div>
+      <div class="text-muted mt-1" style="font-size: 11px;">{{ $stats['totalProjects'] }} total projects</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
@@ -43,7 +43,7 @@
         <span class="wo-kpi-icon wo-badge-warning"><i class="bi bi-arrow-repeat"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['tasksInProgress'] }}</div>
-      <div class="text-muted mt-1" style="font-size: 11px;">Across 6 workflow stages</div>
+      <div class="text-muted mt-1" style="font-size: 11px;">{{ count($taskDistribution) }} workflow stages</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
@@ -53,7 +53,7 @@
         <span class="wo-kpi-icon wo-badge-success"><i class="bi bi-check2-all"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['completedTasks'] }}</div>
-      <div class="text-muted mt-1" style="font-size: 11px;">+18% vs last sprint</div>
+      <div class="text-muted mt-1" style="font-size: 11px;">{{ array_sum($tasksCompletedSeries) }} completed this week</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
@@ -63,7 +63,7 @@
         <span class="wo-kpi-icon wo-badge-danger"><i class="bi bi-hourglass-split"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['pendingTasks'] }}</div>
-      <div class="text-muted mt-1" style="font-size: 11px;">Backlog, To Do &amp; Blocked</div>
+      <div class="text-muted mt-1" style="font-size: 11px;">Backlog, To Do &amp; Blocked · {{ $stats['overdueTasks'] }} overdue</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
@@ -73,7 +73,7 @@
         <span class="wo-kpi-icon wo-badge-success"><i class="bi bi-person-check"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['attendanceRate'] }}%</div>
-      <div class="text-muted mt-1" style="font-size: 11px;">{{ $stats['attendanceTodayCount'] }}/{{ $stats['totalEmployees'] }} checked in</div>
+      <div class="text-muted mt-1" style="font-size: 11px;">{{ $stats['attendanceTodayCount'] }}/{{ $stats['totalEmployees'] }} attended · {{ $stats['checkedInNow'] }} checked in</div>
     </div>
   </div>
 </div>
@@ -267,11 +267,10 @@
         <hr style="border-color: var(--wo-border);">
         <div class="fw-semibold small mb-2">Recent Activity</div>
         @foreach(array_slice($recentActivity, 0, 4) as $act)
-          @php($actor = getEmployeeById($act['actorId'] ?? null))
           <div class="d-flex gap-2 mb-2" style="font-size: 12px;">
             <i class="bi bi-dot text-primary fs-5 lh-1"></i>
             <div>
-              <span class="fw-medium">{{ $actor ? $actor['name'] : 'System' }}</span>:
+              <span class="fw-medium">{{ $act['actorName'] ?? 'System' }}</span>:
               <span class="text-muted">{{ $act['action'] }}</span>
             </div>
           </div>
@@ -291,11 +290,11 @@ document.addEventListener('DOMContentLoaded', function () {
   new Chart(document.getElementById('completionTrendsChart'), {
     type: 'line',
     data: {
-      labels: ['Dec 5', 'Dec 6', 'Dec 7', 'Dec 8', 'Dec 9', 'Dec 10', 'Dec 11'],
+      labels: @json($trendLabels),
       datasets: [
         {
           label: 'Tasks Completed',
-          data: [6, 9, 7, 11, 14, 12, 16],
+          data: @json($tasksCompletedSeries),
           borderColor: '#6366F1',
           backgroundColor: 'rgba(99, 102, 241, 0.12)',
           fill: true,
@@ -303,7 +302,7 @@ document.addEventListener('DOMContentLoaded', function () {
         },
         {
           label: 'Attendance %',
-          data: [92, 95, 90, 94, 96, 93, {{ $stats['attendanceRate'] }}],
+          data: @json($attendanceSeries),
           borderColor: '#10B981',
           backgroundColor: 'transparent',
           borderDash: [4, 4],

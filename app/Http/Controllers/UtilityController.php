@@ -22,13 +22,19 @@ class UtilityController extends Controller
         return redirect($request->headers->get('referer') ?: '/');
     }
 
-    public function notificationsReadAll(WorkOSStore $store)
+    public function notificationsReadAll(Request $request)
     {
-        foreach ($store->data['notifications'] as &$n) {
-            $n['read'] = true;
+        $user = $request->user();
+        if ($user) {
+            $user->unreadNotifications->markAsRead();
+        } else {
+            $store = app(WorkOSStore::class);
+            foreach ($store->data['notifications'] as &$n) {
+                $n['read'] = true;
+            }
+            unset($n);
+            $store->save();
         }
-        unset($n);
-        $store->save();
 
         return response()->json(['ok' => true]);
     }
@@ -40,26 +46,23 @@ class UtilityController extends Controller
             return response()->json(['results' => []]);
         }
 
+        $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
         $results = [];
-        foreach ($store->data['projects'] ?? [] as $p) {
-            if (str_contains(mb_strtolower($p['name'] ?? ''), $q) || str_contains(mb_strtolower($p['code'] ?? ''), $q)) {
-                $results[] = ['type' => 'Project', 'title' => ($p['code'] ?? '').' — '.($p['name'] ?? ''), 'meta' => $p['status'] ?? '', 'href' => '/projects/'.($p['id'] ?? ''), 'icon' => 'bi-kanban'];
-            }
+
+        foreach (\App\Models\Projects\Project::where('name', 'like', $like)->orWhere('code', 'like', $like)->limit(4)->get() as $p) {
+            $results[] = ['type' => 'Project', 'title' => $p->code.' — '.$p->name, 'meta' => $p->status, 'href' => '/projects/'.$p->id, 'icon' => 'bi-kanban'];
         }
-        foreach ($store->data['tasks'] ?? [] as $t) {
-            if (str_contains(mb_strtolower($t['title'] ?? ''), $q) || str_contains(mb_strtolower($t['code'] ?? ''), $q)) {
-                $results[] = ['type' => 'Task', 'title' => ($t['code'] ?? '').' — '.($t['title'] ?? ''), 'meta' => $t['status'] ?? '', 'href' => '/tasks/'.($t['id'] ?? ''), 'icon' => 'bi-check2-square'];
-            }
+        foreach (\App\Models\Tasks\Task::with('status')->where('title', 'like', $like)->orWhere('reference', 'like', $like)->limit(4)->get() as $t) {
+            $results[] = ['type' => 'Task', 'title' => $t->reference.' — '.$t->title, 'meta' => $t->status?->name ?? '', 'href' => '/tasks/'.$t->id, 'icon' => 'bi-check2-square'];
         }
-        foreach ($store->data['employees'] ?? [] as $e) {
-            if (str_contains(mb_strtolower($e['name'] ?? ''), $q) || str_contains(mb_strtolower($e['designation'] ?? ''), $q)) {
-                $results[] = ['type' => 'Employee', 'title' => $e['name'] ?? '', 'meta' => $e['designation'] ?? '', 'href' => '/employees/'.($e['id'] ?? ''), 'icon' => 'bi-person'];
-            }
+        foreach (\App\Models\Organization\EmployeeProfile::with('user', 'designation')
+            ->whereHas('user', fn ($u) => $u->where('name', 'like', $like))
+            ->orWhereHas('designation', fn ($d) => $d->where('name', 'like', $like))
+            ->limit(4)->get() as $e) {
+            $results[] = ['type' => 'Employee', 'title' => $e->user?->name ?? '', 'meta' => $e->designation?->name ?? '', 'href' => '/employees/'.$e->id, 'icon' => 'bi-person'];
         }
-        foreach ($store->data['files'] ?? [] as $f) {
-            if (str_contains(mb_strtolower($f['name'] ?? ''), $q)) {
-                $results[] = ['type' => 'File', 'title' => $f['name'] ?? '', 'meta' => $f['size'] ?? '', 'href' => '/files', 'icon' => 'bi-file-earmark-text'];
-            }
+        foreach (\App\Models\FileManagement\File::where('name', 'like', $like)->limit(4)->get() as $f) {
+            $results[] = ['type' => 'File', 'title' => $f->name, 'meta' => $this->fileSize($f->size_bytes ?? 0), 'href' => '/files', 'icon' => 'bi-file-earmark-text'];
         }
         foreach ($store->data['notes'] ?? [] as $n) {
             if (str_contains(mb_strtolower($n['title'] ?? ''), $q)) {
@@ -68,5 +71,16 @@ class UtilityController extends Controller
         }
 
         return response()->json(['results' => array_slice($results, 0, 10)]);
+    }
+
+    private function fileSize(int $bytes): string
+    {
+        if ($bytes <= 0) {
+            return '0 KB';
+        }
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $i = (int) floor(log($bytes, 1024));
+
+        return round($bytes / (1024 ** $i), $i === 0 ? 0 : 1).' '.$units[min($i, 3)];
     }
 }
