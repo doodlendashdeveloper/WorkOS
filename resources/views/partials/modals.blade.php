@@ -82,6 +82,7 @@
   <div class="modal-dialog">
     <form class="modal-content" action="{{ url('/projects') }}" method="POST">
       @csrf
+      <input type="hidden" name="status" id="quickProjectStatus" value="Planning">
       <div class="modal-header">
         <h5 class="modal-title fw-semibold fs-6">Create New Project</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

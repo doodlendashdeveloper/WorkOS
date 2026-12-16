@@ -11,57 +11,65 @@
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/theme/css/style.css') }}?v={{ filemtime(public_path('assets/theme/css/style.css')) }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}?v={{ filemtime(public_path('assets/css/workos.css')) }}">
 </head>
-<body>
-<div class="wo-auth-split">
-  <div class="wo-auth-brand-panel" style="background-image: url('{{ asset('assets/theme/img/authentication/reset-bg.jpg') }}');">
-    <a href="{{ url('/') }}" class="wo-auth-logo text-white">
-      <span class="wo-brand-mark" style="width:34px;height:34px;border-radius:10px;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
-      </span>
-      WorkOS
-    </a>
-    <div class="wo-auth-brand-inner">
-      <h1 class="wo-auth-brand-title">Set a new password</h1>
-      <p class="wo-auth-brand-text">Choose a strong password you don't use anywhere else. You'll be signed in automatically once it's updated.</p>
-      <div class="wo-auth-brand-features">
-        <div class="wo-auth-brand-feature"><i class="bi bi-shield-check"></i> Minimum 8 characters recommended</div>
-        <div class="wo-auth-brand-feature"><i class="bi bi-key"></i> Avoid reusing passwords across systems</div>
+<body class="account-page">
+<div class="container-fluid p-3">
+  <div class="row">
+    <div class="col-xl-6 d-none d-xl-block">
+      <div class="account-bg-04 position-relative d-flex flex-column justify-content-between p-4 text-white overflow-hidden">
+        <div class="position-absolute top-0 start-0 w-100 h-100" style="background: linear-gradient(160deg, rgba(12,15,20,.8) 0%, rgba(60,10,5,.72) 55%, rgba(12,15,20,.88) 100%);"></div>
+        <a href="{{ url('/') }}" class="position-relative d-inline-flex align-items-center gap-2 text-white text-decoration-none">
+          <span class="wo-brand-mark" style="width:34px;height:34px;border-radius:9px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+          </span>
+          <span class="fw-bold fs-5" style="letter-spacing:-0.02em;">WorkOS</span>
+        </a>
+        <div class="position-relative" style="max-width: 480px;">
+          <h1 class="fw-bold mb-3" style="font-size: 2rem; letter-spacing: -0.03em; line-height: 1.15;">Set a new password</h1>
+          <p class="mb-4" style="color: rgba(255,255,255,.78); line-height: 1.6;">Choose a strong password you don't use anywhere else. You'll be signed in automatically once it's updated.</p>
+          <div class="d-flex flex-column gap-2">
+            <div class="d-flex align-items-center gap-2" style="font-size: .85rem; color: rgba(255,255,255,.85);"><i class="ti ti-shield-check"></i> Minimum 8 characters recommended</div>
+            <div class="d-flex align-items-center gap-2" style="font-size: .85rem; color: rgba(255,255,255,.85);"><i class="ti ti-key"></i> Avoid reusing passwords across systems</div>
+          </div>
+        </div>
+        <div class="position-relative" style="font-size: .75rem; color: rgba(255,255,255,.55);">© {{ date('Y') }} WorkOS.</div>
       </div>
     </div>
-    <div style="position:relative;z-index:1;font-size:0.75rem;color:rgba(255,255,255,0.55);">© {{ date('Y') }} WorkOS.</div>
-  </div>
 
-  <div class="wo-auth-form-panel">
-    <div class="wo-auth-card">
-      <div class="text-center mb-4">
-        <span class="wo-brand-mark mx-auto mb-3 d-inline-flex" style="width:48px;height:48px;border-radius:14px;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
-        </span>
-        <h1 class="h5 fw-bold mb-1">Choose a new password</h1>
-        <p class="text-muted small mb-0">Enter your new password below.</p>
+    <div class="col-xl-6 d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 24px);">
+      <div class="card border-0 shadow-sm" style="width: 100%; max-width: 420px;">
+        <div class="card-body p-4 p-md-5">
+          <div class="text-center mb-4">
+            <span class="wo-brand-mark mx-auto mb-3 d-inline-flex" style="width:48px;height:48px;border-radius:14px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+            </span>
+            <h1 class="h5 fw-bold mb-1">Choose a new password</h1>
+            <p class="text-muted small mb-0">Enter your new password below.</p>
+          </div>
+
+          <form method="POST" action="{{ route('password.update') }}">
+            @csrf
+            <input type="hidden" name="token" value="{{ $token }}">
+            <div class="mb-3">
+              <label for="email" class="form-label">Email address</label>
+              <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email', $email) }}" required autofocus autocomplete="username">
+              @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="mb-3">
+              <label for="password" class="form-label">New password</label>
+              <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" required autocomplete="new-password">
+              @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="mb-4">
+              <label for="password_confirmation" class="form-label">Confirm password</label>
+              <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" required autocomplete="new-password">
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2">Reset password</button>
+          </form>
+        </div>
       </div>
-
-      <form method="POST" action="{{ route('password.update') }}">
-        @csrf
-        <input type="hidden" name="token" value="{{ $token }}">
-        <div class="mb-3">
-          <label for="email" class="form-label">Email address</label>
-          <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email', $email) }}" required autofocus autocomplete="username">
-          @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
-        </div>
-        <div class="mb-3">
-          <label for="password" class="form-label">New password</label>
-          <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" required autocomplete="new-password">
-          @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
-        </div>
-        <div class="mb-4">
-          <label for="password_confirmation" class="form-label">Confirm password</label>
-          <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" required autocomplete="new-password">
-        </div>
-        <button type="submit" class="btn btn-primary w-100 py-2">Reset password</button>
-      </form>
     </div>
   </div>
 </div>

@@ -6,7 +6,7 @@
     <h1 class="wo-page-title">Reports &amp; Analytics</h1>
     <p class="wo-page-subtitle">Cross-module operational reporting with department filters and CSV export.</p>
   </div>
-  <a href="{{ url('/reports/export') }}" class="btn btn-primary"><i class="bi bi-download me-1"></i>Export CSV</a>
+  <a href="{{ url('/reports/export') }}" class="btn btn-primary"><i class="ti ti-download me-1"></i>Export CSV</a>
 </div>
 
 <form method="GET" action="{{ url('/reports') }}" class="wo-card p-3 mb-4">
@@ -73,11 +73,12 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.Chart) return;
+  const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   new Chart(document.getElementById('reportProjectChart'), {
     type: 'bar',
     data: {
       labels: @json(array_map(fn ($p) => $p['code'] ?? '', $projects)),
-      datasets: [{ label: 'Completion %', data: @json(array_map(fn ($p) => $p['progress'] ?? 0, $projects)), backgroundColor: '#6366F1', borderRadius: 6 }]
+      datasets: [{ label: 'Completion %', data: @json(array_map(fn ($p) => $p['progress'] ?? 0, $projects)), backgroundColor: cssVar('--wo-primary', '#E41F07'), borderRadius: 6 }]
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { max: 100, beginAtZero: true } } }
   });
@@ -85,7 +86,7 @@ document.addEventListener('DOMContentLoaded', function () {
     type: 'bar',
     data: {
       labels: @json(array_map(fn ($e) => explode(' ', $e['name'] ?? '')[0], $employees)),
-      datasets: [{ label: 'Utilization %', data: @json(array_map(fn ($e) => $e['utilization'] ?? 0, $employees)), backgroundColor: '#10B981', borderRadius: 6 }]
+      datasets: [{ label: 'Utilization %', data: @json(array_map(fn ($e) => $e['utilization'] ?? 0, $employees)), backgroundColor: cssVar('--wo-success', '#16A34A'), borderRadius: 6 }]
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { max: 100, beginAtZero: true } } }
   });

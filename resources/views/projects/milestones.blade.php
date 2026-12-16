@@ -7,7 +7,7 @@
     <p class="wo-page-subtitle">Track major project checkpoints, target dates, and completion status.</p>
   </div>
   <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newMilestoneModal">
-    <i class="bi bi-plus-lg me-1"></i>New Milestone
+    <i class="ti ti-plus me-1"></i>New Milestone
   </button>
 </div>
 

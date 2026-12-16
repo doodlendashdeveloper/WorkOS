@@ -48,6 +48,11 @@ if (! function_exists('statusBadgeClass')) {
             'High' => 'wo-badge-warning',
             'Medium' => 'wo-badge-primary',
             'Low' => 'wo-badge-neutral',
+            'Not Started' => 'wo-badge-neutral',
+            'On Hold' => 'wo-badge-warning',
+            'Under Review' => 'wo-badge-info',
+            'Cancelled' => 'wo-badge-danger',
+            'Canceled' => 'wo-badge-danger',
         ];
 
         return $map[$status] ?? 'wo-badge-neutral';

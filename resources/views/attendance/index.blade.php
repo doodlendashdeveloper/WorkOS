@@ -21,21 +21,21 @@
       @csrf
       <input type="hidden" name="action" value="check_in">
       <button type="submit" class="btn btn-primary" {{ $myToday && $myToday->check_out_at === null ? 'disabled' : '' }}>
-        <i class="bi bi-box-arrow-in-right me-1"></i>Check In
+        <i class="ti ti-door-enter me-1"></i>Check In
       </button>
     </form>
     <form action="{{ url('/attendance/action') }}" method="POST" class="d-inline">
       @csrf
       <input type="hidden" name="action" value="break">
       <button type="submit" class="btn btn-wo-outline" {{ !$myToday || $myToday->check_out_at !== null ? 'disabled' : '' }}>
-        <i class="bi bi-cup-hot me-1"></i>{{ $myOpenBreak ? 'End Break' : 'Start Break' }}
+        <i class="ti ti-coffee me-1"></i>{{ $myOpenBreak ? 'End Break' : 'Start Break' }}
       </button>
     </form>
     <form action="{{ url('/attendance/action') }}" method="POST" class="d-inline">
       @csrf
       <input type="hidden" name="action" value="check_out">
       <button type="submit" class="btn btn-wo-outline text-danger" {{ !$myToday || $myToday->check_out_at !== null || $myOpenBreak ? 'disabled' : '' }}>
-        <i class="bi bi-box-arrow-right me-1"></i>Check Out
+        <i class="ti ti-door-exit me-1"></i>Check Out
       </button>
     </form>
   </div>

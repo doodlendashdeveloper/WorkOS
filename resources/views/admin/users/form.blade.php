@@ -6,7 +6,7 @@
     <h1 class="wo-page-title">{{ $user ? 'Edit User' : 'New User' }}</h1>
     <p class="wo-page-subtitle">{{ $user ? $user->email : 'Create an employee account and assign roles.' }}</p>
   </div>
-  <a href="{{ route('admin.users.index') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <a href="{{ route('admin.users.index') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
 </div>
 
 @if($errors->any())
@@ -67,7 +67,7 @@
           <div class="row g-2">
             @foreach($assignableRoles as $r)
               <div class="col-md-6">
-                <label class="wo-role-option d-flex align-items-center gap-2 border rounded p-2 h-100" style="border-color: var(--wo-border) !important; cursor:pointer;">
+                <label class="wo-role-option d-flex align-items-center gap-2 border rounded p-2 h-100" style="cursor:pointer;">
                   <input class="form-check-input mt-0" type="checkbox" name="roles[]" value="{{ $r->name }}" id="role_{{ $r->id }}" @checked(in_array($r->name, old('roles', $user?->roles->pluck('name')->all() ?? []), true))>
                   <span class="flex-grow-1">
                     <span class="d-block small fw-medium">{{ $r->name }}</span>
@@ -77,10 +77,10 @@
               </div>
             @endforeach
           </div>
-          <p class="text-muted mb-0 mt-3" style="font-size:11px;"><i class="bi bi-shield-lock me-1"></i>Only a Super Admin can assign the Super Admin role.</p>
+          <p class="text-muted mb-0 mt-3" style="font-size:11px;"><i class="ti ti-shield-lock me-1"></i>Only a Super Admin can assign the Super Admin role.</p>
         </div>
         <div class="wo-card-body border-top d-flex gap-2" style="border-color: var(--wo-border) !important;">
-          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>{{ $user ? 'Save changes' : 'Create user' }}</button>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-check me-1"></i>{{ $user ? 'Save changes' : 'Create user' }}</button>
           <a href="{{ route('admin.users.index') }}" class="btn btn-wo-outline btn-sm">Cancel</a>
         </div>
       </div>

@@ -8,6 +8,7 @@ use App\Models\FileManagement\FileActivity;
 use App\Models\FileManagement\FileVersion;
 use App\Models\FileManagement\Folder;
 use App\Models\User;
+use App\Services\FileSecurity\SecureFileEncryptionService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -15,6 +16,8 @@ use Illuminate\Support\Str;
 
 class FileService
 {
+    public function __construct(private SecureFileEncryptionService $encryption) {}
+
     /**
      * Store an uploaded document (or a metadata placeholder when no binary
      * is supplied) and record version 1.
@@ -26,11 +29,27 @@ class FileService
             $folder = isset($data['folder_id']) ? Folder::find($data['folder_id']) : null;
 
             if ($binary) {
-                $path = $binary->store('files', 'local');
+                $encrypt = !empty($data['encrypt']) && $this->encryption->isConfigured();
+                if ($encrypt) {
+                    // Store plaintext temporarily, encrypt to private disk, then remove temp.
+                    $tmp = $binary->store('files/tmp', 'local');
+                    $plainPath = Storage::disk('local')->path($tmp);
+                    $encRel = 'files/'.Str::uuid()->toString().'.woe1';
+                    $encAbs = Storage::disk(config('file-security.disk'))->path($encRel);
+                    @mkdir(dirname($encAbs), 0755, true);
+                    $this->encryption->encryptFile($plainPath, $encAbs);
+                    Storage::disk('local')->delete($tmp);
+                    $path = $encRel;
+                    $disk = config('file-security.disk');
+                } else {
+                    $path = $binary->store('files', 'local');
+                    $disk = 'local';
+                }
                 $size = $binary->getSize() ?: 0;
                 $mime = $binary->getMimeType();
             } else {
                 $path = 'virtual/'.Str::uuid()->toString();
+                $disk = 'local';
                 $size = 0;
                 $mime = null;
             }
@@ -39,7 +58,7 @@ class FileService
                 'folder_id' => $folder?->id,
                 'project_id' => $data['project_id'] ?? null,
                 'name' => $data['name'],
-                'disk' => 'local',
+                'disk' => $disk,
                 'path' => $path,
                 'mime_type' => $mime,
                 'size_bytes' => $size,
@@ -47,12 +66,17 @@ class FileService
                 'visibility' => $this->normalizeVisibility($data['visibility'] ?? $data['sharing'] ?? 'private'),
                 'current_version' => 1,
                 'description' => $data['description'] ?? null,
+                'is_encrypted' => $encrypt ?? false,
+                'encryption_algorithm' => ($encrypt ?? false) ? 'AES-256-GCM' : null,
+                'encryption_key_id' => ($encrypt ?? false) ? $this->encryption->keyId() : null,
+                'encrypted_by' => ($encrypt ?? false) ? $actor->id : null,
+                'encrypted_at' => ($encrypt ?? false) ? now() : null,
             ]);
 
             FileVersion::create([
                 'file_id' => $file->id,
                 'version_number' => 1,
-                'disk' => 'local',
+                'disk' => $disk,
                 'path' => $path,
                 'size_bytes' => $size,
                 'uploaded_by' => $profile?->id,
@@ -98,11 +122,11 @@ class FileService
     {
         DB::transaction(function () use ($file, $actor) {
             if ($file->path && ! str_starts_with($file->path, 'virtual/')) {
-                Storage::disk('local')->delete($file->path);
+                Storage::disk($file->disk ?: 'local')->delete($file->path);
             }
             $file->versions()->each(function (FileVersion $v) {
                 if (! str_starts_with($v->path, 'virtual/')) {
-                    Storage::disk('local')->delete($v->path);
+                    Storage::disk($v->disk ?: 'local')->delete($v->path);
                 }
             });
             $file->delete();

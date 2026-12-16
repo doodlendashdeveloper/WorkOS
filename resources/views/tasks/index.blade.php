@@ -7,9 +7,9 @@
     <p class="wo-page-subtitle">{{ $totalTasks }} task(s) matching current filters.</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url('/kanban') }}" class="btn btn-wo-outline"><i class="bi bi-kanban me-1"></i>Kanban View</a>
+    <a href="{{ url('/kanban') }}" class="btn btn-wo-outline"><i class="ti ti-layout-kanban me-1"></i>Kanban View</a>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-      <i class="bi bi-plus-lg me-1"></i>New Task
+      <i class="ti ti-plus me-1"></i>New Task
     </button>
   </div>
 </div>
@@ -60,7 +60,7 @@
 <div class="wo-card">
   @if($tasks->isEmpty())
     <div class="p-5 text-center">
-      <i class="bi bi-check2-square fs-1 text-muted d-block mb-2"></i>
+      <i class="ti ti-checkbox fs-1 text-muted d-block mb-2"></i>
       <h3 class="h6 fw-semibold">No tasks match your filters</h3>
       <p class="text-muted small mb-3">Try clearing filters or create a new task to get started.</p>
       <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickTaskModal">Create Task</button>

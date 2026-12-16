@@ -16,7 +16,7 @@
     <p class="wo-page-subtitle">{{ $session->work_date->format('l, F j, Y') }} · {{ $employee->employee_code }}@if($employee->department) · {{ $employee->department->name }}@endif
       @if($employee->team) · {{ $employee->team->name }}@endif</p>
   </div>
-  <a href="{{ url('/attendance') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <a href="{{ url('/attendance') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
 </div>
 
 @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif

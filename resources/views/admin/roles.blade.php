@@ -19,7 +19,7 @@
         <p class="text-muted small mb-3">{{ $role['description'] }}</p>
         <div class="d-flex flex-column gap-2">
           @foreach($role['permissions'] ?? [] as $perm)
-            <div class="small"><i class="bi bi-check-circle-fill text-success me-2"></i>{{ $perm }}</div>
+            <div class="small"><i class="ti ti-circle-check text-success me-2"></i>{{ $perm }}</div>
           @endforeach
         </div>
       </div>

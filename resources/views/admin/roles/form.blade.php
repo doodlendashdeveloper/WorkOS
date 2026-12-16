@@ -6,7 +6,7 @@
     <h1 class="wo-page-title">{{ $role ? 'Edit Role' : 'New Role' }}</h1>
     <p class="wo-page-subtitle">{{ $role ? 'Update '.$role->name.' permissions.' : 'Create a custom role and assign permissions.' }}</p>
   </div>
-  <a href="{{ route('admin.roles.index') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <a href="{{ route('admin.roles.index') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
 </div>
 
 @if($errors->any())<div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>@endif

@@ -16,7 +16,7 @@
   </div>
   <div class="d-flex gap-2">
     <button type="button" class="btn btn-wo-outline" onclick="workosTimerAction('start', '{{ $task->id }}', '{{ str_replace("'", '', $task->title) }}')">
-      <i class="bi bi-play-circle me-1"></i>Start Timer
+      <i class="ti ti-player-play me-1"></i>Start Timer
     </button>
     <a href="{{ url('/kanban') }}" class="btn btn-primary">View on Kanban</a>
   </div>
@@ -46,7 +46,7 @@
               <form action="{{ url('/tasks/'.$task->id.'/subtasks/'.$st->id.'/toggle') }}" method="POST" class="d-flex align-items-center gap-2 py-1.5 border-bottom" style="border-color: var(--wo-border) !important;">
                 @csrf
                 <button type="submit" class="btn btn-link p-0 text-decoration-none">
-                  <i class="bi {{ $st->is_completed ? 'bi-check-square-fill text-success' : 'bi-square text-muted' }}"></i>
+                  <i class="ti {{ $st->is_completed ? 'ti-circle-check text-success' : 'ti-square text-muted' }}"></i>
                 </button>
                 <span class="small {{ $st->is_completed ? 'text-decoration-line-through text-muted' : '' }}">{{ $st->title }}</span>
                 @if($st->assignee?->user)
@@ -150,7 +150,7 @@
         @else
           @foreach($task->attachments as $att)
             <div class="d-flex align-items-center justify-content-between py-1 small">
-              <span><i class="bi bi-paperclip me-1 text-primary"></i>{{ $att->file_name }}</span>
+              <span><i class="ti ti-paperclip me-1 text-primary"></i>{{ $att->file_name }}</span>
               <span class="text-muted">{{ number_format(($att->size_bytes ?? 0) / 1024, 0) }} KB</span>
             </div>
           @endforeach

@@ -8,11 +8,11 @@
   </div>
   <div class="d-flex gap-2">
     <div class="btn-group" role="group">
-      <a href="{{ url('/projects') }}?view=grid&q={{ urlencode($filters['q']) }}&status={{ $filters['status'] }}&priority={{ $filters['priority'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'grid' ? 'active' : '' }}" title="Grid view"><i class="bi bi-grid"></i></a>
-      <a href="{{ url('/projects') }}?view=table&q={{ urlencode($filters['q']) }}&status={{ $filters['status'] }}&priority={{ $filters['priority'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'table' ? 'active' : '' }}" title="Table view"><i class="bi bi-list-ul"></i></a>
+      <a href="{{ url('/projects') }}?view=grid&q={{ urlencode($filters['q']) }}&status={{ $filters['status'] }}&priority={{ $filters['priority'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'grid' ? 'active' : '' }}" title="Grid view"><i class="ti ti-layout-grid"></i></a>
+      <a href="{{ url('/projects') }}?view=table&q={{ urlencode($filters['q']) }}&status={{ $filters['status'] }}&priority={{ $filters['priority'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'table' ? 'active' : '' }}" title="Table view"><i class="ti ti-list"></i></a>
     </div>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickProjectModal">
-      <i class="bi bi-plus-lg me-1"></i>New Project
+      <i class="ti ti-plus me-1"></i>New Project
     </button>
   </div>
 </div>
@@ -90,7 +90,7 @@
             </div>
           </div>
           <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center" style="border-color: var(--wo-border) !important; font-size: 12px;">
-            <span class="text-muted"><i class="bi bi-calendar3 me-1"></i>{{ optional($p->start_date)->format('Y-m-d') ?? '—' }} → {{ optional($p->target_date)->format('Y-m-d') ?? '—' }}</span>
+            <span class="text-muted"><i class="ti ti-calendar me-1"></i>{{ optional($p->start_date)->format('Y-m-d') ?? '—' }} → {{ optional($p->target_date)->format('Y-m-d') ?? '—' }}</span>
             <a href="{{ url('/projects/'.$p->id) }}" class="fw-semibold text-primary">Workspace →</a>
           </div>
         </div>

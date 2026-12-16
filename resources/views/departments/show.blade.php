@@ -9,9 +9,9 @@
     <p class="wo-page-subtitle">{{ $department->code ?? 'No code' }} · {{ ucfirst($department->status) }}</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url('/departments') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    <a href="{{ url('/departments') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
     @can('update', $department)
-      <a href="{{ url('/departments/'.$department->id.'/edit') }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <a href="{{ url('/departments/'.$department->id.'/edit') }}" class="btn btn-primary"><i class="ti ti-pencil me-1"></i>Edit</a>
     @endcan
   </div>
 </div>
@@ -80,7 +80,7 @@
         @empty
           <span class="text-muted small">No teams in this department.</span>
         @endforelse
-        <a href="{{ url('/teams/create?department_id='.$department->id) }}" class="btn btn-sm btn-wo-outline mt-2"><i class="bi bi-plus-lg me-1"></i>New Team</a>
+        <a href="{{ url('/teams/create?department_id='.$department->id) }}" class="btn btn-sm btn-wo-outline mt-2"><i class="ti ti-plus me-1"></i>New Team</a>
       </div>
     </div>
 

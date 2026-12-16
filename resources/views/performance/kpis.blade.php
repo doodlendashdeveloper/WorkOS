@@ -9,7 +9,7 @@
   <div class="d-flex gap-2">
     <a href="{{ url('/reviews') }}" class="btn btn-wo-outline">Performance Reviews</a>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newKpiModal">
-      <i class="bi bi-plus-lg me-1"></i>New KPI
+      <i class="ti ti-plus me-1"></i>New KPI
     </button>
   </div>
 </div>
@@ -104,11 +104,14 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.Chart) return;
+  const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  const primaryColor = cssVar('--wo-primary', '#E41F07');
+  const successColor = cssVar('--wo-success', '#16A34A');
   new Chart(document.getElementById('kpiDeptChart'), {
     type: 'bar',
     data: {
       labels: @json(array_map(fn ($d) => $d['name'] ?? '', $departments)),
-      datasets: [{ label: 'Score %', data: @json(array_map(fn ($d) => $d['productivity'] ?? 0, $departments)), backgroundColor: '#6366F1', borderRadius: 6 }]
+      datasets: [{ label: 'Score %', data: @json(array_map(fn ($d) => $d['productivity'] ?? 0, $departments)), backgroundColor: primaryColor, borderRadius: 6 }]
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }
   });
@@ -116,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function () {
     type: 'line',
     data: {
       labels: ['Q1', 'Q2', 'Q3', 'Q4'],
-      datasets: [{ label: 'Company KPI Score', data: [81, 85, 88, {{ $avgScore }}], borderColor: '#10B981', tension: 0.3, fill: false }]
+      datasets: [{ label: 'Company KPI Score', data: [81, 85, 88, {{ $avgScore }}], borderColor: successColor, tension: 0.3, fill: false }]
     },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 70, max: 100 } } }
   });

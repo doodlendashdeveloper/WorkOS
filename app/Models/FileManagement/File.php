@@ -17,6 +17,7 @@ class File extends Model
     protected $fillable = [
         'folder_id', 'project_id', 'name', 'disk', 'path', 'mime_type', 'size_bytes',
         'uploaded_by', 'visibility', 'current_version', 'description',
+        'is_encrypted', 'encryption_algorithm', 'encryption_key_id', 'encrypted_by', 'encrypted_at',
     ];
 
     protected function casts(): array
@@ -24,6 +25,8 @@ class File extends Model
         return [
             'size_bytes' => 'integer',
             'current_version' => 'integer',
+            'is_encrypted' => 'boolean',
+            'encrypted_at' => 'datetime',
         ];
     }
 

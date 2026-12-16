@@ -22,7 +22,27 @@ class NoteController extends Controller
         $q = trim((string) $request->query('q', ''));
         $activeId = $request->query('id');
 
-        $notes = $this->notes->list($request->user(), $category, $q);
+        $view = in_array($request->query('view'), ['all', 'important', 'pinned', 'trash'], true)
+            ? $request->query('view', 'all') : 'all';
+
+        if ($view === 'trash') {
+            $employee = $request->user()->employeeProfile;
+            $notes = Note::onlyTrashed()
+                ->where('author_id', $employee?->id)
+                ->when($request->user()->can('notes.delete'), fn ($q) => $q->orWhereRaw('1=1'))
+                ->with(['author.user', 'tags', 'shares.sharedWithEmployee.user', 'shares.team', 'shares.department'])
+                ->latest('deleted_at')
+                ->get();
+        } else {
+            $notes = $this->notes->list($request->user(), $category, $q);
+            if ($view === 'important') {
+                $notes = $notes->filter(fn (Note $n) => $n->is_favorite)->values();
+            } elseif ($view === 'pinned') {
+                $notes = $notes->filter(fn (Note $n) => $n->is_pinned)->values();
+            }
+        }
+
+        $activeId = $request->query('id');
 
         $selected = $notes->firstWhere('id', $activeId) ?? $notes->first();
         // Allow opening a note shared with me even if it falls outside filters.
@@ -39,6 +59,7 @@ class NoteController extends Controller
             'notes' => $notes->map(fn (Note $n) => $this->noteArray($n, $request)),
             'selectedNote' => $selected ? $this->noteArray($selected->loadMissing(['tags', 'shares.sharedWithEmployee.user', 'shares.team', 'shares.department', 'versions.editedBy.user']), $request, true) : null,
             'category' => $category,
+            'view' => $view,
             'q' => $q,
             'shareTargets' => \App\Models\Organization\EmployeeProfile::with('user')
                 ->where('employment_status', 'active')->orderBy('employee_code')->get(),
@@ -77,6 +98,32 @@ class NoteController extends Controller
         $this->notes->togglePin($note);
 
         return redirect('/notes?id='.$note->id);
+    }
+
+    public function favorite(Request $request, Note $note)
+    {
+        $this->authorize('update', $note);
+        $this->notes->toggleFavorite($note);
+
+        return redirect()->back();
+    }
+
+    public function restore(Request $request, $note)
+    {
+        $note = Note::withTrashed()->findOrFail($note);
+        $this->authorize('delete', $note);
+        $note->restore();
+
+        return redirect('/notes')->with('success', 'Note restored.');
+    }
+
+    public function forceDestroy(Request $request, $note)
+    {
+        $note = Note::withTrashed()->findOrFail($note);
+        $this->authorize('delete', $note);
+        $note->forceDelete();
+
+        return redirect('/notes?view=trash')->with('success', 'Note permanently deleted.');
     }
 
     public function share(Request $request, Note $note)
@@ -133,6 +180,15 @@ class NoteController extends Controller
             'attachments' => [],
             'canEdit' => $this->notes->canEdit($n, $user),
             'canDelete' => $n->author_id === $employee?->id || $user->can('notes.delete'),
+            'shares' => $n->shares->map(fn (NoteShare $s) => [
+                'id' => $s->id,
+                'target' => $s->sharedWithEmployee?->name
+                    ?? $s->team?->name
+                    ?? $s->department?->name
+                    ?? 'Unknown',
+                'kind' => $s->shared_with_employee_id ? 'Employee' : ($s->team_id ? 'Team' : 'Department'),
+                'permission' => $s->permission,
+            ])->all(),
         ];
 
         if ($detailed) {

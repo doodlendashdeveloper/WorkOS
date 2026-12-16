@@ -2,18 +2,20 @@
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
   const apiHeaders = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' };
 
-  // 1. Theme persistence
+  // 1. Theme persistence (WorkOS token + CRMS template data-bs-theme)
   const savedTheme = localStorage.getItem('workos_theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
+  document.documentElement.setAttribute('data-bs-theme', savedTheme);
 
   window.toggleWorkosTheme = function () {
     const current = document.documentElement.getAttribute('data-theme') || 'light';
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-bs-theme', next);
     localStorage.setItem('workos_theme', next);
     const icon = document.getElementById('themeToggleIcon');
     if (icon) {
-      icon.className = next === 'dark' ? 'bi bi-sun' : 'bi bi-moon';
+      icon.className = next === 'dark' ? 'ti ti-sun' : 'ti ti-moon';
     }
   };
 
@@ -42,8 +44,9 @@
   document.addEventListener('DOMContentLoaded', function () {
     const icon = document.getElementById('themeToggleIcon');
     if (icon) {
-      icon.className = savedTheme === 'dark' ? 'bi bi-sun' : 'bi bi-moon';
+      icon.className = savedTheme === 'dark' ? 'ti ti-sun' : 'ti ti-moon';
     }
+    document.documentElement.setAttribute('data-bs-theme', savedTheme);
 
     if (window.bootstrap) {
       document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {

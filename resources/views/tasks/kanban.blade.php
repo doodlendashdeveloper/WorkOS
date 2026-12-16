@@ -1,52 +1,101 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+  $allTasks = $tasksByStatus->flatten();
+  $totalTasks = $allTasks->count();
+  $completedTasks = $tasksByStatus->filter(fn ($tasks, $statusId) => $columns->firstWhere('id', $statusId)?->name && preg_match('/done|complete|closed/i', $columns->firstWhere('id', $statusId)->name))->flatten()->count();
+  $pendingTasks = $totalTasks - $completedTasks;
+  $statusIcon = fn ($name) => preg_match('/progress|review/i', $name) ? 'ti-player-play' : (preg_match('/done|complete|closed/i', $name) ? 'ti-circle-check' : (preg_match('/hold|block/i', $name) ? 'ti-player-pause' : 'ti-circle-dashed'));
+@endphp
+
 <div class="wo-page-header">
   <div>
     <h1 class="wo-page-title">Kanban Boards</h1>
     <p class="wo-page-subtitle">Drag and drop cards between columns to update workflow status in real time.</p>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <form method="GET" action="{{ url('/kanban') }}" class="d-flex gap-2">
-      <select name="project" class="form-select" onchange="this.form.submit()">
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
+    <i class="ti ti-plus me-1"></i>New Task
+  </button>
+</div>
+
+{{-- Filter bar --}}
+<div class="card mb-3">
+  <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-2">
+    <form method="GET" action="{{ url('/kanban') }}" class="d-flex gap-2 align-items-center">
+      <select name="project" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
         <option value="" {{ $projectFilter === 'All' ? 'selected' : '' }}>All Projects</option>
         @foreach($allProjects as $p)
           <option value="{{ $p->id }}" {{ (string) $projectFilter === (string) $p->id ? 'selected' : '' }}>{{ $p->code }} — {{ $p->name }}</option>
         @endforeach
       </select>
     </form>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-      <i class="bi bi-plus-lg me-1"></i>New Task
-    </button>
+    <select id="kanbanPriorityFilter" class="form-select form-select-sm" style="width: auto;">
+      <option value="">All Priorities</option>
+      <option value="low">Low</option>
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+      <option value="critical">Critical</option>
+    </select>
+    <select id="kanbanStatusFilter" class="form-select form-select-sm" style="width: auto;">
+      <option value="">All Statuses</option>
+      @foreach($columns as $col)<option value="{{ $col->name }}">{{ $col->name }}</option>@endforeach
+    </select>
+    <div class="ms-auto d-flex gap-2">
+      <span class="wo-badge wo-badge-neutral">Total Task : {{ $totalTasks }}</span>
+      <span class="wo-badge wo-badge-warning">Pending : {{ $pendingTasks }}</span>
+      <span class="wo-badge wo-badge-success">Completed : {{ $completedTasks }}</span>
+    </div>
   </div>
 </div>
 
 <div class="wo-kanban-board">
   @foreach($columns as $col)
     @php($colTasks = $tasksByStatus->get($col->id, collect()))
-    <div class="wo-kanban-col" data-status="{{ $col->name }}">
-      <div class="d-flex align-items-center justify-content-between mb-2">
+    <div class="wo-kanban-col kanban-col" data-status="{{ $col->name }}">
+      <div class="kanban-col-header d-flex align-items-center gap-2 mb-2 px-1">
+        <i class="ti {{ $statusIcon($col->name) }}" style="font-size: 17px; color: var(--wo-primary);"></i>
         <span class="fw-semibold small">{{ $col->name }}</span>
-        <span class="wo-badge wo-badge-neutral wo-col-count">{{ $colTasks->count() }}</span>
+        <span class="wo-badge wo-badge-neutral wo-col-count ms-auto">{{ $colTasks->count() }}</span>
       </div>
-      <div class="wo-kanban-list" style="min-height: 120px;">
+      <div class="wo-kanban-list kanban-list-items" style="min-height: 120px;">
+        @if($colTasks->isEmpty())
+          <div class="kanban-empty text-muted text-center py-4" style="font-size: 12px; border: 1px dashed var(--wo-border); border-radius: 10px;">
+            <i class="ti ti-inbox d-block mb-1" style="font-size: 18px; opacity: .5;"></i>No tasks — drop here
+          </div>
+        @endif
         @foreach($colTasks as $t)
-          @php($ass = $t->assignee)
-          <div class="wo-kanban-card" draggable="true" data-task-id="{{ $t->id }}">
-            <div class="d-flex justify-content-between align-items-center mb-1">
+          @php($assignees = $t->assignees ?? collect())
+          @php($pct = $t->estimated_hours > 0 ? min(100, round(($t->logged_hours / $t->estimated_hours) * 100)) : 0)
+          <div class="wo-kanban-card kanban-task" draggable="true" data-task-id="{{ $t->id }}" data-priority="{{ strtolower($t->priority) }}" data-status="{{ $col->name }}">
+            <div class="d-flex justify-content-between align-items-start mb-1">
               <span class="text-muted fw-semibold" style="font-size: 11px;">{{ $t->reference }} · {{ $t->project?->code ?? '' }}</span>
-              <span class="wo-badge {{ statusBadgeClass($t->priority) }}">{{ $t->priority }}</span>
+              <i class="ti ti-grip-vertical text-muted kanban-drag-handle" style="font-size: 14px;" title="Drag"></i>
             </div>
             <a href="{{ url('/tasks/'.$t->id) }}" class="fw-medium small d-block mb-2 text-reset">{{ $t->title }}</a>
-            <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--wo-border) !important;">
-              <div class="d-flex align-items-center gap-1">
-                @if($ass)
-                  <span class="wo-avatar wo-avatar-sm" title="{{ $ass->user?->name }}">{{ strtoupper(mb_substr($ass->user?->name ?? '?', 0, 1)) }}</span>
-                @endif
-                <span class="text-muted" style="font-size: 11px;">{{ $t->logged_hours }}/{{ $t->estimated_hours }}h</span>
+            @if($t->estimated_hours > 0)
+              <div class="progress mb-2" style="height: 5px;">
+                <div class="progress-bar" role="progressbar" style="width: {{ $pct }}%; background: var(--wo-primary);"></div>
               </div>
-              <span class="text-muted" style="font-size: 11px;">{{ optional($t->due_date)->format('Y-m-d') }}</span>
+            @else
+              <div class="mb-2"></div>
+            @endif
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="d-flex align-items-center gap-1">
+                @foreach($assignees->take(3) as $a)
+                  @php($uname = $a->user?->name ?? '?')
+                  <span class="wo-avatar wo-avatar-sm" title="{{ $uname }}">{{ strtoupper(mb_substr($uname, 0, 1)) }}</span>
+                @endforeach
+                @if($assignees->count() > 3)<span class="text-muted" style="font-size: 10px;">+{{ $assignees->count() - 3 }}</span>@endif
+                @if($t->estimated_hours > 0)<span class="text-muted ms-1" style="font-size: 11px;">{{ $t->logged_hours }}/{{ $t->estimated_hours }}h</span>@endif
+              </div>
+              <span class="wo-badge {{ statusBadgeClass($t->priority) }}">{{ $t->priority }}</span>
             </div>
+            @if($t->due_date)
+              <div class="d-flex align-items-center gap-1 mt-2 text-muted" style="font-size: 11px;">
+                <i class="ti ti-calendar"></i>Due {{ $t->due_date->format('M d, Y') }}
+              </div>
+            @endif
           </div>
         @endforeach
       </div>
@@ -60,6 +109,17 @@
 document.addEventListener('DOMContentLoaded', function () {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
   let draggedCard = null;
+
+  const priorityFilter = document.getElementById('kanbanPriorityFilter');
+  const statusFilter = document.getElementById('kanbanStatusFilter');
+  function applyFilters() {
+    const p = priorityFilter.value, s = statusFilter.value;
+    document.querySelectorAll('.kanban-task').forEach((card) => {
+      card.style.display = (!p || card.dataset.priority === p) && (!s || card.dataset.status === s) ? '' : 'none';
+    });
+  }
+  priorityFilter?.addEventListener('change', applyFilters);
+  statusFilter?.addEventListener('change', applyFilters);
 
   document.querySelectorAll('.wo-kanban-card').forEach((card) => {
     card.addEventListener('dragstart', () => {
@@ -84,13 +144,15 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!draggedCard) return;
 
       const list = col.querySelector('.wo-kanban-list');
+      list.querySelector('.kanban-empty')?.remove();
       list.appendChild(draggedCard);
+      draggedCard.dataset.status = col.dataset.status;
       const taskId = draggedCard.dataset.taskId;
       const newStatus = col.dataset.status;
 
       // Update column counts
       document.querySelectorAll('.wo-kanban-col').forEach((c) => {
-        c.querySelector('.wo-col-count').textContent = c.querySelectorAll('.wo-kanban-card').length;
+        c.querySelector('.wo-col-count').textContent = c.querySelectorAll('.wo-kanban-card:not([style*="display: none"])').length;
       });
 
       const res = await fetch(`/api/tasks/${taskId}/status`, {
@@ -99,7 +161,6 @@ document.addEventListener('DOMContentLoaded', function () {
         body: JSON.stringify({ status: newStatus })
       });
       if (!res.ok) {
-        // Revert on failure
         window.location.reload();
       }
     });

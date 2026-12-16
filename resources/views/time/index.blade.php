@@ -28,15 +28,15 @@
       <div class="d-flex gap-2 justify-content-lg-end">
         @if($activeTimer['isRunning'] ?? false)
           <button type="button" class="btn btn-wo-outline" onclick="workosTimerAction('pause', document.getElementById('timerTaskSelect').value, document.getElementById('timerDescInput').value)">
-            <i class="bi bi-pause-fill me-1"></i>Pause
+            <i class="ti ti-player-pause me-1"></i>Pause
           </button>
         @else
           <button type="button" class="btn btn-primary" onclick="workosTimerAction('start', document.getElementById('timerTaskSelect').value, document.getElementById('timerDescInput').value)">
-            <i class="bi bi-play-fill me-1"></i>Start
+            <i class="ti ti-player-play me-1"></i>Start
           </button>
         @endif
         <button type="button" class="btn btn-danger text-white" style="border-radius: 8px; font-size: 0.8125rem;" onclick="workosTimerAction('stop')" {{ $activeTimerSeconds === 0 ? 'disabled' : '' }}>
-          <i class="bi bi-stop-fill me-1"></i>Stop &amp; Save
+          <i class="ti ti-player-stop me-1"></i>Stop &amp; Save
         </button>
       </div>
     </div>

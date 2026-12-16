@@ -12,9 +12,9 @@
     <p class="wo-page-subtitle">{{ $stats['total'] }} employee(s) in scope.</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url('/departments') }}" class="btn btn-wo-outline"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
+    <a href="{{ url('/departments') }}" class="btn btn-wo-outline"><i class="ti ti-affiliate me-1"></i>Departments</a>
     @can('create', \App\Models\Organization\EmployeeProfile::class)
-      <a href="{{ url('/employees/create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Add Employee</a>
+      <a href="{{ url('/employees/create') }}" class="btn btn-primary"><i class="ti ti-user-plus me-1"></i>Add Employee</a>
     @endcan
   </div>
 </div>
@@ -80,8 +80,8 @@
         </select>
       </div>
       <div class="col-6 col-md-1 d-flex gap-1">
-        <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i></button>
-        <a href="{{ url('/employees') }}" class="btn btn-wo-outline" title="Clear filters"><i class="bi bi-x-lg"></i></a>
+        <button class="btn btn-primary flex-fill" type="submit"><i class="ti ti-filter"></i></button>
+        <a href="{{ url('/employees') }}" class="btn btn-wo-outline" title="Clear filters"><i class="ti ti-x"></i></a>
       </div>
     </div>
     <div class="row g-2 mt-1">
@@ -130,17 +130,17 @@
             <td class="text-end">
               <div class="d-inline-flex gap-1">
                 @can('update', $e)
-                  <a href="{{ route('employees.show', $e) }}" class="btn btn-sm btn-wo-outline" title="View"><i class="bi bi-eye"></i></a>
-                  <a href="{{ url('/employees/'.$e->id.'/edit') }}" class="btn btn-sm btn-wo-outline" title="Edit"><i class="bi bi-pencil"></i></a>
+                  <a href="{{ route('employees.show', $e) }}" class="btn btn-sm btn-wo-outline" title="View"><i class="ti ti-eye"></i></a>
+                  <a href="{{ url('/employees/'.$e->id.'/edit') }}" class="btn btn-sm btn-wo-outline" title="Edit"><i class="ti ti-pencil"></i></a>
                 @else
-                  <a href="{{ route('employees.show', $e) }}" class="btn btn-sm btn-wo-outline" title="View"><i class="bi bi-eye"></i></a>
+                  <a href="{{ route('employees.show', $e) }}" class="btn btn-sm btn-wo-outline" title="View"><i class="ti ti-eye"></i></a>
                 @endcan
               </div>
             </td>
           </tr>
         @empty
           <tr><td colspan="8" class="text-center text-muted py-5">
-            <i class="bi bi-people" style="font-size:2rem;"></i>
+            <i class="ti ti-users" style="font-size:2rem;"></i>
             <div class="mt-2">No employees found.</div>
             <div class="small">Adjust filters or <a href="{{ url('/employees') }}">clear them</a>.</div>
           </td></tr>

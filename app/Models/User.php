@@ -56,4 +56,32 @@ class User extends Authenticatable
     {
         return $this->hasOne(EmployeeProfile::class);
     }
+
+    public function notificationPreferences()
+    {
+        return $this->hasMany(\App\Models\User\NotificationPreference::class);
+    }
+
+    public function securityLogs()
+    {
+        return $this->hasMany(\App\Models\User\SecurityLog::class)->latest('created_at');
+    }
+
+    public function twoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
+    }
+
+    public function notificationPrefEnabled(?string $eventKey, string $channel, bool $default = true): bool
+    {
+        if ($eventKey !== null) {
+            $specific = $this->notificationPreferences()
+                ->where('channel', $channel)->where('event_key', $eventKey)->value('is_enabled');
+            if ($specific !== null) return (bool) $specific;
+        }
+        $global = $this->notificationPreferences()
+            ->where('channel', $channel)->whereNull('event_key')->value('is_enabled');
+
+        return $global !== null ? (bool) $global : $default;
+    }
 }

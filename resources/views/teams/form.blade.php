@@ -13,7 +13,7 @@
     <h1 class="wo-page-title">{{ $isEdit ? 'Edit '.$team->name : 'New Team' }}</h1>
     <p class="wo-page-subtitle">{{ $isEdit ? 'Update team details, lead and members.' : 'Create a team within a department.' }}</p>
   </div>
-  <a href="{{ url('/teams') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <a href="{{ url('/teams') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
 </div>
 
 @if($errors->any())<div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>@endif
@@ -105,7 +105,7 @@
           @endif
         </div>
         <div class="wo-card-body border-top d-flex gap-2" style="border-color: var(--wo-border) !important;">
-          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>{{ $isEdit ? 'Save changes' : 'Create team' }}</button>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-check me-1"></i>{{ $isEdit ? 'Save changes' : 'Create team' }}</button>
           <a href="{{ url('/teams') }}" class="btn btn-wo-outline btn-sm">Cancel</a>
         </div>
       </div>

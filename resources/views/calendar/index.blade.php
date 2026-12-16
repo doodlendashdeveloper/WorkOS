@@ -12,9 +12,9 @@
   </div>
   <div class="d-flex flex-wrap gap-2 align-items-center">
     <div class="btn-group">
-      <a href="{{ $qs(['date' => $viewDate->copy()->subMonth()->toDateString()]) }}" class="btn btn-wo-outline" title="Previous"><i class="bi bi-chevron-left"></i></a>
+      <a href="{{ $qs(['date' => $viewDate->copy()->subMonth()->toDateString()]) }}" class="btn btn-wo-outline" title="Previous"><i class="ti ti-chevron-left"></i></a>
       <a href="{{ $qs(['date' => now()->toDateString()]) }}" class="btn btn-wo-outline">Today</a>
-      <a href="{{ $qs(['date' => $viewDate->copy()->addMonth()->toDateString()]) }}" class="btn btn-wo-outline" title="Next"><i class="bi bi-chevron-right"></i></a>
+      <a href="{{ $qs(['date' => $viewDate->copy()->addMonth()->toDateString()]) }}" class="btn btn-wo-outline" title="Next"><i class="ti ti-chevron-right"></i></a>
     </div>
     <div class="btn-group">
       @foreach(['month', 'week', 'day', 'agenda'] as $v)
@@ -23,7 +23,7 @@
     </div>
     @if($canCreateEvent)
       <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newEventModal" onclick="resetEventForm()">
-        <i class="bi bi-plus-lg me-1"></i>New Event
+        <i class="ti ti-plus me-1"></i>New Event
       </button>
     @endif
   </div>
@@ -89,11 +89,11 @@
           <div class="d-flex align-items-center gap-2">
             <span class="wo-badge {{ ($ev['type'] ?? '') === 'Leave' ? 'wo-badge-warning' : (($ev['type'] ?? '') === 'Milestone' ? 'wo-badge-success' : (($ev['type'] ?? '') === 'Deadline' ? 'wo-badge-danger' : 'wo-badge-primary')) }}">{{ $ev['type'] }}</span>
             @if(($ev['source'] ?? null) === 'event' && ($ev['editable'] ?? false))
-              <button type="button" class="btn btn-wo-outline btn-sm py-0 px-2" style="font-size: 11px;" onclick="openEditEvent({{ $ev['eventId'] }})"><i class="bi bi-pencil"></i></button>
+              <button type="button" class="btn btn-wo-outline btn-sm py-0 px-2" style="font-size: 11px;" onclick="openEditEvent({{ $ev['eventId'] }})"><i class="ti ti-pencil"></i></button>
               <form action="{{ url('/calendar/'.$ev['eventId']) }}" method="POST" onsubmit="return confirm('Delete this event?');">
                 @csrf @method('DELETE')
                 <input type="hidden" name="view" value="{{ $view }}">
-                <button type="submit" class="btn btn-wo-outline btn-sm py-0 px-2 text-danger" style="font-size: 11px;"><i class="bi bi-trash"></i></button>
+                <button type="submit" class="btn btn-wo-outline btn-sm py-0 px-2 text-danger" style="font-size: 11px;"><i class="ti ti-trash"></i></button>
               </form>
             @endif
           </div>

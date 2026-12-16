@@ -1,184 +1,368 @@
 @extends('layouts.app')
+@section('title', 'File Manager')
+@section('breadcrumb')
+  <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
+  <li class="breadcrumb-item active">File Manager</li>
+@endsection
+
+@php
+  $fileIcon = function ($name) {
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    return match (true) {
+      in_array($ext, ['jpg','jpeg','png','gif','webp','svg']) => 'file-01.svg',
+      in_array($ext, ['doc','docx','txt','md','pdf','ppt','pptx']) => 'file-02.svg',
+      in_array($ext, ['xls','xlsx','csv']) => 'file-03.svg',
+      in_array($ext, ['mp4','mov','avi','mp3','wav','ogg']) => 'file-04.svg',
+      default => 'file-05.svg',
+    };
+  };
+  $fileType = function ($f) {
+    $mime = $f->mime_type ?? '';
+    if (str_starts_with($mime, 'image/')) return 'Image';
+    if (str_starts_with($mime, 'video/')) return 'Video';
+    if (str_starts_with($mime, 'audio/')) return 'Audio';
+    if (str_contains($mime, 'zip') || str_contains($mime, 'rar') || str_contains($mime, 'compressed')) return 'Archive';
+    if (str_contains($mime, 'pdf')) return 'PDF';
+    if (str_contains($mime, 'word') || str_contains($mime, 'document')) return 'Document';
+    if (str_contains($mime, 'sheet') || str_contains($mime, 'excel')) return 'Spreadsheet';
+    return $mime ? class_basename($mime) : 'File';
+  };
+  $sec = $section ?? 'all';
+  $navLink = function ($key, $label, $icon) use ($sec, $activeFolderId, $viewMode, $q) {
+    $active = $sec === $key;
+    $url = url('/files') . '?section=' . $key . '&view=' . $viewMode . ($q ? '&q=' . urlencode($q) : '');
+    return '<a href="' . $url . '" class="fm-nav-item ' . ($active ? 'active' : '') . '"><i class="ti ' . $icon . '"></i><span>' . $label . '</span></a>';
+  };
+@endphp
 
 @section('content')
-<div class="wo-page-header">
+{{-- Page header --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div>
-    <h1 class="wo-page-title">File Manager</h1>
-    <p class="wo-page-subtitle">Centralized company documents, project specifications, and shared assets.</p>
+    <h5 class="fw-bold mb-0">File Manager</h5>
+    <small class="text-muted">Centralized company documents and shared assets.</small>
   </div>
   <div class="d-flex gap-2">
-    <div class="btn-group">
-      <a href="{{ url('/files') }}?folder={{ $activeFolderId }}&view=grid&q={{ urlencode($q) }}" class="btn btn-wo-outline {{ $viewMode === 'grid' ? 'active' : '' }}"><i class="bi bi-grid"></i></a>
-      <a href="{{ url('/files') }}?folder={{ $activeFolderId }}&view=list&q={{ urlencode($q) }}" class="btn btn-wo-outline {{ $viewMode === 'list' ? 'active' : '' }}"><i class="bi bi-list-ul"></i></a>
-    </div>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
-      <i class="bi bi-cloud-upload me-1"></i>Upload File
-    </button>
+    <button class="btn btn-wo-outline btn-sm" onclick="document.getElementById('fmUploadInput').click()"><i class="ti ti-upload me-1"></i>Upload Files</button>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createFolderModal"><i class="ti ti-folder-plus me-1"></i>Create Folder</button>
   </div>
 </div>
 
+@if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
+@if(session('warning'))<div class="alert alert-warning py-2">{{ session('warning') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
+
 <div class="row g-3">
-  <!-- Folder Hierarchy Sidebar -->
-  <div class="col-lg-3">
-    <div class="wo-card p-3">
-      <div class="text-muted fw-semibold mb-2" style="font-size: 11px; text-transform: uppercase;">Folders</div>
-      <div class="d-flex flex-column gap-1">
-        <a href="{{ url('/files') }}?folder=root&view={{ $viewMode }}" class="d-flex align-items-center gap-2 px-2.5 py-2 rounded text-reset {{ $activeFolderId === 'root' ? 'fw-semibold' : '' }}" style="{{ $activeFolderId === 'root' ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
-          <i class="bi bi-hdd"></i>
-          <span class="small">All Files</span>
-        </a>
-        @foreach($folders as $f)
-          <a href="{{ url('/files') }}?folder={{ $f->id }}&view={{ $viewMode }}" class="d-flex align-items-center gap-2 px-2.5 py-2 rounded text-reset {{ (string) $activeFolderId === (string) $f->id ? 'fw-semibold' : '' }}" style="{{ (string) $activeFolderId === (string) $f->id ? 'background: var(--wo-primary-soft); color: var(--wo-primary) !important;' : '' }}">
-            <i class="bi bi-folder2"></i>
-            <span class="small">{{ $f->name }}</span>
-          </a>
-        @endforeach
+  {{-- Left sidebar --}}
+  <div class="col-lg-3 col-md-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body p-2">
+        <div class="fm-nav-label">Library</div>
+        {!! $navLink('all', 'All Files', 'ti-folders') !!}
+        {!! $navLink('mine', 'My Files', 'ti-user') !!}
+        {!! $navLink('secure', 'Secure Files', 'ti-lock') !!}
+        {!! $navLink('recent', 'Recent Files', 'ti-history') !!}
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body p-2">
+        <div class="fm-nav-label">Categories</div>
+        {!! $navLink('documents', 'Documents', 'ti-file-text') !!}
+        {!! $navLink('images', 'Images', 'ti-photo') !!}
+        {!! $navLink('videos', 'Videos', 'ti-video') !!}
+        {!! $navLink('audio', 'Audio', 'ti-music') !!}
+        {!! $navLink('archives', 'Archives', 'ti-file-zip') !!}
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-3">
+        <div class="fm-nav-label mb-2">Storage</div>
+        <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Files</span><span class="fw-semibold">{{ $stats['files'] }}</span></div>
+        <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Folders</span><span class="fw-semibold">{{ $stats['folders'] }}</span></div>
+        <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Secure items</span><span class="fw-semibold">{{ $stats['secure'] }}</span></div>
+        <div class="d-flex justify-content-between small mb-2"><span class="text-muted">Used</span><span class="fw-semibold">{{ $humanSize($stats['size']) }}</span></div>
+        <div class="progress" style="height:6px;"><div class="progress-bar" style="width:100%;background:var(--wo-primary);"></div></div>
       </div>
     </div>
   </div>
 
-  <!-- Explorer Area -->
-  <div class="col-lg-9">
-    <form method="GET" action="{{ url('/files') }}" class="wo-card p-2.5 mb-3 d-flex gap-2">
-      <input type="hidden" name="folder" value="{{ $activeFolderId }}">
-      <input type="hidden" name="view" value="{{ $viewMode }}">
-      <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Search files in this folder...">
-      <button type="submit" class="btn btn-primary">Search</button>
-    </form>
-
-    @if($files->isEmpty())
-      <div class="wo-card p-5 text-center">
-        <i class="bi bi-folder2-open fs-1 text-muted d-block mb-2"></i>
-        <h3 class="h6 fw-semibold">No files in this folder</h3>
-        <p class="text-muted small mb-0">Upload a document or select another folder.</p>
+  {{-- Main area --}}
+  <div class="col-lg-9 col-md-8">
+    {{-- Breadcrumb + toolbar --}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <nav aria-label="breadcrumb" class="mb-0">
+        <ol class="breadcrumb mb-0" style="font-size:.8rem;">
+          <li class="breadcrumb-item"><a href="{{ url('/files') }}">All Files</a></li>
+          @if($activeFolder)
+            <li class="breadcrumb-item active">{{ $activeFolder->name }} @if($activeFolder->is_secure)<i class="ti ti-lock" style="font-size:11px;color:var(--primary);"></i>@endif</li>
+          @endif
+        </ol>
+      </nav>
+      <div class="d-flex gap-2 align-items-center">
+        <form method="GET" action="{{ url('/files') }}" class="d-flex gap-1">
+          <input type="hidden" name="folder" value="{{ $activeFolderId }}">
+          <input type="hidden" name="section" value="{{ $sec }}">
+          <input type="search" name="q" value="{{ $q }}" class="form-control form-control-sm" style="width:180px" placeholder="Search files…">
+        </form>
+        <div class="btn-group">
+          <a href="{{ url('/files') }}?folder={{ $activeFolderId }}&section={{ $sec }}&view=grid&q={{ urlencode($q) }}" class="btn btn-wo-outline btn-sm {{ ($viewMode ?? 'grid') === 'grid' ? 'active' : '' }}"><i class="ti ti-layout-grid"></i></a>
+          <a href="{{ url('/files') }}?folder={{ $activeFolderId }}&section={{ $sec }}&view=list&q={{ urlencode($q) }}" class="btn btn-wo-outline btn-sm {{ ($viewMode ?? '') === 'list' ? 'active' : '' }}"><i class="ti ti-list"></i></a>
+        </div>
       </div>
-    @elseif($viewMode === 'grid')
-      <div class="row g-3">
-        @foreach($files as $file)
-          @php($owner = $file->uploadedBy?->user)
-          @php($shareLabel = ['public' => 'Public', 'team' => 'Team', 'private' => 'Private'][$file->visibility] ?? 'Private')
-          <div class="col-sm-6 col-md-4">
-            <div class="wo-card p-3 h-100 d-flex flex-column">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <i class="bi bi-file-earmark-text fs-2 text-primary"></i>
-                <span class="wo-badge {{ $file->visibility === 'public' ? 'wo-badge-success' : ($file->visibility === 'team' ? 'wo-badge-primary' : 'wo-badge-neutral') }}">{{ $shareLabel }}</span>
-              </div>
-              <div class="fw-semibold small text-truncate mb-1" title="{{ $file->name }}">{{ $file->name }}</div>
-              <div class="text-muted mb-3" style="font-size: 11px;">{{ $humanSize((int) $file->size_bytes) }} · Modified {{ $file->updated_at?->format('Y-m-d') }}</div>
-              <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--wo-border) !important;">
-                <span class="text-muted" style="font-size: 11px;">{{ $owner?->name ?? '—' }}</span>
-                <div class="d-flex gap-1">
-                  <button type="button" class="btn btn-wo-outline btn-sm py-0.5 px-2" style="font-size: 11px;" onclick="previewWorkosFile(@js($file->name), @js($file->description ?: 'No preview available for this file.'), @js($humanSize((int) $file->size_bytes)), @js($shareLabel))">Preview</button>
-                  @unless(str_starts_with($file->path ?? '', 'virtual/'))
-                    <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm py-0.5 px-2" style="font-size: 11px;" title="Download"><i class="bi bi-download"></i></a>
-                  @endunless
+    </div>
+
+    {{-- Vault gate --}}
+    @if($vaultGate)
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body p-4 text-center" style="max-width:440px;margin:0 auto;">
+          <i class="ti ti-lock d-block mb-2" style="font-size:2.2rem;color:var(--primary);"></i>
+          <h6 class="fw-semibold">PIN-Protected Folder</h6>
+          <p class="text-muted small mb-3">"{{ $vaultGate->name }}" requires a PIN. Access expires after {{ config('file-security.vault_ttl_minutes', 15) }} min.</p>
+          @if($errors->has('pin'))<div class="alert alert-danger py-2 small">{{ $errors->first('pin') }}</div>@endif
+          <form method="POST" action="{{ route('files.folder.pin', $vaultGate) }}" class="d-flex gap-2 justify-content-center">
+            @csrf
+            <input type="password" name="pin" class="form-control" style="max-width:150px;text-align:center;letter-spacing:4px;" placeholder="••••" maxlength="8" inputmode="numeric" required autofocus>
+            <button class="btn btn-primary">Unlock</button>
+          </form>
+        </div>
+      </div>
+    @else
+
+    {{-- Drag & drop upload zone --}}
+    <div id="fmDropZone" class="fm-dropzone mb-3">
+      <i class="ti ti-cloud-upload"></i>
+      <div class="fw-semibold small">Drag &amp; drop files here</div>
+      <div class="text-muted" style="font-size:12px;">or <a href="#" onclick="document.getElementById('fmUploadInput').click();return false;">browse files</a> · max 20MB per file · up to 10 files</div>
+      <div id="fmUploadProgress" class="progress mt-2 d-none" style="height:6px;max-width:420px;margin:0 auto;"><div id="fmUploadBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width:0%"></div></div>
+      <div id="fmUploadMsg" class="small mt-2"></div>
+    </div>
+    <input type="file" id="fmUploadInput" class="d-none" multiple>
+
+    {{-- Filter chips --}}
+    <div class="d-flex flex-wrap gap-1 mb-3">
+      @foreach(['all'=>'All','documents'=>'Documents','images'=>'Images','videos'=>'Videos','audio'=>'Audio','archives'=>'Archives'] as $k=>$lbl)
+        <a href="{{ url('/files') }}?section={{ $k }}&folder={{ $activeFolderId }}" class="fm-chip {{ $sec===$k?'active':'' }}">{{ $lbl }}</a>
+      @endforeach
+      <a href="{{ url('/files') }}?type=encrypted&folder={{ $activeFolderId }}" class="fm-chip {{ ($typeFilter??'')==='encrypted'?'active':'' }}"><i class="ti ti-lock" style="font-size:11px;"></i> Encrypted</a>
+    </div>
+
+    {{-- Folder cards --}}
+    @if($folders->count())
+      <div class="row g-3 mb-3">
+        @foreach($folders as $f)
+          <div class="col-sm-6 col-md-4 col-xl-3">
+            <div class="card fm-folder-card h-100">
+              <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="fm-folder-icon"><img src="{{ asset('assets/theme/img/icons/folder-icon.svg') }}" alt=""></span>
+                  <div class="dropdown">
+                    <button class="btn btn-sm p-1" data-bs-toggle="dropdown"><i class="ti ti-dots-vertical"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li><a class="dropdown-item" href="{{ url('/files') }}?folder={{ $f->id }}"><i class="ti ti-folder-open me-2"></i>Open</a></li>
+                      @if($f->canManageFor(auth()->user()))
+                        <li><a class="dropdown-item" href="#" onclick="openRenameFolder({{ $f->id }}, @js($f->name));return false;"><i class="ti ti-pencil me-2"></i>Rename</a></li>
+                        <li><a class="dropdown-item" href="{{ route('files.folder.security', $f) }}"><i class="ti ti-shield-lock me-2"></i>Security Settings</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="#" onclick="document.getElementById('deleteFolderId').value={{ $f->id }};document.getElementById('deleteFolderName').textContent=@js($f->name);new bootstrap.Modal(document.getElementById('deleteFolderModal')).show();return false;"><i class="ti ti-trash me-2"></i>Delete</a></li>
+                      @endif
+                    </ul>
+                  </div>
+                </div>
+                <a href="{{ url('/files') }}?folder={{ $f->id }}" class="fw-semibold small text-decoration-none text-dark d-block text-truncate">{{ $f->name }}</a>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                  <small class="text-muted">{{ $f->files_count }} file{{ $f->files_count == 1 ? '' : 's' }}</small>
+                  @if($f->is_secure)<span class="badge bg-danger-subtle text-danger border" style="font-size:10px;"><i class="ti ti-lock"></i> Secure</span>@endif
                 </div>
               </div>
             </div>
           </div>
         @endforeach
       </div>
-    @else
-      <div class="wo-card">
-        <div class="wo-table-wrap">
-          <table class="wo-table wo-sticky-table">
-            <thead><tr><th>Name</th><th>Owner</th><th>Size</th><th>Last Modified</th><th>Sharing</th><th></th></tr></thead>
-            <tbody>
-              @foreach($files as $file)
-                @php($owner = $file->uploadedBy?->user)
-                @php($shareLabel = ['public' => 'Public', 'team' => 'Team', 'private' => 'Private'][$file->visibility] ?? 'Private')
-                <tr>
-                  <td class="fw-semibold"><i class="bi bi-file-earmark-text text-primary me-2"></i>{{ $file->name }}</td>
-                  <td>{{ $owner?->name ?? '—' }}</td>
-                  <td>{{ $humanSize((int) $file->size_bytes) }}</td>
-                  <td>{{ $file->updated_at?->format('Y-m-d') }}</td>
-                  <td><span class="wo-badge wo-badge-neutral">{{ $shareLabel }}</span></td>
-                  <td class="text-end">
-                    <button type="button" class="btn btn-wo-outline btn-sm" onclick="previewWorkosFile(@js($file->name), @js($file->description ?: 'No preview available for this file.'), @js($humanSize((int) $file->size_bytes)), @js($shareLabel))">Preview</button>
-                    @unless(str_starts_with($file->path ?? '', 'virtual/'))
-                      <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm" title="Download"><i class="bi bi-download"></i></a>
-                    @endunless
-                  </td>
-                </tr>
-              @endforeach
-            </tbody>
-          </table>
-        </div>
-      </div>
     @endif
+
+    {{-- File table --}}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 fm-table">
+          <thead><tr>
+            <th style="width:40px;"></th><th>Name</th><th>Location</th><th>Size</th><th>Type</th><th>Security</th><th>Modified</th><th>Owner</th><th class="text-end">Actions</th>
+          </tr></thead>
+          <tbody>
+          @forelse($files as $file)
+            @php($owner = $file->uploadedBy?->user)
+            @php($fileData = [
+              'id' => $file->id, 'name' => $file->name, 'size' => $humanSize((int)$file->size_bytes),
+              'icon' => $fileIcon($file->name), 'type' => $fileType($file), 'owner' => $owner?->name ?? '—',
+              'uploaded' => $file->created_at?->format('M d, Y'), 'modified' => $file->updated_at?->format('M d, Y H:i'),
+              'folder' => $file->folder?->name ?? 'Root', 'encrypted' => (bool)$file->is_encrypted,
+              'desc' => $file->description ?? '', 'path' => $file->path ?? '',
+              'virtual' => str_starts_with($file->path ?? '', 'virtual/'),
+            ])
+            <tr class="fm-file-row" data-file="{{ json_encode($fileData) }}">
+              <td><img src="{{ asset('assets/theme/img/icons/'.$fileIcon($file->name)) }}" alt="" style="width:24px;height:24px;"></td>
+              <td class="fw-medium small">{{ $file->name }} @if($file->is_encrypted)<i class="ti ti-lock" style="font-size:11px;color:var(--primary);"></i>@endif</td>
+              <td class="small text-muted">{{ $file->folder?->name ?? 'Root' }}</td>
+              <td class="small">{{ $humanSize((int) $file->size_bytes) }}</td>
+              <td><span class="badge bg-light text-dark border" style="font-size:10px;">{{ $fileType($file) }}</span></td>
+              <td>@if($file->is_encrypted)<span class="badge bg-danger-subtle text-danger border" style="font-size:10px;">Encrypted</span>@else<span class="text-muted small">Normal</span>@endif</td>
+              <td class="small text-muted">{{ $file->updated_at?->format('M d, Y') }}</td>
+              <td class="small">{{ $owner?->name ?? '—' }}</td>
+              <td class="text-end">
+                <button class="btn btn-wo-outline btn-sm py-0" onclick="previewRow(this)"><i class="ti ti-eye"></i></button>
+                @unless(str_starts_with($file->path ?? '', 'virtual/'))
+                  <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm py-0" title="Download"><i class="ti ti-download"></i></a>
+                @endunless
+                <button class="btn btn-wo-outline btn-sm py-0" onclick="openFileDrawer(this.closest('tr'))"><i class="ti ti-info-circle"></i></button>
+              </td>
+            </tr>
+          @empty
+            <tr><td colspan="9" class="text-center py-5 text-muted">
+              <i class="ti ti-folder-off d-block mb-2" style="font-size:2rem;"></i>No files found. Upload files or adjust filters.
+            </td></tr>
+          @endforelse
+          </tbody>
+        </table>
+      </div>
+      @if($files->hasPages())
+        <div class="card-footer bg-transparent border-top py-2">{{ $files->links() }}</div>
+      @endif
+    </div>
+    @endif {{-- /vaultGate --}}
   </div>
 </div>
 
-<!-- Upload Modal -->
-<div class="modal fade" id="uploadFileModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <form class="modal-content" action="{{ url('/files') }}" method="POST" enctype="multipart/form-data">
-      @csrf
-      <div class="modal-header"><h5 class="modal-title fw-semibold fs-6">Upload File</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body">
-        <div class="mb-3"><label class="form-label">File</label><input type="file" name="document" class="form-control"></div>
-        <div class="mb-3"><label class="form-label">File Name</label><input type="text" name="name" class="form-control" required placeholder="e.g., Q1_Budget_Plan.xlsx"></div>
-        <div class="row g-3">
-          <div class="col-6">
-            <label class="form-label">Folder</label>
-            <select name="folder_id" class="form-select">
-              <option value="">— Root —</option>
-              @foreach($folders as $f)
-                <option value="{{ $f->id }}">{{ $f->name }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="col-6">
-            <label class="form-label">Project</label>
-            <select name="project_id" class="form-select">
-              <option value="">— None —</option>
-              @foreach($projects as $p)
-                <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
-              @endforeach
-            </select>
-          </div>
-        </div>
-        <div class="row g-3 mt-1">
-          <div class="col-6">
-            <label class="form-label">Sharing</label>
-            <select name="visibility" class="form-select"><option value="team">Team</option><option value="public">Public</option><option value="private">Private</option></select>
-          </div>
-          <div class="col-6">
-            <label class="form-label">Description</label>
-            <input type="text" name="description" class="form-control" placeholder="Optional note">
-          </div>
-        </div>
+{{-- Create Folder modal --}}
+<div class="modal fade" id="createFolderModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="POST" action="{{ route('files.folders.store') }}">@csrf
+    <div class="modal-header"><h6 class="modal-title fw-semibold">Create Folder</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label">Folder Name</label><input type="text" name="name" class="form-control" required></div>
+      <div class="mb-3"><label class="form-label">Parent Folder</label>
+        <select name="parent_id" class="form-select">
+          <option value="">— Root —</option>
+          @foreach($allFolders as $f)<option value="{{ $f->id }}" {{ (string)$activeFolderId === (string)$f->id ? 'selected' : '' }}>{{ $f->name }}</option>@endforeach
+        </select>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-wo-outline" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-primary">Add to Repository</button>
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="is_secure" value="1" id="secureFolder">
+        <label class="form-check-label small" for="secureFolder"><i class="ti ti-lock me-1"></i><strong>Secure Folder</strong> — requires a PIN to open</label>
       </div>
-    </form>
-  </div>
-</div>
+      <div id="pinFields" class="d-none">
+        <div class="mb-2"><label class="form-label small">PIN (4–8 digits)</label><input type="password" name="pin" class="form-control" maxlength="8" inputmode="numeric"></div>
+        <div class="mb-2"><label class="form-label small">Confirm PIN</label><input type="password" name="pin_confirm" class="form-control" maxlength="8" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Create Folder</button></div>
+  </form>
+</div></div></div>
 
-<!-- Preview Modal -->
-<div class="modal fade" id="filePreviewModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title fw-semibold fs-6" id="previewFileName">Document</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body">
-        <div class="d-flex gap-2 mb-3"><span class="wo-badge wo-badge-primary" id="previewFileSize"></span><span class="wo-badge wo-badge-neutral" id="previewFileShare"></span></div>
-        <div class="p-3 rounded" style="background: var(--wo-surface-subtle);" id="previewFileText"></div>
-      </div>
+{{-- Rename folder modal --}}
+<div class="modal fade" id="renameFolderModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form id="renameFolderForm" method="POST">@csrf @method('PUT')
+    <div class="modal-header"><h6 class="modal-title fw-semibold">Rename Folder</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><input type="text" name="name" id="renameFolderName" class="form-control" required></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
+  </form>
+</div></div></div>
+
+{{-- Delete folder modal --}}
+<div class="modal fade" id="deleteFolderModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form id="deleteFolderForm" method="POST">@csrf @method('DELETE')
+    <div class="modal-header"><h6 class="modal-title fw-semibold text-danger">Delete Folder</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><p class="small mb-0">Delete folder <strong id="deleteFolderName"></strong> and its files? This cannot be undone.</p></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Delete</button></div>
+  </form>
+</div></div></div>
+<div id="deleteFolderId" class="d-none"></div>
+
+{{-- File details drawer --}}
+<div class="offcanvas offcanvas-end" tabindex="-1" id="fileDrawer" style="width:340px;">
+  <div class="offcanvas-header"><h6 class="offcanvas-title fw-semibold">File Details</h6><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body">
+    <div class="text-center mb-3"><img id="fdIcon" src="" alt="" style="width:56px;height:56px;"><div id="fdName" class="fw-semibold small mt-2 text-break"></div><div id="fdType" class="text-muted" style="font-size:11px;"></div></div>
+    <div id="fdBadges" class="d-flex gap-1 justify-content-center mb-3"></div>
+    <table class="table table-sm" style="font-size:.82rem;">
+      <tr><td class="text-muted">Size</td><td id="fdSize" class="fw-medium"></td></tr>
+      <tr><td class="text-muted">Type</td><td id="fdKind"></td></tr>
+      <tr><td class="text-muted">Location</td><td id="fdFolder"></td></tr>
+      <tr><td class="text-muted">Owner</td><td id="fdOwner"></td></tr>
+      <tr><td class="text-muted">Uploaded</td><td id="fdUp"></td></tr>
+      <tr><td class="text-muted">Modified</td><td id="fdMod"></td></tr>
+      <tr><td class="text-muted">Security</td><td id="fdSec"></td></tr>
+    </table>
+    <div id="fdDescWrap" class="d-none mb-3"><div class="fm-nav-label">Description</div><p id="fdDesc" class="small text-muted mb-0"></p></div>
+    <div class="d-grid gap-2">
+      <button class="btn btn-primary btn-sm" id="fdDownload"><i class="ti ti-download me-1"></i>Download</button>
     </div>
   </div>
 </div>
-@endsection
 
-@push('scripts')
 <script>
-function previewWorkosFile(name, text, size, share) {
-  document.getElementById('previewFileName').textContent = name;
-  document.getElementById('previewFileText').textContent = text;
-  document.getElementById('previewFileSize').textContent = size;
-  document.getElementById('previewFileShare').textContent = share;
-  new bootstrap.Modal(document.getElementById('filePreviewModal')).show();
-}
+(function(){
+  // Secure-folder PIN toggle in create modal
+  const sf = document.getElementById('secureFolder'), pf = document.getElementById('pinFields');
+  if (sf && pf) sf.addEventListener('change', () => pf.classList.toggle('d-none', !sf.checked));
+
+  // Drag & drop + multi upload via fetch with progress
+  const zone = document.getElementById('fmDropZone'), input = document.getElementById('fmUploadInput');
+  const bar = document.getElementById('fmUploadBar'), prog = document.getElementById('fmUploadProgress'), msg = document.getElementById('fmUploadMsg');
+  const folderId = @json($activeFolderId === 'root' ? null : $activeFolderId);
+  const csrf = document.querySelector('meta[name=csrf-token]')?.content || document.querySelector('input[name=_token]')?.value;
+
+  function uploadFiles(fileList){
+    if(!fileList.length) return;
+    const fd = new FormData();
+    fd.append('_token', csrf);
+    if(folderId) fd.append('folder_id', folderId);
+    fd.append('visibility','private');
+    Array.from(fileList).forEach(f=>fd.append('documents[]',f));
+    prog.classList.remove('d-none'); bar.style.width='0%'; msg.textContent='Uploading '+fileList.length+' file(s)…';
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST','{{ url('/files') }}');
+    xhr.upload.onprogress = e=>{ if(e.lengthComputable) bar.style.width=Math.round(e.loaded/e.total*100)+'%'; };
+    xhr.onload = ()=>{ prog.classList.add('d-none');
+      if(xhr.status>=200&&xhr.status<400){ msg.innerHTML='<span class="text-success">Upload complete — refreshing…</span>'; setTimeout(()=>location.reload(),800); }
+      else { msg.innerHTML='<span class="text-danger">Upload failed ('+xhr.status+').</span>'; }
+    };
+    xhr.onerror = ()=>{ prog.classList.add('d-none'); msg.innerHTML='<span class="text-danger">Network error during upload.</span>'; };
+    xhr.send(fd);
+  }
+  ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add('drag');}));
+  ['dragleave','drop'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('drag');}));
+  zone.addEventListener('drop',e=>uploadFiles(e.dataTransfer.files));
+  input.addEventListener('change',()=>{uploadFiles(input.files);input.value='';});
+
+  // Folder rename/delete wiring
+  window.openRenameFolder = function(id,name){
+    document.getElementById('renameFolderForm').action='/files/folders/'+id;
+    document.getElementById('renameFolderName').value=name;
+    new bootstrap.Modal(document.getElementById('renameFolderModal')).show();
+  };
+  document.getElementById('deleteFolderForm').addEventListener('submit',function(){
+    const id=document.getElementById('deleteFolderId').textContent;
+    this.action='/files/folders/'+id;
+  });
+
+  // File details drawer
+  window.openFileDrawer = function(row){
+    const d = JSON.parse(row.dataset.file);
+    document.getElementById('fdIcon').src='{{ asset('assets/theme/img/icons/') }}'+d.icon;
+    document.getElementById('fdName').textContent=d.name;
+    document.getElementById('fdType').textContent=d.type;
+    document.getElementById('fdSize').textContent=d.size;
+    document.getElementById('fdKind').textContent=d.type;
+    document.getElementById('fdFolder').textContent=d.folder;
+    document.getElementById('fdOwner').textContent=d.owner;
+    document.getElementById('fdUp').textContent=d.uploaded;
+    document.getElementById('fdMod').textContent=d.modified;
+    document.getElementById('fdSec').innerHTML = d.encrypted ? '<span class="badge bg-danger-subtle text-danger border" style="font-size:10px;">Encrypted</span>' : '<span class="text-muted small">Normal</span>';
+    const dw=document.getElementById('fdDescWrap');
+    if(d.desc){dw.classList.remove('d-none');document.getElementById('fdDesc').textContent=d.desc;}else dw.classList.add('d-none');
+    const dl=document.getElementById('fdDownload');
+    if(d.virtual){dl.classList.add('disabled');dl.removeAttribute('href');}else{dl.classList.remove('disabled');dl.setAttribute('href','/files/'+d.id+'/download');}
+    new bootstrap.Offcanvas(document.getElementById('fileDrawer')).show();
+  };
+  window.previewRow = function(btn){ openFileDrawer(btn.closest('tr')); };
+})();
 </script>
-@endpush
+@endsection

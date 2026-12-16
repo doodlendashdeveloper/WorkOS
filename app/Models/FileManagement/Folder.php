@@ -12,7 +12,14 @@ class Folder extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['parent_id', 'name', 'path', 'owner_id', 'visibility'];
+    protected $fillable = ['parent_id', 'name', 'path', 'owner_id', 'visibility', 'is_secure'];
+
+    protected $hidden = ['vault_signature'];
+
+    protected function casts(): array
+    {
+        return ['is_secure' => 'boolean', 'secured_at' => 'datetime'];
+    }
 
     public function parent(): BelongsTo
     {
@@ -37,5 +44,25 @@ class Folder extends Model
     public function scopeVisibleTo($query, string $visibility)
     {
         return $query->where('visibility', $visibility);
+    }
+
+    public function permissions(): HasMany
+    {
+        return $this->hasMany(FolderPermission::class);
+    }
+
+    public function securityLogs(): HasMany
+    {
+        return $this->hasMany(FileSecurityLog::class);
+    }
+
+    public function requiresVaultFor(\App\Models\User $user): ?self
+    {
+        return app(\App\Services\FileSecurity\FolderSecurityService::class)->requiresVault($this, $user);
+    }
+
+    public function canManageFor(\App\Models\User $user): bool
+    {
+        return app(\App\Services\FileSecurity\FolderSecurityService::class)->canManage($this, $user);
     }
 }

@@ -316,3 +316,68 @@ it('logs manual time entries', function () {
         ->and($entry->duration_seconds)->toBe(5400)
         ->and($entry->employee_id)->toBe($this->adminProfile->id);
 });
+
+// ==================== Project Board (global projects kanban) ====================
+
+it('renders the project board grouped by canonical status', function () {
+    $p1 = wmProject(['name' => 'Zeus Board Alpha', 'status' => 'Planning']);
+    $p2 = wmProject(['name' => 'Zeus Board Beta', 'code' => 'WOS-901', 'status' => 'Active']); // legacy -> In Progress
+
+    $this->actingAs($this->admin)->get('/projects/board')
+        ->assertOk()
+        ->assertSee('Project Board')
+        ->assertSee('Zeus Board Alpha')
+        ->assertSee('Zeus Board Beta');
+});
+
+it('moves a project between board statuses and logs activity', function () {
+    $project = wmProject(['status' => 'Planning']);
+
+    $this->actingAs($this->admin)
+        ->patchJson("/api/projects/{$project->id}/status", ['status' => 'In Progress'])
+        ->assertOk()
+        ->assertJson(['ok' => true, 'status' => 'In Progress']);
+
+    expect($project->fresh()->status)->toBe('In Progress');
+
+    $log = \App\Models\ActivityTimeline\ActivityLog::where('subject_type', Project::class)
+        ->where('subject_id', $project->id)->latest('created_at')->first();
+    expect($log)->not->toBeNull()
+        ->and($log->event_type)->toBe('project.status_changed')
+        ->and($log->metadata['previous_status'])->toBe('Planning')
+        ->and($log->metadata['new_status'])->toBe('In Progress');
+});
+
+it('rejects invalid project statuses', function () {
+    $project = wmProject();
+
+    $this->actingAs($this->admin)
+        ->patchJson("/api/projects/{$project->id}/status", ['status' => 'Bogus'])
+        ->assertStatus(422);
+
+    expect($project->fresh()->status)->toBe('Active');
+});
+
+it('forbids project status changes without permission', function () {
+    [$user] = wmUser('Employee');
+    $project = wmProject();
+
+    $this->actingAs($user)
+        ->patchJson("/api/projects/{$project->id}/status", ['status' => 'Completed'])
+        ->assertForbidden();
+
+    expect($project->fresh()->status)->toBe('Active');
+});
+
+it('does not touch task statuses when a project status changes', function () {
+    $project = wmProject(['status' => 'Planning']);
+    $task = wmTask(['project_id' => $project->id]);
+    $originalStatusId = $task->status_id;
+
+    $this->actingAs($this->admin)
+        ->patchJson("/api/projects/{$project->id}/status", ['status' => 'Completed'])
+        ->assertOk();
+
+    expect($task->fresh()->status_id)->toBe($originalStatusId)
+        ->and($project->fresh()->status)->toBe('Completed');
+});

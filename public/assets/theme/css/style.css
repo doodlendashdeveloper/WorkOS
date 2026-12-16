@@ -914,10 +914,10 @@ Author URL: https://themeforest.net/user/dreamstechnologies
     font-size: 16px;
   }
 }
-.sidebar [data-simplebar] {
+/* .sidebar [data-simplebar] {
   top: var(--topbar-height);
   height: calc(100% - var(--topbar-height));
-}
+} */
 @media (max-width: 575.98px) {
   .sidebar [data-simplebar] {
     width: 100% !important;

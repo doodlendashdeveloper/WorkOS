@@ -6,33 +6,41 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ $title ?? 'Dashboard' }} — WorkOS</title>
   <meta name="description" content="WorkOS — Enterprise Company Workforce & Project Management Platform">
-  <meta property="og:title" content="WorkOS — Workforce & Project Management">
-  <meta property="og:description" content="Unified enterprise workforce, projects, tasks, KPIs, and collaboration platform.">
   <link rel="icon" type="image/png" href="{{ asset('assets/theme/img/favicon.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/theme/plugins/tabler-icons/tabler-icons.min.css') }}?v={{ filemtime(public_path('assets/theme/plugins/tabler-icons/tabler-icons.min.css')) }}">
+  <link rel="stylesheet" href="{{ asset('assets/theme/plugins/simplebar/simplebar.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/theme/css/style.css') }}?v={{ filemtime(public_path('assets/theme/css/style.css')) }}">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}">
-  <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}?v={{ filemtime(public_path('assets/css/workos.css')) }}">
 </head>
 <body>
-<div class="wo-sidebar-backdrop" onclick="closeMobileSidebar()"></div>
-<div class="wo-shell">
+<div class="main-wrapper">
   @include('partials.sidebar')
-  <div class="wo-main-wrap">
-    @include('partials.topbar')
-    <main class="wo-content">
+  @include('partials.topbar')
+  <div class="page-wrapper">
+    <div class="content">
       @yield('content')
-    </main>
+    </div>
+    <footer class="footer">
+      <div class="footer-links">
+        <span>© {{ date('Y') }} WorkOS — Workforce &amp; Project Management</span>
+      </div>
+    </footer>
   </div>
 </div>
 
 @include('partials.modals')
 
+<script src="{{ asset('assets/theme/js/jquery-3.7.1.min.js') }}"></script>
 <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('assets/theme/plugins/simplebar/simplebar.min.js') }}"></script>
+<script src="{{ asset('assets/theme/js/script.js') }}"></script>
 <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
-<script src="{{ asset('assets/js/workos.js') }}"></script>
+<script src="{{ asset('assets/js/workos.js') }}?v={{ filemtime(public_path('assets/js/workos.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

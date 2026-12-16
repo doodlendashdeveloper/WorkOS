@@ -15,6 +15,7 @@ use App\Http\Controllers\NoteController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\PeopleController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
@@ -47,6 +48,8 @@ Route::post('/switch-role', [UtilityController::class, 'switchRole']);
 // ==================== Projects & Milestones ====================
 Route::get('/projects', [ProjectController::class, 'index']);
 Route::post('/projects', [ProjectController::class, 'store']);
+Route::get('/projects/board', [ProjectController::class, 'board']);
+Route::patch('/api/projects/{project}/status', [ProjectController::class, 'updateBoardStatus'])->name('api.projects.status');
 Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
 
 Route::get('/milestones', [MilestoneController::class, 'index']);
@@ -115,6 +118,12 @@ Route::get('/reports/export', [PerformanceController::class, 'exportReports']);
 // ==================== Files, Calendar, Notes, Messages ====================
 Route::get('/files', [FileController::class, 'index']);
 Route::post('/files', [FileController::class, 'store']);
+Route::post('/files/folders', [FileController::class, 'storeFolder'])->name('files.folders.store');
+Route::put('/files/folders/{folder}', [FileController::class, 'updateFolder'])->name('files.folders.update');
+Route::delete('/files/folders/{folder}', [FileController::class, 'destroyFolder'])->name('files.folders.destroy');
+Route::post('/files/folders/{folder}/pin', [FileController::class, 'verifyFolderPin'])->name('files.folder.pin');
+Route::get('/files/folders/{folder}/security', [FileController::class, 'folderSecurity'])->name('files.folder.security');
+Route::post('/files/folders/{folder}/security', [FileController::class, 'updateFolderSecurity'])->name('files.folder.security.update');
 Route::get('/files/{file}/download', [FileController::class, 'download'])->name('files.download');
 Route::delete('/files/{file}', [FileController::class, 'destroy'])->name('files.destroy');
 
@@ -127,6 +136,9 @@ Route::get('/notes', [NoteController::class, 'index']);
 Route::post('/notes', [NoteController::class, 'store']);
 Route::post('/notes/{note}/update', [NoteController::class, 'update']);
 Route::post('/notes/{note}/pin', [NoteController::class, 'pin']);
+Route::post('/notes/{note}/favorite', [NoteController::class, 'favorite']);
+Route::post('/notes/{note}/restore', [NoteController::class, 'restore']);
+Route::delete('/notes/{note}/force', [NoteController::class, 'forceDestroy']);
 Route::delete('/notes/{note}', [NoteController::class, 'destroy'])->name('notes.destroy');
 Route::post('/notes/{note}/shares', [NoteController::class, 'share']);
 Route::delete('/notes/{note}/shares/{share}', [NoteController::class, 'unshare']);
@@ -150,6 +162,23 @@ Route::get('/admin/activity-logs', [AdminController::class, 'activityLogs']);
 // ==================== Utility APIs ====================
 Route::post('/api/notifications/read-all', [UtilityController::class, 'notificationsReadAll']);
 Route::get('/api/search', [UtilityController::class, 'search']);
+
+// ==================== Personal Settings ====================
+Route::prefix('settings')->name('settings.')->group(function () {
+    Route::get('/profile', [SettingsController::class, 'profile'])->name('profile');
+    Route::post('/profile', [SettingsController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/security', [SettingsController::class, 'security'])->name('security');
+    Route::post('/security/password', [SettingsController::class, 'updatePassword'])->name('password.update');
+    Route::post('/security/2fa/start', [SettingsController::class, 'startTwoFactor'])->name('2fa.start');
+    Route::post('/security/2fa/confirm', [SettingsController::class, 'confirmTwoFactor'])->name('2fa.confirm');
+    Route::post('/security/2fa/disable', [SettingsController::class, 'disableTwoFactor'])->name('2fa.disable');
+    Route::post('/security/2fa/recovery-codes', [SettingsController::class, 'regenerateRecoveryCodes'])->name('2fa.recovery');
+    Route::post('/security/sessions/{sessionId}/revoke', [SettingsController::class, 'revokeSession'])->name('sessions.revoke');
+    Route::post('/security/sessions/revoke-others', [SettingsController::class, 'revokeOtherSessions'])->name('sessions.revoke-others');
+    Route::post('/security/deactivate', [SettingsController::class, 'deactivate'])->name('deactivate');
+    Route::get('/notifications', [SettingsController::class, 'notifications'])->name('notifications');
+    Route::post('/notifications', [SettingsController::class, 'updateNotifications'])->name('notifications.update');
+});
 
 // ==================== Access Administration (RBAC) ====================
 Route::middleware('role:Super Admin|Management|HR')->prefix('admin')->name('admin.')->group(function () {

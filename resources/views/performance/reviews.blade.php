@@ -7,7 +7,7 @@
     <p class="wo-page-subtitle">Quarterly calibration scores, manager evaluations, and review cycle tracking.</p>
   </div>
   <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newReviewModal">
-    <i class="bi bi-plus-lg me-1"></i>Submit Review
+    <i class="ti ti-plus me-1"></i>Submit Review
   </button>
 </div>
 

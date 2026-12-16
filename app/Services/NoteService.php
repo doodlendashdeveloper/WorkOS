@@ -158,6 +158,11 @@ class NoteService
         $note->update(['is_pinned' => ! $note->is_pinned]);
     }
 
+    public function toggleFavorite(Note $note): void
+    {
+        $note->update(['is_favorite' => ! $note->is_favorite]);
+    }
+
     public function syncTags(Note $note, ?string $tagsInput): void
     {
         $names = collect(preg_split('/[,،]/', (string) $tagsInput))

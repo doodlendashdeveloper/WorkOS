@@ -9,9 +9,9 @@
     <p class="wo-page-subtitle">{{ $stats['total'] }} department(s) · {{ $stats['employees'] }} employees · {{ $stats['teams'] }} teams.</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url('/teams') }}" class="btn btn-wo-outline"><i class="bi bi-people me-1"></i>Teams</a>
+    <a href="{{ url('/teams') }}" class="btn btn-wo-outline"><i class="ti ti-users me-1"></i>Teams</a>
     @can('create', \App\Models\Organization\Department::class)
-      <a href="{{ url('/departments/create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Department</a>
+      <a href="{{ url('/departments/create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>New Department</a>
     @endcan
   </div>
 </div>
@@ -45,7 +45,7 @@
       </select>
     </div>
     <div class="col-md-4 d-flex gap-2">
-      <button class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <button class="btn btn-primary"><i class="ti ti-filter me-1"></i>Filter</button>
       <a href="{{ url('/departments') }}" class="btn btn-wo-outline">Clear</a>
     </div>
   </form>
@@ -67,7 +67,7 @@
             <td class="text-muted" style="font-size:12px;">{{ $d->created_at->format('M j, Y') }}</td>
             <td class="text-end">
               @can('update', $d)
-                <a href="{{ url('/departments/'.$d->id.'/edit') }}" class="btn btn-sm btn-wo-outline"><i class="bi bi-pencil"></i></a>
+                <a href="{{ url('/departments/'.$d->id.'/edit') }}" class="btn btn-sm btn-wo-outline"><i class="ti ti-pencil"></i></a>
               @endcan
             </td>
           </tr>

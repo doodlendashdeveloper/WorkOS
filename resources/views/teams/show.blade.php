@@ -9,9 +9,9 @@
     <p class="wo-page-subtitle">{{ $team->code ?? 'No code' }} · {{ $team->department?->name ?? '—' }} · {{ ucfirst($team->status) }}</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url('/teams') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    <a href="{{ url('/teams') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
     @can('update', $team)
-      <a href="{{ url('/teams/'.$team->id.'/edit') }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <a href="{{ url('/teams/'.$team->id.'/edit') }}" class="btn btn-primary"><i class="ti ti-pencil me-1"></i>Edit</a>
     @endcan
   </div>
 </div>
@@ -40,7 +40,7 @@
       <div class="wo-card-header d-flex justify-content-between align-items-center">
         <span class="wo-card-title">Members</span>
         @can('manageMembers', $team)
-          <button class="btn btn-sm btn-wo-outline" data-bs-toggle="collapse" data-bs-target="#addMember"><i class="bi bi-person-plus me-1"></i>Add</button>
+          <button class="btn btn-sm btn-wo-outline" data-bs-toggle="collapse" data-bs-target="#addMember"><i class="ti ti-user-plus me-1"></i>Add</button>
         @endcan
       </div>
       @can('manageMembers', $team)
@@ -77,7 +77,7 @@
                     @if($m->id !== $team->lead_id)
                       <form method="POST" action="{{ url('/teams/'.$team->id.'/members/'.$m->id) }}" onsubmit="return confirm('Remove {{ $m->user?->name }} from team?')">
                         @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-wo-outline text-danger"><i class="bi bi-person-dash"></i></button>
+                        <button class="btn btn-sm btn-wo-outline text-danger"><i class="ti ti-user-minus"></i></button>
                       </form>
                     @endif
                   @endcan

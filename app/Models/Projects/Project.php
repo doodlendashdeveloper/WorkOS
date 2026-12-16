@@ -95,6 +95,60 @@ class Project extends Model
         return $this->hasMany(\App\Models\Notes\Note::class);
     }
 
+    /** Canonical statuses for the global Projects Kanban board. */
+    public const BOARD_STATUSES = [
+        'Planning',
+        'Not Started',
+        'In Progress',
+        'On Hold',
+        'Under Review',
+        'Completed',
+        'Cancelled',
+    ];
+
+    /** Map legacy/free-form status values onto the canonical board columns. */
+    public static function normalizeBoardStatus(?string $status): string
+    {
+        return match (strtolower(trim((string) $status))) {
+            'planning' => 'Planning',
+            'not started', 'not_started', 'backlog', 'new' => 'Not Started',
+            'in progress', 'active', 'at risk', 'on track', 'in-progress' => 'In Progress',
+            'on hold', 'hold', 'blocked' => 'On Hold',
+            'under review', 'review', 'in review' => 'Under Review',
+            'completed', 'complete', 'done', 'closed' => 'Completed',
+            'cancelled', 'canceled', 'archived' => 'Cancelled',
+            default => 'Planning',
+        };
+    }
+
+    /** The board column this project currently belongs to. */
+    public function boardStatus(): string
+    {
+        return self::normalizeBoardStatus($this->status);
+    }
+
+    /** Visual columns of the Projects Kanban (CRMS-style 4-column layout). */
+    public const BOARD_COLUMNS = ['New', 'Inprogress', 'On-hold', 'Completed'];
+
+    /** DB status written when a card is dropped into a visual column. */
+    public const COLUMN_TARGET_STATUS = [
+        'New' => 'Planning',
+        'Inprogress' => 'In Progress',
+        'On-hold' => 'On Hold',
+        'Completed' => 'Completed',
+    ];
+
+    /** Which visual kanban column this project renders in. */
+    public function boardColumn(): string
+    {
+        return match ($this->boardStatus()) {
+            'Planning', 'Not Started' => 'New',
+            'In Progress', 'Under Review' => 'Inprogress',
+            'On Hold' => 'On-hold',
+            default => 'Completed',
+        };
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', 'active');

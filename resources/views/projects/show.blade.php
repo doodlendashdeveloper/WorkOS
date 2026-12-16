@@ -15,7 +15,7 @@
   </div>
   <div class="d-flex gap-2">
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-      <i class="bi bi-plus-lg me-1"></i>Add Task
+      <i class="ti ti-plus me-1"></i>Add Task
     </button>
   </div>
 </div>
@@ -23,17 +23,17 @@
 <!-- Project Workspace Tabs -->
 <div class="wo-tabs">
   @php($tabs = [
-    ['key' => 'overview', 'label' => 'Overview', 'icon' => 'bi-info-circle'],
-    ['key' => 'tasks', 'label' => 'Tasks ('.$projectTasks->count().')', 'icon' => 'bi-list-task'],
-    ['key' => 'kanban', 'label' => 'Kanban', 'icon' => 'bi-kanban'],
-    ['key' => 'milestones', 'label' => 'Milestones ('.$projectMilestones->count().')', 'icon' => 'bi-flag'],
-    ['key' => 'files', 'label' => 'Files', 'icon' => 'bi-folder2'],
-    ['key' => 'calendar', 'label' => 'Calendar', 'icon' => 'bi-calendar3'],
-    ['key' => 'activity', 'label' => 'Activity', 'icon' => 'bi-activity'],
+    ['key' => 'overview', 'label' => 'Overview', 'icon' => 'ti-info-circle'],
+    ['key' => 'tasks', 'label' => 'Tasks ('.$projectTasks->count().')', 'icon' => 'ti-list-check'],
+    ['key' => 'kanban', 'label' => 'Kanban', 'icon' => 'ti-layout-kanban'],
+    ['key' => 'milestones', 'label' => 'Milestones ('.$projectMilestones->count().')', 'icon' => 'ti-flag'],
+    ['key' => 'files', 'label' => 'Files', 'icon' => 'ti-folders'],
+    ['key' => 'calendar', 'label' => 'Calendar', 'icon' => 'ti-calendar'],
+    ['key' => 'activity', 'label' => 'Activity', 'icon' => 'ti-activity'],
   ])
   @foreach($tabs as $t)
     <a href="{{ url('/projects/'.$project->id) }}?tab={{ $t['key'] }}" class="wo-tab-link {{ $tab === $t['key'] ? 'active' : '' }}">
-      <i class="bi {{ $t['icon'] }} me-1"></i>{{ $t['label'] }}
+      <i class="{{ $t['icon'] }} me-1"></i>{{ $t['label'] }}
     </a>
   @endforeach
 </div>
@@ -113,23 +113,99 @@
     </div>
   </div>
 @elseif($tab === 'kanban')
-  <div class="wo-kanban-board">
+  <?php
+    $statusDot = function ($col) {
+      $c = strtolower($col->color ?? $col->slug ?? '');
+      return match (true) {
+        str_contains($c, 'green') => '#16A34A',
+        str_contains($c, 'red') => '#DC2626',
+        str_contains($c, 'yellow') || str_contains($c, 'amber') || str_contains($c, 'orange') => '#F59E0B',
+        str_contains($c, 'blue') => '#3B82F6',
+        str_contains($c, 'purple') => '#8B5CF6',
+        str_contains($c, 'gray') || str_contains($c, 'grey') => '#9CA3AF',
+        default => '#E41F07',
+      };
+    };
+    $prioBadge = fn ($p) => match (strtolower((string) $p)) {
+      'low' => 'wo-badge-success', 'medium' => 'wo-badge-warning',
+      'high' => 'wo-badge-danger', 'critical' => 'wo-badge-danger pboard-prio-urgent',
+      default => 'wo-badge-neutral',
+    };
+  ?>
+  <div class="card mb-3 pboard-shell">
+    <div class="pboard-toolbar d-flex flex-wrap align-items-center gap-2 px-3 py-2">
+      <input type="text" id="pkSearch" class="form-control form-control-sm pboard-select" style="max-width: 200px;" placeholder="Search tasks...">
+      <select id="pkPriority" class="form-select form-select-sm pboard-select" style="width: auto;">
+        <option value="">All Priorities</option>
+        <option value="low">Low</option><option value="medium">Medium</option>
+        <option value="high">High</option><option value="critical">Critical</option>
+      </select>
+      <select id="pkAssignee" class="form-select form-select-sm pboard-select" style="width: auto;">
+        <option value="">All Assignees</option>
+        @foreach($project->employees as $emp)
+          <option value="{{ $emp->id }}">{{ $emp->user?->name ?? $emp->employee_code }}</option>
+        @endforeach
+      </select>
+      <label class="form-check form-check-inline small text-muted mb-0 ms-auto">
+        <input class="form-check-input" type="checkbox" id="pkOverdue"> Overdue only
+      </label>
+      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
+        <i class="ti ti-plus me-1"></i>New Task
+      </button>
+    </div>
+  </div>
+  <div class="pboard-board" id="projectKanban" style="border:1px solid var(--wo-border); border-radius:12px;">
     @foreach($kanbanColumns as $col)
       @php($colTasks = $projectTasks->where('status_id', $col->id))
-      <div class="wo-kanban-col">
-        <div class="d-flex justify-content-between align-items-center mb-2">
+      <div class="pboard-col" data-status="{{ $col->name }}">
+        <div class="pboard-col-header d-flex align-items-center gap-2">
+          <span class="pboard-dot" style="background: {{ $statusDot($col) }};"></span>
           <span class="fw-semibold small">{{ $col->name }}</span>
-          <span class="wo-badge wo-badge-neutral">{{ $colTasks->count() }}</span>
+          <span class="pboard-count">{{ str_pad($colTasks->count(), 2, '0', STR_PAD_LEFT) }}</span>
         </div>
-        @foreach($colTasks as $t)
-          <a href="{{ url('/tasks/'.$t->id) }}" class="wo-kanban-card d-block text-reset">
-            <div class="d-flex justify-content-between mb-1">
-              <span class="text-muted" style="font-size: 11px;">{{ $t->reference }}</span>
-              <span class="wo-badge {{ statusBadgeClass($t->priority) }}">{{ $t->priority }}</span>
+        <div class="pboard-list">
+          @forelse($colTasks as $t)
+            @php($pct = $t->estimated_hours > 0 ? min(100, round(($t->logged_hours / $t->estimated_hours) * 100)) : ($t->progress ?? 0))
+            @php($taskOverdue = $t->due_date && $t->due_date->isPast() && ! ($t->status?->is_closed))
+            @php($canDrag = auth()->user()->can('update', $t))
+            <div class="pboard-card pk-task {{ $canDrag ? 'can-drag' : '' }}" draggable="{{ $canDrag ? 'true' : 'false' }}"
+               data-task-id="{{ $t->id }}"
+               data-title="{{ strtolower($t->title) }}"
+               data-priority="{{ strtolower($t->priority) }}"
+               data-assignees="{{ $t->assignees->pluck('id')->implode(',') }}"
+               data-overdue="{{ $taskOverdue ? '1' : '0' }}">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="pboard-prio {{ $prioBadge($t->priority) }}">{{ $t->priority ?? '—' }}</span>
+                <i class="ti ti-grip-vertical text-muted" style="font-size: 14px; opacity: .45; {{ $canDrag ? 'cursor: grab;' : '' }}"></i>
+              </div>
+              <a href="{{ url('/tasks/'.$t->id) }}" class="pboard-card-link text-reset text-decoration-none">
+                <div class="fw-semibold small mb-2" style="font-size: 0.82rem;">{{ $t->title }}</div>
+                <div class="pboard-info">
+                  <div><span class="pboard-info-label">Assignee</span>
+                    <span class="pboard-info-value text-truncate d-block">{{ $t->assignee?->user?->name ?? 'Unassigned' }}</span></div>
+                  <div><span class="pboard-info-label">Due</span>
+                    <span class="pboard-info-value {{ $taskOverdue ? 'text-danger' : '' }}">{{ $t->due_date?->format('d M') ?? '—' }}</span>
+                    @if($taskOverdue)<span class="wo-badge wo-badge-danger" style="font-size: 9px; padding: 1px 5px;">Overdue</span>@endif</div>
+                  <div><span class="pboard-info-label">Hours</span>
+                    <span class="pboard-info-value">{{ $t->logged_hours }}/{{ $t->estimated_hours }}h</span></div>
+                </div>
+                <div class="pboard-progress"><div class="pboard-progress-bar" style="width: {{ $pct }}%;"></div></div>
+              </a>
+              <div class="pboard-footer">
+                <div class="wo-avatar-stack">
+                  @foreach($t->assignees->take(3) as $a)
+                    @php($uname = $a->user?->name ?? '?')
+                    <span class="wo-avatar wo-avatar-sm" title="{{ $uname }}">{{ strtoupper(mb_substr($uname, 0, 1)) }}</span>
+                  @endforeach
+                  @if($t->assignees->count() > 3)<span class="wo-avatar wo-avatar-sm wo-avatar-more">+{{ $t->assignees->count() - 3 }}</span>@endif
+                </div>
+                <span class="pboard-meta"><i class="ti ti-list-check"></i> {{ $t->subtasks_count }} subtasks</span>
+              </div>
             </div>
-            <div class="fw-medium small">{{ $t->title }}</div>
-          </a>
-        @endforeach
+          @empty
+            <div class="pboard-empty">No tasks</div>
+          @endforelse
+        </div>
       </div>
     @endforeach
   </div>
@@ -159,7 +235,7 @@
     @forelse($projectFiles as $f)
       <div class="col-md-3">
         <div class="wo-card p-3">
-          <i class="bi bi-file-earmark-text fs-4 text-primary d-block mb-2"></i>
+          <i class="ti ti-file-text fs-4 text-primary d-block mb-2"></i>
           <div class="fw-medium small text-truncate">{{ $f->name }}</div>
           <div class="text-muted" style="font-size: 11px;">{{ app(\App\Services\FileService::class)->humanSize((int) $f->size_bytes) }} · {{ $f->updated_at?->format('Y-m-d') }}</div>
         </div>
@@ -195,3 +271,79 @@
   </div>
 @endif
 @endsection
+
+@if($tab === 'kanban')
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const search = document.getElementById('pkSearch');
+  const priority = document.getElementById('pkPriority');
+  const assignee = document.getElementById('pkAssignee');
+  const overdueOnly = document.getElementById('pkOverdue');
+  if (!search) return;
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    const p = priority.value;
+    const a = assignee.value;
+    const o = overdueOnly.checked;
+    document.querySelectorAll('#projectKanban .pk-task').forEach((card) => {
+      const ok = (!q || card.dataset.title.includes(q))
+        && (!p || card.dataset.priority === p)
+        && (!a || card.dataset.assignees.split(',').includes(a))
+        && (!o || card.dataset.overdue === '1');
+      card.style.display = ok ? '' : 'none';
+    });
+    document.querySelectorAll('#projectKanban .pboard-col').forEach((col) => {
+      const el = col.querySelector('.pboard-count');
+      if (el) el.textContent = String(col.querySelectorAll('.pk-task:not([style*="display: none"])').length).padStart(2, '0');
+    });
+  }
+  [search, priority, assignee, overdueOnly].forEach((el) => el.addEventListener('input', apply));
+  apply();
+
+  // Drag & drop task cards between status columns
+  let dragged = null;
+  document.querySelectorAll('#projectKanban .pk-task.can-drag').forEach((card) => {
+    card.addEventListener('dragstart', () => {
+      dragged = { card, col: card.closest('.pboard-col'), next: card.nextElementSibling };
+      card.classList.add('dragging');
+    });
+    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+  });
+
+  document.querySelectorAll('#projectKanban .pboard-col').forEach((col) => {
+    col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('drag-over'); });
+    col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+    col.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      col.classList.remove('drag-over');
+      if (!dragged) return;
+      const { card } = dragged;
+      if (card.closest('.pboard-col') === col) { dragged = null; return; }
+
+      const list = col.querySelector('.pboard-list');
+      list.appendChild(card);
+      apply();
+
+      const res = await fetch(`/api/tasks/${card.dataset.taskId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+        body: JSON.stringify({ status: col.dataset.status })
+      });
+
+      if (!res.ok) {
+        const origList = dragged.col.querySelector('.pboard-list');
+        if (dragged.next && dragged.next.parentElement === origList) origList.insertBefore(card, dragged.next);
+        else origList.appendChild(card);
+        apply();
+        window.location.reload();
+      }
+      dragged = null;
+    });
+  });
+});
+</script>
+@endpush
+@endif

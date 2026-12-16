@@ -9,9 +9,9 @@
     <p class="wo-page-subtitle">{{ $stats['total'] }} team(s) · {{ $stats['members'] }} memberships.</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url('/departments') }}" class="btn btn-wo-outline"><i class="bi bi-diagram-3 me-1"></i>Departments</a>
+    <a href="{{ url('/departments') }}" class="btn btn-wo-outline"><i class="ti ti-affiliate me-1"></i>Departments</a>
     @can('create', \App\Models\Organization\Team::class)
-      <a href="{{ url('/teams/create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Team</a>
+      <a href="{{ url('/teams/create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>New Team</a>
     @endcan
   </div>
 </div>
@@ -58,7 +58,7 @@
       </div>
     </div>
     <div class="col-md-2 d-flex gap-2">
-      <button class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <button class="btn btn-primary"><i class="ti ti-filter me-1"></i>Filter</button>
       <a href="{{ url('/teams') }}" class="btn btn-wo-outline">Clear</a>
     </div>
   </form>
@@ -79,7 +79,7 @@
             <td><span class="wo-badge {{ $statusBadge[$t->status] ?? 'wo-badge-neutral' }}">{{ ucfirst($t->status) }}</span></td>
             <td class="text-end">
               @can('update', $t)
-                <a href="{{ url('/teams/'.$t->id.'/edit') }}" class="btn btn-sm btn-wo-outline"><i class="bi bi-pencil"></i></a>
+                <a href="{{ url('/teams/'.$t->id.'/edit') }}" class="btn btn-sm btn-wo-outline"><i class="ti ti-pencil"></i></a>
               @endcan
             </td>
           </tr>

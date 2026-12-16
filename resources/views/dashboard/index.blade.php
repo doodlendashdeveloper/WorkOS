@@ -7,9 +7,9 @@
     <p class="wo-page-subtitle">Workforce utilization, delivery velocity, and operational health for {{ $orgSettings['fiscalQuarter'] ?? '' }}.</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a href="{{ url('/reports') }}" class="btn btn-wo-outline"><i class="bi bi-bar-chart-line me-1"></i>Analytics</a>
+    <a href="{{ url('/reports') }}" class="btn btn-wo-outline"><i class="ti ti-report-analytics me-1"></i>Analytics</a>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-      <i class="bi bi-plus-lg me-1"></i>Create Task
+      <i class="ti ti-plus me-1"></i>Create Task
     </button>
   </div>
 </div>
@@ -20,7 +20,7 @@
     <div class="wo-kpi-card h-100">
       <div class="d-flex align-items-center justify-content-between">
         <span class="wo-kpi-label">Total Employees</span>
-        <span class="wo-kpi-icon wo-badge-primary"><i class="bi bi-people"></i></span>
+        <span class="wo-kpi-icon wo-badge-primary"><i class="ti ti-users"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['totalEmployees'] }}</div>
       <div class="text-muted mt-1" style="font-size: 11px;">{{ $stats['departmentsCount'] }} departments · {{ $stats['teamsCount'] }} teams</div>
@@ -30,7 +30,7 @@
     <div class="wo-kpi-card h-100">
       <div class="d-flex align-items-center justify-content-between">
         <span class="wo-kpi-label">Active Projects</span>
-        <span class="wo-kpi-icon wo-badge-info"><i class="bi bi-folder2-open"></i></span>
+        <span class="wo-kpi-icon wo-badge-info"><i class="ti ti-briefcase"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['activeProjects'] }}</div>
       <div class="text-muted mt-1" style="font-size: 11px;">{{ $stats['totalProjects'] }} total projects</div>
@@ -40,7 +40,7 @@
     <div class="wo-kpi-card h-100">
       <div class="d-flex align-items-center justify-content-between">
         <span class="wo-kpi-label">Tasks In Progress</span>
-        <span class="wo-kpi-icon wo-badge-warning"><i class="bi bi-arrow-repeat"></i></span>
+        <span class="wo-kpi-icon wo-badge-warning"><i class="ti ti-refresh"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['tasksInProgress'] }}</div>
       <div class="text-muted mt-1" style="font-size: 11px;">{{ count($taskDistribution) }} workflow stages</div>
@@ -50,7 +50,7 @@
     <div class="wo-kpi-card h-100">
       <div class="d-flex align-items-center justify-content-between">
         <span class="wo-kpi-label">Completed Tasks</span>
-        <span class="wo-kpi-icon wo-badge-success"><i class="bi bi-check2-all"></i></span>
+        <span class="wo-kpi-icon wo-badge-success"><i class="ti ti-checks"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['completedTasks'] }}</div>
       <div class="text-muted mt-1" style="font-size: 11px;">{{ array_sum($tasksCompletedSeries) }} completed this week</div>
@@ -60,7 +60,7 @@
     <div class="wo-kpi-card h-100">
       <div class="d-flex align-items-center justify-content-between">
         <span class="wo-kpi-label">Pending Tasks</span>
-        <span class="wo-kpi-icon wo-badge-danger"><i class="bi bi-hourglass-split"></i></span>
+        <span class="wo-kpi-icon wo-badge-danger"><i class="ti ti-hourglass"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['pendingTasks'] }}</div>
       <div class="text-muted mt-1" style="font-size: 11px;">Backlog, To Do &amp; Blocked · {{ $stats['overdueTasks'] }} overdue</div>
@@ -70,7 +70,7 @@
     <div class="wo-kpi-card h-100">
       <div class="d-flex align-items-center justify-content-between">
         <span class="wo-kpi-label">Today's Attendance</span>
-        <span class="wo-kpi-icon wo-badge-success"><i class="bi bi-person-check"></i></span>
+        <span class="wo-kpi-icon wo-badge-success"><i class="ti ti-user-check"></i></span>
       </div>
       <div class="wo-kpi-value">{{ $stats['attendanceRate'] }}%</div>
       <div class="text-muted mt-1" style="font-size: 11px;">{{ $stats['attendanceTodayCount'] }}/{{ $stats['totalEmployees'] }} attended · {{ $stats['checkedInNow'] }} checked in</div>
@@ -268,7 +268,7 @@
         <div class="fw-semibold small mb-2">Recent Activity</div>
         @foreach(array_slice($recentActivity, 0, 4) as $act)
           <div class="d-flex gap-2 mb-2" style="font-size: 12px;">
-            <i class="bi bi-dot text-primary fs-5 lh-1"></i>
+            <i class="ti ti-point text-primary fs-5 lh-1"></i>
             <div>
               <span class="fw-medium">{{ $act['actorName'] ?? 'System' }}</span>:
               <span class="text-muted">{{ $act['action'] }}</span>
@@ -287,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!window.Chart) return;
   const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   const mutedColor = cssVar('--wo-text-muted', '#6B7280');
-  const primaryColor = cssVar('--wo-primary', '#4F46E5');
+  const primaryColor = cssVar('--wo-primary', '#E41F07');
   const primarySoft = cssVar('--wo-primary-soft', 'rgba(79,70,229,0.12)');
   const gridColor = cssVar('--wo-border', 'rgba(148,163,184,0.15)');
 

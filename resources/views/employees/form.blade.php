@@ -14,7 +14,7 @@
     <h1 class="wo-page-title">{{ $isEdit ? 'Edit '.$employee->employee_code : 'New Employee' }}</h1>
     <p class="wo-page-subtitle">{{ $isEdit ? 'Update profile, employment and account details.' : 'Creates a user account (Employee role) and employee profile.' }}</p>
   </div>
-  <a href="{{ url('/employees') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <a href="{{ url('/employees') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
 </div>
 
 @if($errors->any())
@@ -167,13 +167,13 @@
 
       <div class="wo-card">
         <div class="wo-card-body text-muted" style="font-size:12px;">
-          <i class="bi bi-info-circle me-1"></i>
+          <i class="ti ti-info-circle me-1"></i>
           A linked user account is required (employee ID <code>{{ $isEdit ? $employee->employee_code : 'auto-generated' }}</code>). The account always receives the <strong>Employee</strong> role — privileged roles are managed under <a href="{{ url('/admin/users') }}">User Management</a>.
           @if(!$isEdit) Inactive/terminated status blocks sign-in automatically.
           @endif
         </div>
         <div class="wo-card-body border-top d-flex gap-2" style="border-color: var(--wo-border) !important;">
-          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>{{ $isEdit ? 'Save changes' : 'Create employee' }}</button>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-check me-1"></i>{{ $isEdit ? 'Save changes' : 'Create employee' }}</button>
           <a href="{{ url('/employees') }}" class="btn btn-wo-outline btn-sm">Cancel</a>
         </div>
       </div>

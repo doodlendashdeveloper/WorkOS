@@ -7,9 +7,9 @@
     <p class="wo-page-subtitle">{{ $roles->count() }} roles · {{ $permissions->flatten()->count() }} permissions across {{ $permissions->count() }} modules.</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ route('admin.permissions.index') }}" class="btn btn-wo-outline"><i class="bi bi-key me-1"></i>Permissions</a>
+    <a href="{{ route('admin.permissions.index') }}" class="btn btn-wo-outline"><i class="ti ti-key me-1"></i>Permissions</a>
     @can('roles.create')
-      <a href="{{ route('admin.roles.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Role</a>
+      <a href="{{ route('admin.roles.create') }}" class="btn btn-primary"><i class="ti ti-plus me-1"></i>New Role</a>
     @endcan
   </div>
 </div>
@@ -21,7 +21,7 @@
   <div class="wo-card mb-3">
     <div class="wo-card-header d-flex align-items-center justify-content-between">
       <div class="d-flex align-items-center gap-3 min-w-0">
-        <span class="wo-avatar wo-avatar-sm" style="background-color: var(--wo-primary, #6366F1);"><i class="bi bi-shield-lock"></i></span>
+        <span class="wo-avatar wo-avatar-sm" style="background-color: var(--wo-primary, #E41F07);"><i class="ti ti-shield-lock"></i></span>
         <div class="min-w-0">
           <div class="fw-semibold">{{ $role->name }}</div>
           <div class="text-muted" style="font-size:11px;">{{ $role->users_count }} user(s) · {{ $role->permissions->count() }} permissions</div>
@@ -29,11 +29,11 @@
       </div>
       <div class="d-flex gap-1 flex-shrink-0">
         @can('roles.update')
-          <button type="button" class="btn btn-sm btn-wo-outline" data-bs-toggle="collapse" data-bs-target="#roleEdit{{ $role->id }}" title="Edit permissions"><i class="bi bi-pencil"></i></button>
+          <button type="button" class="btn btn-sm btn-wo-outline" data-bs-toggle="collapse" data-bs-target="#roleEdit{{ $role->id }}" title="Edit permissions"><i class="ti ti-pencil"></i></button>
         @endcan
         @can('roles.delete')
           @if($role->users_count === 0 && ! in_array($role->name, ['Super Admin'], true))
-            <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" onsubmit="return confirm('Delete role {{ $role->name }}?')">@csrf @method('DELETE')<button class="btn btn-sm btn-wo-outline text-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+            <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" onsubmit="return confirm('Delete role {{ $role->name }}?')">@csrf @method('DELETE')<button class="btn btn-sm btn-wo-outline text-danger" title="Delete"><i class="ti ti-trash"></i></button></form>
           @endif
         @endcan
       </div>

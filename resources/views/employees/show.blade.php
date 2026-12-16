@@ -24,9 +24,9 @@
     </div>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url('/employees') }}" class="btn btn-wo-outline"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    <a href="{{ url('/employees') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
     @can('update', $employee)
-      <a href="{{ url('/employees/'.$employee->id.'/edit') }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <a href="{{ url('/employees/'.$employee->id.'/edit') }}" class="btn btn-primary"><i class="ti ti-pencil me-1"></i>Edit</a>
     @endcan
   </div>
 </div>
