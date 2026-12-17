@@ -21,6 +21,11 @@
         <a href="{{ url('/calendar') }}?view={{ $v }}&type={{ $typeFilter }}&date={{ $viewDate->toDateString() }}" class="btn btn-wo-outline {{ $view === $v ? 'active' : '' }} text-capitalize">{{ $v }}</a>
       @endforeach
     </div>
+    @can('create', \App\Models\Tasks\Task::class)
+      <button type="button" class="btn btn-wo-outline" data-bs-toggle="modal" data-bs-target="#quickTaskModal" onclick="prepareCalendarTask('{{ $viewDate->toDateString() }}')">
+        <i class="ti ti-checkbox me-1"></i>Add Task
+      </button>
+    @endcan
     @if($canCreateEvent)
       <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newEventModal" onclick="resetEventForm()">
         <i class="ti ti-plus me-1"></i>New Event
@@ -148,6 +153,15 @@ function resetEventForm() {
   if (method) method.value = 'POST';
   document.getElementById('eventFormTitle').textContent = 'Schedule Event';
   document.getElementById('eventSubmitLabel').textContent = 'Create Event';
+}
+
+function prepareCalendarTask(date) {
+  const form = document.getElementById('quickTaskForm');
+  if (!form) return;
+  const startDate = form.querySelector('[name="start_date"]');
+  const dueDate = form.querySelector('[name="due_date"]');
+  if (startDate) startDate.value = date;
+  if (dueDate) dueDate.value = date;
 }
 </script>
 @endpush

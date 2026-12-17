@@ -14,9 +14,11 @@
     <h1 class="wo-page-title">Kanban Boards</h1>
     <p class="wo-page-subtitle">Drag and drop cards between columns to update workflow status in real time.</p>
   </div>
-  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-    <i class="ti ti-plus me-1"></i>New Task
-  </button>
+  @can('create', \App\Models\Tasks\Task::class)
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
+      <i class="ti ti-plus me-1"></i>New Task
+    </button>
+  @endcan
 </div>
 
 {{-- Filter bar --}}

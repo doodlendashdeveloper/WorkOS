@@ -33,7 +33,8 @@ class TaskService
                 'estimated_hours' => $data['estimated_hours'] ?? null,
             ]);
 
-            $this->syncAssignees($task, $data['assignee_id'] ?? null, $profile?->id);
+            $assigneeIds = $data['assignee_ids'] ?? (isset($data['assignee_id']) ? [$data['assignee_id']] : [$profile?->id]);
+            $this->syncAssignees($task, $assigneeIds, $profile?->id);
             $this->record($task, $profile?->id, 'created', 'Created task '.$task->reference);
             $this->log($actor, 'task.created', $task, 'Created task '.$task->reference.' — '.$task->title);
 
@@ -62,9 +63,10 @@ class TaskService
                 }
             }
 
-            if (array_key_exists('assignee_id', $data)) {
-                $this->syncAssignees($task, $data['assignee_id'] ?? null, $profile?->id);
-                $changes['assignee_id'] = ['to' => $data['assignee_id'] ?? null];
+            if (array_key_exists('assignee_ids', $data) || array_key_exists('assignee_id', $data)) {
+                $assigneeIds = $data['assignee_ids'] ?? (isset($data['assignee_id']) ? [$data['assignee_id']] : []);
+                $this->syncAssignees($task, $assigneeIds, $profile?->id);
+                $changes['assignee_ids'] = ['to' => $assigneeIds];
             }
 
             $task->fill(collect($data)->only([
@@ -143,20 +145,16 @@ class TaskService
         return $comment;
     }
 
-    private function syncAssignees(Task $task, mixed $assigneeId, ?int $assignedBy): void
+    private function syncAssignees(Task $task, array $assigneeIds, ?int $assignedBy): void
     {
-        $task->assignees()->sync(
-            $assigneeId ? [(int) $assigneeId => []] : []
-        );
+        $sync = collect($assigneeIds)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->mapWithKeys(fn ($id) => [$id => ['assigned_by' => $assignedBy]])
+            ->all();
 
-        if ($assigneeId) {
-            $task->assignments()->updateOrCreate(
-                ['employee_id' => (int) $assigneeId],
-                ['assigned_by' => $assignedBy]
-            );
-        } else {
-            $task->assignments()->delete();
-        }
+        $task->assignees()->sync($sync);
     }
 
     private function statusId(?string $status): int

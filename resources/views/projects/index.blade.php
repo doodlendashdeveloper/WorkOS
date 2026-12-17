@@ -11,9 +11,11 @@
       <a href="{{ url('/projects') }}?view=grid&q={{ urlencode($filters['q']) }}&status={{ $filters['status'] }}&priority={{ $filters['priority'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'grid' ? 'active' : '' }}" title="Grid view"><i class="ti ti-layout-grid"></i></a>
       <a href="{{ url('/projects') }}?view=table&q={{ urlencode($filters['q']) }}&status={{ $filters['status'] }}&priority={{ $filters['priority'] }}" class="btn btn-wo-outline {{ $filters['view'] === 'table' ? 'active' : '' }}" title="Table view"><i class="ti ti-list"></i></a>
     </div>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickProjectModal">
-      <i class="ti ti-plus me-1"></i>New Project
-    </button>
+    @can('create', \App\Models\Projects\Project::class)
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickProjectModal">
+        <i class="ti ti-plus me-1"></i>New Project
+      </button>
+    @endcan
   </div>
 </div>
 
@@ -51,7 +53,9 @@
       <img src="{{ asset('assets/theme/img/priority/project-01.svg') }}" alt="">
       <div class="wo-empty-title">No projects found</div>
       <div class="wo-empty-text mb-3">Adjust your filters or create a new project workspace.</div>
-      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickProjectModal">Create Project</button>
+      @can('create', \App\Models\Projects\Project::class)
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickProjectModal">Create Project</button>
+      @endcan
     </div>
   </div>
 @elseif($filters['view'] === 'grid')
@@ -91,7 +95,12 @@
           </div>
           <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center" style="border-color: var(--wo-border) !important; font-size: 12px;">
             <span class="text-muted"><i class="ti ti-calendar me-1"></i>{{ optional($p->start_date)->format('Y-m-d') ?? '—' }} → {{ optional($p->target_date)->format('Y-m-d') ?? '—' }}</span>
-            <a href="{{ url('/projects/'.$p->id) }}" class="fw-semibold text-primary">Workspace →</a>
+            <div class="d-flex gap-3">
+              <a href="{{ url('/projects/'.$p->id) }}" class="fw-semibold text-primary">Workspace →</a>
+              @can('update', $p)
+                <a href="{{ route('projects.edit', $p) }}" class="fw-semibold text-reset">Edit</a>
+              @endcan
+            </div>
           </div>
         </div>
       </div>
@@ -139,7 +148,12 @@
               </td>
               <td><span class="wo-badge {{ statusBadgeClass($p->priority) }}">{{ $p->priority }}</span></td>
               <td><span class="wo-badge {{ statusBadgeClass($p->status) }}">{{ $p->status }}</span></td>
-              <td class="text-end"><a href="{{ url('/projects/'.$p->id) }}" class="btn btn-wo-outline btn-sm">Open</a></td>
+              <td class="text-end">
+                <a href="{{ route('projects.show', $p) }}" class="btn btn-wo-outline btn-sm">Open</a>
+                @can('update', $p)
+                  <a href="{{ route('projects.edit', $p) }}" class="btn btn-wo-outline btn-sm">Edit</a>
+                @endcan
+              </td>
             </tr>
           @endforeach
         </tbody>

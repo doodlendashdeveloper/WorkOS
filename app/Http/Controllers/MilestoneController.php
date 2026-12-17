@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Projects\Milestone;
+use App\Models\Projects\Project;
 use App\Services\MilestoneService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,11 +40,18 @@ class MilestoneController extends Controller
             'description' => ['nullable', 'string'],
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
+            'return_to_project' => ['nullable', 'boolean'],
         ]);
 
+        $project = Project::findOrFail($data['project_id']);
+        $this->authorize('view', $project);
         $this->milestones->create($data, $request->user());
 
-        return redirect('/milestones')->with('success', 'Milestone created.');
+        $destination = $request->boolean('return_to_project')
+            ? route('projects.show', ['project' => $project, 'tab' => 'milestones'])
+            : '/milestones';
+
+        return redirect($destination)->with('success', 'Milestone created.');
     }
 
     public function toggle(Milestone $milestone, Request $request): RedirectResponse

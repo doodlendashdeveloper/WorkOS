@@ -86,12 +86,22 @@ class TaskController extends Controller
             'project_id' => ['nullable', 'integer', 'exists:projects,id'],
             'milestone_id' => ['nullable', 'integer', 'exists:milestones,id'],
             'assignee_id' => ['nullable', 'integer', 'exists:employee_profiles,id'],
+            'assignee_ids' => ['sometimes', 'array'],
+            'assignee_ids.*' => ['nullable', 'integer', 'distinct', 'exists:employee_profiles,id'],
             'priority' => ['nullable', 'in:Low,Medium,High,Critical'],
             'status' => ['nullable', 'string', 'max:50'],
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
             'estimated_hours' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        if (! empty($data['project_id'])) {
+            $project = Project::findOrFail($data['project_id']);
+            $this->authorize('view', $project);
+        }
+        if (array_key_exists('assignee_ids', $data) || array_key_exists('assignee_id', $data)) {
+            abort_unless($request->user()->can('tasks.assign'), 403);
+        }
 
         $this->tasks->create($data, $request->user());
 
@@ -129,10 +139,20 @@ class TaskController extends Controller
             'priority' => ['nullable', 'in:Low,Medium,High,Critical'],
             'status' => ['nullable', 'string', 'max:50'],
             'assignee_id' => ['nullable', 'integer', 'exists:employee_profiles,id'],
+            'assignee_ids' => ['sometimes', 'array'],
+            'assignee_ids.*' => ['nullable', 'integer', 'distinct', 'exists:employee_profiles,id'],
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
             'estimated_hours' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        if (! empty($data['project_id'])) {
+            $project = Project::findOrFail($data['project_id']);
+            $this->authorize('view', $project);
+        }
+        if (array_key_exists('assignee_ids', $data) || array_key_exists('assignee_id', $data)) {
+            $this->authorize('assign', $task);
+        }
 
         $this->tasks->update($task, $data, $request->user());
 

@@ -305,6 +305,8 @@
   // Close mobile sidebar after navigating
   document.querySelectorAll('#sidebarNavList a').forEach(function (a) {
     a.addEventListener('click', function () {
+      if (a.parentElement.classList.contains('submenu') || !a.getAttribute('href') || a.getAttribute('href') === '#') return;
+
       var wrapper = document.querySelector('.main-wrapper');
       if (wrapper && wrapper.classList.contains('slide-nav')) {
         wrapper.classList.remove('slide-nav');

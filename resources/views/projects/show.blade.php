@@ -14,9 +14,16 @@
     <p class="wo-page-subtitle">{{ $project->department?->name ?? '—' }} · Lead: {{ $mgr?->name ?? '—' }} · Due {{ optional($project->target_date)->format('Y-m-d') ?? '—' }}</p>
   </div>
   <div class="d-flex gap-2">
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-      <i class="ti ti-plus me-1"></i>Add Task
-    </button>
+    @can('update', $project)
+      <a href="{{ route('projects.edit', $project) }}" class="btn btn-wo-outline"><i class="ti ti-pencil me-1"></i>Edit Project</a>
+    @endcan
+    @can('create', \App\Models\Tasks\Task::class)
+      @can('view', $project)
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal" data-project-id="{{ $project->id }}">
+          <i class="ti ti-plus me-1"></i>Add Task
+        </button>
+      @endcan
+    @endcan
   </div>
 </div>
 
@@ -33,7 +40,7 @@
   ])
   @foreach($tabs as $t)
     <a href="{{ url('/projects/'.$project->id) }}?tab={{ $t['key'] }}" class="wo-tab-link {{ $tab === $t['key'] ? 'active' : '' }}">
-      <i class="{{ $t['icon'] }} me-1"></i>{{ $t['label'] }}
+      <i class="ti {{ $t['icon'] }} me-1" aria-hidden="true"></i>{{ $t['label'] }}
     </a>
   @endforeach
 </div>
@@ -99,7 +106,7 @@
           @forelse($projectTasks as $t)
             <tr>
               <td><a href="{{ url('/tasks/'.$t->id) }}" class="fw-medium text-reset">{{ $t->reference }} — {{ $t->title }}</a></td>
-              <td>{{ $t->assignee?->user?->name ?? 'Unassigned' }}</td>
+              <td>{{ $t->assignees->pluck('user.name')->filter()->implode(', ') ?: 'Unassigned' }}</td>
               <td><span class="wo-badge {{ statusBadgeClass($t->priority) }}">{{ $t->priority }}</span></td>
               <td><span class="wo-badge {{ statusBadgeClass($t->status?->name) }}">{{ $t->status?->name }}</span></td>
               <td>{{ optional($t->due_date)->format('Y-m-d') ?? '—' }}</td>
@@ -149,9 +156,13 @@
       <label class="form-check form-check-inline small text-muted mb-0 ms-auto">
         <input class="form-check-input" type="checkbox" id="pkOverdue"> Overdue only
       </label>
-      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-        <i class="ti ti-plus me-1"></i>New Task
-      </button>
+      @can('create', \App\Models\Tasks\Task::class)
+        @can('view', $project)
+          <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickTaskModal" data-project-id="{{ $project->id }}">
+            <i class="ti ti-plus me-1"></i>New Task
+          </button>
+        @endcan
+      @endcan
     </div>
   </div>
   <div class="pboard-board" id="projectKanban" style="border:1px solid var(--wo-border); border-radius:12px;">
@@ -182,7 +193,7 @@
                 <div class="fw-semibold small mb-2" style="font-size: 0.82rem;">{{ $t->title }}</div>
                 <div class="pboard-info">
                   <div><span class="pboard-info-label">Assignee</span>
-                    <span class="pboard-info-value text-truncate d-block">{{ $t->assignee?->user?->name ?? 'Unassigned' }}</span></div>
+                    <span class="pboard-info-value text-truncate d-block">{{ $t->assignees->pluck('user.name')->filter()->implode(', ') ?: 'Unassigned' }}</span></div>
                   <div><span class="pboard-info-label">Due</span>
                     <span class="pboard-info-value {{ $taskOverdue ? 'text-danger' : '' }}">{{ $t->due_date?->format('d M') ?? '—' }}</span>
                     @if($taskOverdue)<span class="wo-badge wo-badge-danger" style="font-size: 9px; padding: 1px 5px;">Overdue</span>@endif</div>
@@ -210,6 +221,15 @@
     @endforeach
   </div>
 @elseif($tab === 'milestones')
+  <div class="d-flex justify-content-end mb-3">
+    @can('create', \App\Models\Projects\Milestone::class)
+      @can('view', $project)
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#projectMilestoneModal">
+          <i class="ti ti-plus me-1"></i>Add Milestone
+        </button>
+      @endcan
+    @endcan
+  </div>
   <div class="wo-card">
     <div class="wo-table-wrap">
       <table class="wo-table">
@@ -230,7 +250,70 @@
       </table>
     </div>
   </div>
+  @can('create', \App\Models\Projects\Milestone::class)
+    @can('view', $project)
+      <div class="modal fade" id="projectMilestoneModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+          <form class="modal-content" action="{{ url('/milestones') }}" method="POST">
+            @csrf
+            <input type="hidden" name="project_id" value="{{ $project->id }}">
+            <input type="hidden" name="return_to_project" value="1">
+            <div class="modal-header">
+              <h5 class="modal-title fw-semibold">Add Milestone</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-3">
+                <label for="projectMilestoneTitle" class="form-label">Milestone title</label>
+                <input id="projectMilestoneTitle" type="text" name="title" class="form-control" maxlength="191" required>
+              </div>
+              <div class="mb-3">
+                <label for="projectMilestoneDescription" class="form-label">Description</label>
+                <textarea id="projectMilestoneDescription" name="description" class="form-control" rows="2"></textarea>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="projectMilestoneOwner" class="form-label">Owner</label>
+                  <select id="projectMilestoneOwner" name="owner_id" class="form-select">
+                    <option value="">Me</option>
+                    @foreach($project->employees as $member)
+                      <option value="{{ $member->id }}">{{ $member->user?->name ?? $member->employee_code }}</option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="projectMilestoneDue" class="form-label">Due date</label>
+                  <input id="projectMilestoneDue" type="date" name="due_date" class="form-control">
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-wo-outline" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-primary">Create Milestone</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    @endcan
+  @endcan
 @elseif($tab === 'files')
+  @can('create', \App\Models\FileManagement\File::class)
+    @can('view', $project)
+      <div class="wo-card p-3 mb-3">
+        <form action="{{ url('/files') }}" method="POST" enctype="multipart/form-data" class="row g-2 align-items-end">
+          @csrf
+          <input type="hidden" name="project_id" value="{{ $project->id }}">
+          <div class="col-md-8">
+            <label for="projectDocument" class="form-label small fw-medium">Upload a project file</label>
+            <input id="projectDocument" type="file" name="document" class="form-control" required>
+          </div>
+          <div class="col-md-4">
+            <button type="submit" class="btn btn-primary"><i class="ti ti-upload me-1"></i>Upload File</button>
+          </div>
+        </form>
+      </div>
+    @endcan
+  @endcan
   <div class="row g-3">
     @forelse($projectFiles as $f)
       <div class="col-md-3">
@@ -271,6 +354,22 @@
   </div>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var taskModal = document.getElementById('quickTaskModal');
+  if (!taskModal) return;
+  taskModal.addEventListener('show.bs.modal', function (event) {
+    var projectId = event.relatedTarget && event.relatedTarget.getAttribute('data-project-id');
+    if (projectId) {
+      var projectSelect = taskModal.querySelector('select[name="project_id"]');
+      if (projectSelect) projectSelect.value = projectId;
+    }
+  });
+});
+</script>
+@endpush
 
 @if($tab === 'kanban')
 @push('scripts')

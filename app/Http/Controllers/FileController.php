@@ -120,6 +120,11 @@ class FileController extends Controller
             'encrypt' => ['nullable', 'boolean'],
         ]);
 
+        if (! empty($data['project_id'])) {
+            $project = Project::findOrFail($data['project_id']);
+            $this->authorize('view', $project);
+        }
+
         // Uploading into a secure folder requires vault access.
         if (!empty($data['folder_id'])) {
             $target = Folder::find($data['folder_id']);
@@ -160,7 +165,11 @@ class FileController extends Controller
             return back()->with('warning', "Uploaded {$ok} file(s). Failed: " . implode(', ', $failed));
         }
 
-        return redirect('/files')->with('success', $ok === 1 ? 'File uploaded.' : "{$ok} files uploaded.");
+        $destination = ! empty($data['project_id'])
+            ? url('/projects/'.$data['project_id'].'?tab=files')
+            : '/files';
+
+        return redirect($destination)->with('success', $ok === 1 ? 'File uploaded.' : "{$ok} files uploaded.");
     }
 
     /* ---------- Folder management ---------- */

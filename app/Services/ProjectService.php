@@ -29,7 +29,7 @@ class ProjectService
                 'budget' => $data['budget'] ?? null,
             ]);
 
-            $this->syncMembers($project, $data['member_ids'] ?? [], $profile?->id);
+            $this->syncMembers($project, $data['member_ids'] ?? []);
 
             ActivityLog::create([
                 'actor_id' => $actor->id,
@@ -60,9 +60,13 @@ class ProjectService
                 'start_date', 'target_date', 'priority', 'status', 'progress', 'budget',
             ])->all())->save();
 
-            if (array_key_exists('member_ids', $data)) {
-                $this->syncMembers($project, $data['member_ids'], $actor->employeeProfile?->id);
-                $changes['members'] = ['to' => $data['member_ids']];
+            if (array_key_exists('member_ids', $data) || array_key_exists('manager_id', $data)) {
+                $memberIds = $data['member_ids']
+                    ?? $project->employees()->pluck('employee_profiles.id')->all();
+                $this->syncMembers($project, $memberIds);
+                if (array_key_exists('member_ids', $data)) {
+                    $changes['members'] = ['to' => $data['member_ids']];
+                }
             }
 
             if ($changes !== []) {
@@ -82,9 +86,10 @@ class ProjectService
         });
     }
 
-    public function syncMembers(Project $project, array $employeeIds, ?int $addedBy): void
+    public function syncMembers(Project $project, array $employeeIds): void
     {
         $ids = collect($employeeIds)->map(fn ($v) => (int) $v)->filter()->unique()->values();
+        $currentMembers = $project->members()->get()->keyBy('employee_id');
 
         // Keep the manager on the roster.
         if ($project->manager_id && ! $ids->contains($project->manager_id)) {
@@ -96,7 +101,10 @@ class ProjectService
         foreach ($ids as $employeeId) {
             $project->members()->updateOrCreate(
                 ['employee_id' => $employeeId],
-                ['role' => $employeeId === $project->manager_id ? 'manager' : 'member', 'joined_at' => now()]
+                [
+                    'role' => $employeeId === $project->manager_id ? 'manager' : 'member',
+                    'joined_at' => $currentMembers->get($employeeId)?->joined_at ?? now(),
+                ]
             );
         }
     }

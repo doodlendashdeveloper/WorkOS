@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Organization\Department;
+use App\Models\Organization\EmployeeProfile;
 use App\Models\Projects\Project;
 use App\Models\Tasks\Task;
 use App\Services\ProjectService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
@@ -59,10 +61,12 @@ class ProjectController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:191'],
-            'code' => ['nullable', 'string', 'max:50'],
+            'code' => ['nullable', 'string', 'max:50', 'unique:projects,code'],
             'description' => ['nullable', 'string'],
             'department_id' => ['nullable', 'integer', 'exists:departments,id'],
             'manager_id' => ['nullable', 'integer', 'exists:employee_profiles,id'],
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => ['nullable', 'integer', 'distinct', 'exists:employee_profiles,id'],
             'priority' => ['nullable', 'in:Low,Medium,High,Critical'],
             'status' => ['nullable', 'in:'.implode(',', Project::BOARD_STATUSES)],
             'start_date' => ['nullable', 'date'],
@@ -70,6 +74,10 @@ class ProjectController extends Controller
             'target_date' => ['nullable', 'date'],
             'budget' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        if (array_key_exists('manager_id', $data) || array_key_exists('member_ids', $data)) {
+            abort_unless($request->user()->canAny(['projects.assign-members', 'projects.manage-members']), 403);
+        }
 
         if (! isset($data['target_date']) && isset($data['due_date'])) {
             $data['target_date'] = $data['due_date'];
@@ -79,6 +87,56 @@ class ProjectController extends Controller
         $this->projects->create($data, $request->user());
 
         return redirect('/projects')->with('success', 'Project created.');
+    }
+
+    public function edit(Project $project): View
+    {
+        $this->authorize('update', $project);
+
+        $project->load(['manager.user', 'employees']);
+
+        return view('projects.form', [
+            'title' => 'Edit '.$project->name,
+            'breadcrumbs' => [
+                ['label' => 'Projects', 'href' => '/projects'],
+                ['label' => $project->name, 'href' => route('projects.show', $project)],
+                ['label' => 'Edit'],
+            ],
+            'project' => $project,
+            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'employees' => EmployeeProfile::with('user')->orderBy('employee_code')->get(),
+            'priorities' => ['Low', 'Medium', 'High', 'Critical'],
+            'statuses' => Project::BOARD_STATUSES,
+        ]);
+    }
+
+    public function update(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('update', $project);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'code' => ['required', 'string', 'max:50', Rule::unique('projects', 'code')->ignore($project->id)],
+            'description' => ['nullable', 'string'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'manager_id' => ['sometimes', 'nullable', 'integer', 'exists:employee_profiles,id'],
+            'member_ids' => ['sometimes', 'nullable', 'array'],
+            'member_ids.*' => ['nullable', 'integer', 'distinct', 'exists:employee_profiles,id'],
+            'priority' => ['required', 'in:Low,Medium,High,Critical'],
+            'status' => ['required', 'in:'.implode(',', Project::BOARD_STATUSES)],
+            'start_date' => ['nullable', 'date'],
+            'target_date' => ['nullable', 'date'],
+            'budget' => ['nullable', 'numeric', 'min:0'],
+            'progress' => ['nullable', 'numeric', 'between:0,100'],
+        ]);
+
+        if (array_key_exists('manager_id', $data) || array_key_exists('member_ids', $data)) {
+            $this->authorize('manageMembers', $project);
+        }
+
+        $this->projects->update($project, $data, $request->user());
+
+        return redirect()->route('projects.show', $project)->with('success', 'Project updated.');
     }
 
     public function show(Project $project, Request $request): View

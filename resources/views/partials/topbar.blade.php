@@ -51,8 +51,12 @@
           <i class="ti ti-plus"></i><span class="d-none d-sm-inline">New</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 0.8125rem; min-width: 200px;">
-          <li><a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#quickTaskModal"><i class="ti ti-checkbox me-2 text-primary"></i>New Task</a></li>
-          <li><a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#quickProjectModal"><i class="ti ti-briefcase me-2 text-primary"></i>New Project</a></li>
+          @can('create', \App\Models\Tasks\Task::class)
+            <li><a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#quickTaskModal"><i class="ti ti-checkbox me-2 text-primary"></i>New Task</a></li>
+          @endcan
+          @can('create', \App\Models\Projects\Project::class)
+            <li><a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#quickProjectModal"><i class="ti ti-briefcase me-2 text-primary"></i>New Project</a></li>
+          @endcan
           <li><a class="dropdown-item py-2" href="{{ url('/notes') }}"><i class="ti ti-notes me-2 text-primary"></i>New Note</a></li>
           <li><a class="dropdown-item py-2" href="{{ url('/calendar') }}"><i class="ti ti-calendar-plus me-2 text-primary"></i>Schedule Event</a></li>
           <li><a class="dropdown-item py-2" href="{{ url('/time-tracking') }}"><i class="ti ti-stopwatch me-2 text-primary"></i>Log Time</a></li>

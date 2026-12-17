@@ -1,7 +1,8 @@
 <!-- Quick Create Task Modal -->
+@can('create', \App\Models\Tasks\Task::class)
 <div class="modal fade" id="quickTaskModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
-    <form class="modal-content" action="{{ url('/tasks') }}" method="POST">
+    <form class="modal-content" id="quickTaskForm" action="{{ url('/tasks') }}" method="POST">
       @csrf
       <div class="modal-header">
         <h5 class="modal-title fw-semibold">Create New Task</h5>
@@ -16,19 +17,23 @@
           <div class="col-md-6">
             <label class="form-label">Project</label>
             <select name="project_id" class="form-select">
+              <option value="">No project</option>
               @foreach($allProjects as $p)
-                <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
+                <option value="{{ $p->id }}" @selected(request()->routeIs('projects.show') && (string) request()->route('project')?->id === (string) $p->id)>{{ $p->code }} — {{ $p->name }}</option>
               @endforeach
             </select>
           </div>
-          <div class="col-md-6">
-            <label class="form-label">Assignee</label>
-            <select name="assignee_id" class="form-select">
-              @foreach($allEmployees as $e)
-                <option value="{{ $e->id }}" {{ $e->id === $authUser?->employeeProfile?->id ? 'selected' : '' }}>{{ $e->name }}</option>
-              @endforeach
-            </select>
-          </div>
+          @if($authUser?->can('tasks.assign'))
+            <div class="col-md-6">
+              <label class="form-label">Assignees</label>
+              <input type="hidden" name="assignee_ids[]" value="">
+              <select name="assignee_ids[]" class="form-select" multiple size="4" aria-label="Task assignees">
+                @foreach($allEmployees as $e)
+                  <option value="{{ $e->id }}" @selected($e->id === $authUser?->employeeProfile?->id)>{{ $e->user?->name ?? $e->employee_code }}</option>
+                @endforeach
+              </select>
+            </div>
+          @endif
         </div>
         <div class="row g-3 mb-3">
           <div class="col-md-4">
@@ -76,8 +81,10 @@
     </form>
   </div>
 </div>
+@endcan
 
 <!-- Quick Create Project Modal -->
+@can('create', \App\Models\Projects\Project::class)
 <div class="modal fade" id="quickProjectModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
     <form class="modal-content" action="{{ url('/projects') }}" method="POST">
@@ -107,14 +114,27 @@
               @endforeach
             </select>
           </div>
-          <div class="col-md-6">
-            <label class="form-label">Project Manager</label>
-            <select name="manager_id" class="form-select">
-              @foreach($allEmployees as $e)
-                <option value="{{ $e->id }}">{{ $e->name }}</option>
-              @endforeach
-            </select>
-          </div>
+          @if($authUser?->can('projects.assign-members') || $authUser?->can('projects.manage-members'))
+            <div class="col-md-6">
+              <label class="form-label">Project Manager</label>
+              <select name="manager_id" class="form-select">
+                <option value="">Not assigned</option>
+                @foreach($allEmployees as $e)
+                  <option value="{{ $e->id }}">{{ $e->user?->name ?? $e->employee_code }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Team members</label>
+              <input type="hidden" name="member_ids[]" value="">
+              <select name="member_ids[]" class="form-select" multiple size="4" aria-label="Project team members">
+                @foreach($allEmployees as $e)
+                  <option value="{{ $e->id }}">{{ $e->user?->name ?? $e->employee_code }}</option>
+                @endforeach
+              </select>
+              <div class="form-text">The project manager is always included in the team.</div>
+            </div>
+          @endif
         </div>
         <div class="row g-3 mb-3">
           <div class="col-md-4">
@@ -147,3 +167,4 @@
     </form>
   </div>
 </div>
+@endcan

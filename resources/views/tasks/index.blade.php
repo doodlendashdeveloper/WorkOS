@@ -8,9 +8,11 @@
   </div>
   <div class="d-flex gap-2">
     <a href="{{ url('/kanban') }}" class="btn btn-wo-outline"><i class="ti ti-layout-kanban me-1"></i>Kanban View</a>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-      <i class="ti ti-plus me-1"></i>New Task
-    </button>
+    @can('create', \App\Models\Tasks\Task::class)
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
+        <i class="ti ti-plus me-1"></i>New Task
+      </button>
+    @endcan
   </div>
 </div>
 
@@ -63,7 +65,9 @@
       <i class="ti ti-checkbox fs-1 text-muted d-block mb-2"></i>
       <h3 class="h6 fw-semibold">No tasks match your filters</h3>
       <p class="text-muted small mb-3">Try clearing filters or create a new task to get started.</p>
-      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickTaskModal">Create Task</button>
+      @can('create', \App\Models\Tasks\Task::class)
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickTaskModal">Create Task</button>
+      @endcan
     </div>
   @else
     <div class="wo-table-wrap">
@@ -83,23 +87,13 @@
         </thead>
         <tbody>
           @foreach($tasks as $t)
-            @php($ass = $t->assignee)
             <tr>
               <td style="max-width: 300px;">
                 <a href="{{ url('/tasks/'.$t->id) }}" class="fw-semibold text-reset d-block text-truncate">{{ $t->title }}</a>
                 <span class="text-muted" style="font-size: 11px;">{{ $t->reference }} · {{ $t->subtasks->count() }} subtasks</span>
               </td>
               <td><a href="{{ $t->project ? url('/projects/'.$t->project->id) : '#' }}" class="text-muted">{{ $t->project?->code ?? '—' }}</a></td>
-              <td>
-                @if($ass)
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="wo-avatar wo-avatar-sm">{{ strtoupper(mb_substr($ass->user?->name ?? '?', 0, 1)) }}</span>
-                    <span class="text-nowrap">{{ $ass->user?->name }}</span>
-                  </div>
-                @else
-                  <span class="text-muted">—</span>
-                @endif
-              </td>
+              <td>{{ $t->assignees->pluck('user.name')->filter()->implode(', ') ?: '—' }}</td>
               <td><span class="wo-badge {{ statusBadgeClass($t->priority) }}">{{ $t->priority }}</span></td>
               <td><span class="wo-badge {{ statusBadgeClass($t->status?->name) }}">{{ $t->status?->name }}</span></td>
               <td class="text-nowrap">{{ optional($t->start_date)->format('Y-m-d') ?? '—' }}</td>

@@ -2,8 +2,6 @@
 
 @section('content')
 @php($proj = $task->project)
-@php($ass = $task->assignee)
-
 <div class="wo-page-header">
   <div>
     <div class="d-flex align-items-center gap-2 mb-1">
@@ -112,13 +110,18 @@
           </select>
         </div>
         <div class="mb-3">
-          <label class="form-label">Assignee</label>
-          <select name="assignee_id" class="form-select">
-            <option value="">— Unassigned —</option>
-            @foreach($allEmployees as $e)
-              <option value="{{ $e->id }}" {{ $task->assignee?->id === $e->id ? 'selected' : '' }}>{{ $e->name }}</option>
-            @endforeach
-          </select>
+          <label class="form-label">Assignees</label>
+          @can('assign', $task)
+            <input type="hidden" name="assignee_ids[]" value="">
+            @php($selectedAssignees = collect(old('assignee_ids', $task->assignees->pluck('id')->all()))->map(fn ($id) => (string) $id)->all())
+            <select name="assignee_ids[]" class="form-select" multiple size="5" aria-label="Task assignees">
+              @foreach($allEmployees as $e)
+                <option value="{{ $e->id }}" @selected(in_array((string) $e->id, $selectedAssignees, true))>{{ $e->user?->name ?? $e->employee_code }}</option>
+              @endforeach
+            </select>
+          @else
+            <div class="form-control-plaintext">{{ $task->assignees->pluck('user.name')->filter()->implode(', ') ?: 'Unassigned' }}</div>
+          @endcan
         </div>
         <div class="row g-2 mb-3">
           <div class="col-6">

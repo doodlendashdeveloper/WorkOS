@@ -5,6 +5,7 @@ use App\Models\Organization\Department;
 use App\Models\Organization\EmployeeProfile;
 use App\Models\Projects\Milestone;
 use App\Models\Projects\Project;
+use App\Models\Projects\ProjectMember;
 use App\Models\Tasks\Task;
 use App\Models\Tasks\TaskStatus;
 use App\Models\TimeTracking\TaskTimeEntry;
@@ -100,13 +101,66 @@ it('shows a project workspace with tasks, milestones and files tabs', function (
     $this->actingAs($this->admin)->get('/projects/'.$project->id.'?tab=tasks')
         ->assertOk()->assertSee('Apollo Launch')->assertSee('Build the thing');
     $this->actingAs($this->admin)->get('/projects/'.$project->id.'?tab=milestones')
-        ->assertOk()->assertSee('Beta');
+        ->assertOk()->assertSee('Beta')->assertSee('class="ti ti-info-circle me-1" aria-hidden="true"', false);
 });
 
 it('forbids employees without permission from creating projects', function () {
     [$user] = wmUser('Employee');
 
     $this->actingAs($user)->post('/projects', ['name' => 'Nope'])->assertForbidden();
+});
+
+it('edits project details and synchronizes team members without resetting join dates', function () {
+    [, $firstMember] = wmUser('Employee');
+    [, $secondMember] = wmUser('Employee');
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+    $joinedAt = now()->subYear()->startOfSecond();
+    $project->members()->create([
+        'employee_id' => $firstMember->id,
+        'role' => 'member',
+        'joined_at' => $joinedAt,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('projects.edit', $project))
+        ->assertOk()->assertSee('Edit Project')->assertSee('Team members');
+
+    $this->actingAs($this->admin)->put(route('projects.update', $project), [
+        'name' => 'Apollo Updated',
+        'code' => $project->code,
+        'priority' => 'High',
+        'status' => 'In Progress',
+        'member_ids' => ['', $firstMember->id, $secondMember->id],
+    ])->assertRedirect(route('projects.show', $project));
+
+    $updatedProject = $project->fresh();
+    expect($updatedProject->name)->toBe('Apollo Updated')
+        ->and($updatedProject->employees->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$this->adminProfile->id, $firstMember->id, $secondMember->id])->sort()->values()->all());
+    expect(ProjectMember::where('project_id', $project->id)->where('employee_id', $firstMember->id)->firstOrFail()->joined_at->toDateTimeString())
+        ->toBe($joinedAt->toDateTimeString());
+});
+
+it('denies project editing to users without project update permission', function () {
+    [$user] = wmUser('Employee');
+    $project = wmProject();
+
+    $this->actingAs($user)->get(route('projects.edit', $project))->assertForbidden();
+});
+
+it('creates a project with multiple team members', function () {
+    [, $firstMember] = wmUser('Employee');
+    [, $secondMember] = wmUser('Employee');
+
+    $this->actingAs($this->admin)->post('/projects', [
+        'name' => 'Team Project',
+        'code' => 'WOS-TEAM-1',
+        'manager_id' => $this->adminProfile->id,
+        'member_ids' => ['', $firstMember->id, $secondMember->id],
+    ])->assertRedirect('/projects');
+
+    $project = Project::where('code', 'WOS-TEAM-1')->firstOrFail();
+    expect($project->employees->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$this->adminProfile->id, $firstMember->id, $secondMember->id])->sort()->values()->all());
 });
 
 // ==================== Tasks ====================
@@ -211,6 +265,50 @@ it('renders the kanban board grouped by status', function () {
         ->assertOk()->assertSee('KanbanCardOne')->assertSee('To Do');
 });
 
+it('creates and updates tasks with multiple assignees', function () {
+    [, $firstAssignee] = wmUser('Employee');
+    [, $secondAssignee] = wmUser('Employee');
+
+    $this->actingAs($this->admin)->post('/tasks', [
+        'title' => 'Coordinate the release',
+        'assignee_ids' => ['', $firstAssignee->id],
+    ])->assertRedirect('/tasks');
+
+    $task = Task::where('title', 'Coordinate the release')->firstOrFail();
+    expect($task->assignees->pluck('id')->all())->toBe([$firstAssignee->id]);
+
+    $this->actingAs($this->admin)->post("/tasks/{$task->id}/update", [
+        'assignee_ids' => ['', $firstAssignee->id, $secondAssignee->id],
+    ])->assertRedirect("/tasks/{$task->id}");
+
+    expect($task->fresh()->assignees->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$firstAssignee->id, $secondAssignee->id])->sort()->values()->all());
+});
+
+it('denies task assignment changes without assignment permission', function () {
+    [$user, $employee] = wmUser('Employee');
+    $task = wmTask();
+    $task->assignees()->attach($employee->id, ['assigned_by' => $this->adminProfile->id]);
+
+    $this->actingAs($user)->post("/tasks/{$task->id}/update", [
+        'assignee_ids' => [$employee->id],
+    ])->assertForbidden();
+
+    expect($task->fresh()->assignees->pluck('id')->all())->toBe([$employee->id]);
+});
+
+it('does not allow task creation in a project the user cannot access', function () {
+    [$user] = wmUser('Project Manager');
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+
+    $this->actingAs($user)->post('/tasks', [
+        'title' => 'Out-of-scope task',
+        'project_id' => $project->id,
+    ])->assertForbidden();
+
+    expect(Task::where('title', 'Out-of-scope task')->exists())->toBeFalse();
+});
+
 // ==================== Milestones ====================
 
 it('creates and toggles milestones', function () {
@@ -235,6 +333,35 @@ it('creates and toggles milestones', function () {
     expect($ms->fresh()->status)->toBe('In Progress');
 });
 
+it('creates a milestone from the project workspace and returns to its tab', function () {
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+
+    $this->actingAs($this->admin)->get("/projects/{$project->id}?tab=milestones")
+        ->assertOk()->assertSee('Add Milestone')->assertSee('projectMilestoneModal');
+
+    $this->actingAs($this->admin)->post('/milestones', [
+        'title' => 'Workspace milestone',
+        'project_id' => $project->id,
+        'return_to_project' => '1',
+        'due_date' => '2026-04-15',
+    ])->assertRedirect(route('projects.show', ['project' => $project, 'tab' => 'milestones']));
+
+    $milestone = Milestone::where('title', 'Workspace milestone')->firstOrFail();
+    expect($milestone->project_id)->toBe($project->id);
+});
+
+it('denies milestone creation in a project the user cannot access', function () {
+    [$user] = wmUser('Project Manager');
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+
+    $this->actingAs($user)->post('/milestones', [
+        'title' => 'Out-of-scope milestone',
+        'project_id' => $project->id,
+    ])->assertForbidden();
+
+    expect(Milestone::where('title', 'Out-of-scope milestone')->exists())->toBeFalse();
+});
+
 // ==================== Files ====================
 
 it('stores a file entry and lists it', function () {
@@ -253,6 +380,32 @@ it('stores a file entry and lists it', function () {
         ->and($file->size_bytes)->toBeGreaterThan(0);
 
     $this->actingAs($this->admin)->get('/files')->assertOk()->assertSee('Handbook.pdf');
+});
+
+it('uploads a file from the project workspace', function () {
+    Storage::fake('local');
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+
+    $this->actingAs($this->admin)->post('/files', [
+        'project_id' => $project->id,
+        'visibility' => 'team',
+        'document' => UploadedFile::fake()->create('Roadmap.pdf', 120),
+    ])->assertRedirect(url('/projects/'.$project->id.'?tab=files'));
+
+    expect(File::where('name', 'Roadmap.pdf')->value('project_id'))->toBe($project->id);
+});
+
+it('denies project file uploads when the user cannot access the project', function () {
+    Storage::fake('local');
+    [$user] = wmUser('Project Manager');
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+
+    $this->actingAs($user)->post('/files', [
+        'project_id' => $project->id,
+        'document' => UploadedFile::fake()->create('Private.pdf', 120),
+    ])->assertForbidden();
+
+    expect(File::where('name', 'Private.pdf')->exists())->toBeFalse();
 });
 
 it('creates metadata-only entries and filters by folder and search', function () {
@@ -328,6 +481,18 @@ it('renders the project board grouped by canonical status', function () {
         ->assertSee('Project Board')
         ->assertSee('Zeus Board Alpha')
         ->assertSee('Zeus Board Beta');
+});
+
+it('opens task creation from the selected calendar date for permitted users', function () {
+    $this->actingAs($this->admin)->get('/calendar?view=month&date=2026-03-10')
+        ->assertOk()
+        ->assertSee('Add Task')
+        ->assertSee("prepareCalendarTask('2026-03-10')", false);
+
+    [$employee] = wmUser('Employee');
+    $this->actingAs($employee)->get('/calendar?view=month&date=2026-03-10')
+        ->assertOk()
+        ->assertDontSee('Add Task');
 });
 
 it('moves a project between board statuses and logs activity', function () {

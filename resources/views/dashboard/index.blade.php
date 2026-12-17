@@ -8,9 +8,11 @@
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a href="{{ url('/reports') }}" class="btn btn-wo-outline"><i class="ti ti-report-analytics me-1"></i>Analytics</a>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
-      <i class="ti ti-plus me-1"></i>Create Task
-    </button>
+    @can('create', \App\Models\Tasks\Task::class)
+      <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal">
+        <i class="ti ti-plus me-1"></i>Create Task
+      </button>
+    @endcan
   </div>
 </div>
 
