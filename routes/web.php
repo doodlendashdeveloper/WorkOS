@@ -20,6 +20,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
 use App\Http\Controllers\UtilityController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -52,10 +53,14 @@ Route::get('/projects/board', [ProjectController::class, 'board']);
 Route::patch('/api/projects/{project}/status', [ProjectController::class, 'updateBoardStatus'])->name('api.projects.status');
 Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
 Route::put('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
 
 Route::get('/milestones', [MilestoneController::class, 'index']);
 Route::post('/milestones', [MilestoneController::class, 'store']);
+Route::get('/milestones/{milestone}/edit', [MilestoneController::class, 'edit'])->name('milestones.edit');
+Route::put('/milestones/{milestone}', [MilestoneController::class, 'update'])->name('milestones.update');
+Route::delete('/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('milestones.destroy');
 Route::post('/milestones/{milestone}/toggle', [MilestoneController::class, 'toggle'])->name('milestones.toggle');
 
 // ==================== Tasks & Kanban ====================

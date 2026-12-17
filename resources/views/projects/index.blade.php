@@ -98,7 +98,14 @@
             <div class="d-flex gap-3">
               <a href="{{ url('/projects/'.$p->id) }}" class="fw-semibold text-primary">Workspace →</a>
               @can('update', $p)
-                <a href="{{ route('projects.edit', $p) }}" class="fw-semibold text-reset">Edit</a>
+                <a href="{{ route('projects.edit', $p) }}" class="btn btn-wo-outline btn-sm" title="Edit project" aria-label="Edit project {{ $p->name }}"><i class="ti ti-pencil" aria-hidden="true"></i></a>
+              @endcan
+              @can('delete', $p)
+                <form method="POST" action="{{ route('projects.destroy', $p) }}" data-confirm="Delete {{ $p->name }}? This cannot be undone." data-confirm-btn="Yes, delete">
+                  @csrf
+                  @method('DELETE')
+                  <button type="submit" class="btn btn-wo-outline btn-sm text-danger" title="Delete project" aria-label="Delete project {{ $p->name }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                </form>
               @endcan
             </div>
           </div>
@@ -151,7 +158,14 @@
               <td class="text-end">
                 <a href="{{ route('projects.show', $p) }}" class="btn btn-wo-outline btn-sm">Open</a>
                 @can('update', $p)
-                  <a href="{{ route('projects.edit', $p) }}" class="btn btn-wo-outline btn-sm">Edit</a>
+                  <a href="{{ route('projects.edit', $p) }}" class="btn btn-wo-outline btn-sm" title="Edit project" aria-label="Edit project {{ $p->name }}"><i class="ti ti-pencil" aria-hidden="true"></i></a>
+                @endcan
+                @can('delete', $p)
+                  <form method="POST" action="{{ route('projects.destroy', $p) }}" class="d-inline" data-confirm="Delete {{ $p->name }}? This cannot be undone." data-confirm-btn="Yes, delete">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-wo-outline btn-sm text-danger" title="Delete project" aria-label="Delete project {{ $p->name }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                  </form>
                 @endcan
               </td>
             </tr>

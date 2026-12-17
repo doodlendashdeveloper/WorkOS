@@ -36,6 +36,48 @@ class MilestoneService
         return $milestone;
     }
 
+    public function update(Milestone $milestone, array $data, User $actor): Milestone
+    {
+        return DB::transaction(function () use ($milestone, $data, $actor) {
+            $milestone->fill(collect($data)->only([
+                'title', 'owner_id', 'description', 'start_date', 'due_date', 'status',
+            ])->all());
+            $milestone->completed_at = $milestone->status === 'Completed'
+                ? ($milestone->completed_at ?? now())
+                : null;
+            $milestone->save();
+
+            ActivityLog::create([
+                'actor_id' => $actor->id,
+                'event_type' => 'milestone.updated',
+                'subject_type' => Milestone::class,
+                'subject_id' => $milestone->id,
+                'description' => 'Updated milestone "'.$milestone->title.'"',
+                'ip_address' => request()->ip(),
+                'created_at' => now(),
+            ]);
+
+            return $milestone;
+        });
+    }
+
+    public function delete(Milestone $milestone, User $actor): void
+    {
+        DB::transaction(function () use ($milestone, $actor) {
+            ActivityLog::create([
+                'actor_id' => $actor->id,
+                'event_type' => 'milestone.deleted',
+                'subject_type' => Milestone::class,
+                'subject_id' => $milestone->id,
+                'description' => 'Deleted milestone "'.$milestone->title.'"',
+                'ip_address' => request()->ip(),
+                'created_at' => now(),
+            ]);
+
+            $milestone->delete();
+        });
+    }
+
     public function toggle(Milestone $milestone, User $actor): Milestone
     {
         return DB::transaction(function () use ($milestone, $actor) {

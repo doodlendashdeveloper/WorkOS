@@ -19,6 +19,7 @@
       <thead>
         <tr>
           <th>Milestone</th>
+          <th>#</th>
           <th>Project</th>
           <th>Owner</th>
           <th>Due Date</th>
@@ -28,10 +29,13 @@
         </tr>
       </thead>
       <tbody>
+        @php($milestoneSequences = [])
         @forelse($milestones as $m)
           @php($progress = $m->progressPercent())
+          @php($milestoneSequences[$m->project_id] = ($milestoneSequences[$m->project_id] ?? 0) + 1)
           <tr>
             <td class="fw-semibold">{{ $m->title }}</td>
+            <td>{{ $milestoneSequences[$m->project_id] }}</td>
             <td><a href="{{ url('/projects/'.$m->project_id) }}" class="text-primary">{{ $m->project ? $m->project->code.' — '.$m->project->name : '—' }}</a></td>
             <td>{{ $m->owner?->user?->name ?? '—' }}</td>
             <td>{{ optional($m->due_date)->format('Y-m-d') ?? '—' }}</td>
@@ -43,16 +47,26 @@
             </td>
             <td><span class="wo-badge {{ statusBadgeClass($m->status) }}">{{ $m->status }}</span></td>
             <td class="text-end">
-              <form action="{{ url('/milestones/'.$m->id.'/toggle') }}" method="POST" class="d-inline">
-                @csrf
-                <button type="submit" class="btn btn-wo-outline btn-sm">
-                  {{ $m->status === 'Completed' ? 'Reopen' : 'Mark Complete' }}
-                </button>
-              </form>
+              @can('update', $m)
+                <a href="{{ route('milestones.edit', $m) }}" class="btn btn-wo-outline btn-sm" title="Edit milestone" aria-label="Edit milestone {{ $m->title }}"><i class="ti ti-pencil" aria-hidden="true"></i></a>
+                <form action="{{ route('milestones.toggle', $m) }}" method="POST" class="d-inline">
+                  @csrf
+                  <button type="submit" class="btn btn-wo-outline btn-sm">
+                    {{ $m->status === 'Completed' ? 'Reopen' : 'Mark Complete' }}
+                  </button>
+                </form>
+              @endcan
+              @can('delete', $m)
+                <form action="{{ route('milestones.destroy', $m) }}" method="POST" class="d-inline" data-confirm="Delete {{ $m->title }}? This cannot be undone." data-confirm-btn="Yes, delete">
+                  @csrf
+                  @method('DELETE')
+                  <button type="submit" class="btn btn-wo-outline btn-sm text-danger" title="Delete milestone" aria-label="Delete milestone {{ $m->title }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                </form>
+              @endcan
             </td>
           </tr>
         @empty
-          <tr><td colspan="7" class="text-center text-muted py-4">No milestones yet.</td></tr>
+          <tr><td colspan="8" class="text-center text-muted py-4">No milestones yet.</td></tr>
         @endforelse
       </tbody>
     </table>

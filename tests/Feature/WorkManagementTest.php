@@ -90,7 +90,13 @@ it('creates and lists projects', function () {
         ->and($project->manager_id)->toBe($this->adminProfile->id);
 
     $this->actingAs($this->admin)->get('/projects')
-        ->assertOk()->assertSee('Zeus Migration')->assertSee($project->code);
+        ->assertOk()
+        ->assertSee('Zeus Migration')
+        ->assertSee($project->code)
+        ->assertSee('modal-dialog modal-lg', false)
+        ->assertSee('quickProjectMembersSelectAll', false)
+        ->assertSee('quickProjectMembersClearAll', false)
+        ->assertSee('assets/theme/plugins/select2/js/select2.min.js', false);
 });
 
 it('shows a project workspace with tasks, milestones and files tabs', function () {
@@ -122,7 +128,11 @@ it('edits project details and synchronizes team members without resetting join d
     ]);
 
     $this->actingAs($this->admin)->get(route('projects.edit', $project))
-        ->assertOk()->assertSee('Edit Project')->assertSee('Team members');
+        ->assertOk()
+        ->assertSee('Edit Project')
+        ->assertSee('Team members')
+        ->assertSee('assets/theme/plugins/select2/js/select2.min.js', false)
+        ->assertSee('Select team members', false);
 
     $this->actingAs($this->admin)->put(route('projects.update', $project), [
         'name' => 'Apollo Updated',
@@ -145,6 +155,33 @@ it('denies project editing to users without project update permission', function
     $project = wmProject();
 
     $this->actingAs($user)->get(route('projects.edit', $project))->assertForbidden();
+});
+
+it('allows super admins to delete projects and cascades project milestones', function () {
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+    $milestone = Milestone::create([
+        'project_id' => $project->id,
+        'title' => 'Will be removed with project',
+        'status' => 'In Progress',
+    ]);
+
+    $this->actingAs($this->admin)->get(route('projects.show', $project))
+        ->assertOk()->assertSee('Delete Project');
+
+    $this->actingAs($this->admin)->delete(route('projects.destroy', $project))
+        ->assertRedirect('/projects');
+
+    expect(Project::find($project->id))->toBeNull()
+        ->and(Milestone::find($milestone->id))->toBeNull();
+});
+
+it('denies project deletion without permission', function () {
+    [$user] = wmUser('Employee');
+    $project = wmProject();
+
+    $this->actingAs($user)->delete(route('projects.destroy', $project))->assertForbidden();
+
+    expect(Project::find($project->id))->not->toBeNull();
 });
 
 it('creates a project with multiple team members', function () {
@@ -360,6 +397,103 @@ it('denies milestone creation in a project the user cannot access', function () 
     ])->assertForbidden();
 
     expect(Milestone::where('title', 'Out-of-scope milestone')->exists())->toBeFalse();
+});
+
+it('edits milestones and preserves their project sequence', function () {
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+    $milestone = Milestone::create([
+        'project_id' => $project->id,
+        'title' => 'Original milestone',
+        'status' => 'In Progress',
+        'position' => 4,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('milestones.edit', [
+        'milestone' => $milestone,
+        'return_to_project' => 1,
+    ]))->assertOk()->assertSee('Edit Milestone');
+
+    $this->actingAs($this->admin)->put(route('milestones.update', $milestone), [
+        'title' => 'Updated milestone',
+        'owner_id' => '',
+        'status' => 'Completed',
+        'due_date' => '2026-04-15',
+        'return_to_project' => '1',
+    ])->assertRedirect(route('projects.show', ['project' => $project, 'tab' => 'milestones']));
+
+    $updatedMilestone = $milestone->fresh();
+    expect($updatedMilestone->title)->toBe('Updated milestone')
+        ->and($updatedMilestone->status)->toBe('Completed')
+        ->and($updatedMilestone->completed_at)->not->toBeNull()
+        ->and($updatedMilestone->position)->toBe(4);
+});
+
+it('denies milestone editing without update permission', function () {
+    [$user] = wmUser('Employee');
+    $project = wmProject();
+    $milestone = Milestone::create([
+        'project_id' => $project->id,
+        'title' => 'Protected milestone',
+        'status' => 'In Progress',
+    ]);
+
+    $this->actingAs($user)->get(route('milestones.edit', $milestone))->assertForbidden();
+    $this->actingAs($user)->put(route('milestones.update', $milestone), [
+        'title' => 'Unauthorized change',
+        'status' => 'Completed',
+    ])->assertForbidden();
+
+    expect($milestone->fresh()->title)->toBe('Protected milestone');
+});
+
+it('allows super admins to delete milestones from project workspaces', function () {
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+    $milestone = Milestone::create([
+        'project_id' => $project->id,
+        'title' => 'Milestone to delete',
+        'status' => 'In Progress',
+    ]);
+
+    $this->actingAs($this->admin)->get("/projects/{$project->id}?tab=milestones")
+        ->assertOk()->assertSee('Delete Milestone to delete');
+
+    $this->actingAs($this->admin)->delete(route('milestones.destroy', $milestone), [
+        'return_to_project' => '1',
+    ])->assertRedirect(route('projects.show', ['project' => $project, 'tab' => 'milestones']));
+
+    expect(Milestone::find($milestone->id))->toBeNull();
+});
+
+it('denies milestone deletion without delete permission', function () {
+    [$user] = wmUser('Employee');
+    $project = wmProject();
+    $milestone = Milestone::create([
+        'project_id' => $project->id,
+        'title' => 'Protected milestone',
+        'status' => 'In Progress',
+    ]);
+
+    $this->actingAs($user)->get('/milestones')
+        ->assertOk()->assertDontSee('Delete Protected milestone');
+    $this->actingAs($user)->delete(route('milestones.destroy', $milestone))->assertForbidden();
+
+    expect($milestone->fresh())->not->toBeNull();
+});
+
+it('shows project milestones in their saved sequence', function () {
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+    Milestone::create(['project_id' => $project->id, 'title' => 'Second in sequence', 'position' => 2]);
+    Milestone::create(['project_id' => $project->id, 'title' => 'First in sequence', 'position' => 1]);
+
+    $projectResponse = $this->actingAs($this->admin)->get("/projects/{$project->id}?tab=milestones")
+        ->assertOk()->assertSee('First in sequence')->assertSee('Second in sequence');
+    $projectHtml = $projectResponse->getContent();
+    expect(strpos($projectHtml, 'First in sequence'))->toBeLessThan(strpos($projectHtml, 'Second in sequence'));
+
+    $globalResponse = $this->actingAs($this->admin)->get('/milestones')
+        ->assertOk()->assertSee('First in sequence')->assertSee('Second in sequence');
+    $globalHtml = $globalResponse->getContent();
+    expect(strpos($globalHtml, 'First in sequence'))->toBeLessThan(strpos($globalHtml, 'Second in sequence'));
 });
 
 // ==================== Files ====================

@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="{{ asset('assets/theme/plugins/tabler-icons/tabler-icons.min.css') }}?v={{ filemtime(public_path('assets/theme/plugins/tabler-icons/tabler-icons.min.css')) }}">
   <link rel="stylesheet" href="{{ asset('assets/theme/plugins/simplebar/simplebar.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/theme/plugins/sweetalert2/sweetalert2.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/theme/plugins/select2/css/select2.min.css') }}">
+  @stack('styles')
   <link rel="stylesheet" href="{{ asset('assets/theme/css/style.css') }}?v={{ filemtime(public_path('assets/theme/css/style.css')) }}">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}?v={{ filemtime(public_path('assets/css/workos.css')) }}">
@@ -41,6 +43,7 @@
 <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('assets/theme/plugins/simplebar/simplebar.min.js') }}"></script>
 <script src="{{ asset('assets/theme/js/script.js') }}"></script>
+<script src="{{ asset('assets/theme/plugins/select2/js/select2.min.js') }}"></script>
 <script src="{{ asset('assets/theme/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 @php
   $woFlash = [

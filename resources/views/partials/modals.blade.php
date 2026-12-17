@@ -86,7 +86,7 @@
 <!-- Quick Create Project Modal -->
 @can('create', \App\Models\Projects\Project::class)
 <div class="modal fade" id="quickProjectModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <form class="modal-content" action="{{ url('/projects') }}" method="POST">
       @csrf
       <input type="hidden" name="status" id="quickProjectStatus" value="Planning">
@@ -127,12 +127,16 @@
             <div class="col-12">
               <label class="form-label">Team members</label>
               <input type="hidden" name="member_ids[]" value="">
-              <select name="member_ids[]" class="form-select" multiple size="4" aria-label="Project team members">
+              <div class="d-flex gap-2 mb-2">
+                <button type="button" class="btn btn-wo-outline btn-sm" id="quickProjectMembersSelectAll">Select all</button>
+                <button type="button" class="btn btn-wo-outline btn-sm" id="quickProjectMembersClearAll">Clear all</button>
+              </div>
+              <select id="quickProjectMembers" name="member_ids[]" class="form-select" multiple aria-describedby="quickProjectMembersHelp">
                 @foreach($allEmployees as $e)
                   <option value="{{ $e->id }}">{{ $e->user?->name ?? $e->employee_code }}</option>
                 @endforeach
               </select>
-              <div class="form-text">The project manager is always included in the team.</div>
+              <div id="quickProjectMembersHelp" class="form-text">Search and select team members. The project manager is always included in the team.</div>
             </div>
           @endif
         </div>
@@ -167,4 +171,30 @@
     </form>
   </div>
 </div>
+@push('scripts')
+<script>
+$(function () {
+  var $teamMembers = $('#quickProjectMembers');
+  if (!$teamMembers.length) return;
+
+  $teamMembers.select2({
+    closeOnSelect: false,
+    dropdownParent: $('#quickProjectModal'),
+    placeholder: 'Select team members',
+    width: '100%'
+  });
+
+  $('#quickProjectMembersSelectAll').on('click', function () {
+    var employeeIds = $teamMembers.find('option').map(function () {
+      return this.value;
+    }).get();
+    $teamMembers.val(employeeIds).trigger('change');
+  });
+
+  $('#quickProjectMembersClearAll').on('click', function () {
+    $teamMembers.val(null).trigger('change');
+  });
+});
+</script>
+@endpush
 @endcan

@@ -139,6 +139,15 @@ class ProjectController extends Controller
         return redirect()->route('projects.show', $project)->with('success', 'Project updated.');
     }
 
+    public function destroy(Project $project): RedirectResponse
+    {
+        $this->authorize('delete', $project);
+
+        $project->delete();
+
+        return redirect('/projects')->with('success', 'Project deleted.');
+    }
+
     public function show(Project $project, Request $request): View
     {
         $this->authorize('view', $project);
@@ -151,7 +160,11 @@ class ProjectController extends Controller
             ->withCount('subtasks')
             ->latest()
             ->get();
-        $projectMilestones = $project->milestones()->with(['owner.user'])->orderBy('position')->get();
+        $projectMilestones = $project->milestones()
+            ->with(['owner.user'])
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
         $projectFiles = $project->files()->with('uploadedBy.user')->latest()->limit(8)->get();
         $projectEvents = $project->calendarEvents()->latest('start_at')->limit(10)->get();
         $projectActivity = \App\Models\ActivityTimeline\ActivityLog::with('actor')

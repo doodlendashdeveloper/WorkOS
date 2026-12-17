@@ -108,3 +108,15 @@
   </div>
 </form>
 @endsection
+
+@push('scripts')
+<script>
+$(function () {
+  $('#projectMembers').select2({
+    closeOnSelect: false,
+    placeholder: 'Select team members',
+    width: '100%'
+  });
+});
+</script>
+@endpush
