@@ -4,7 +4,7 @@
     <form class="modal-content" action="{{ url('/tasks') }}" method="POST">
       @csrf
       <div class="modal-header">
-        <h5 class="modal-title fw-semibold fs-6">Create New Task</h5>
+        <h5 class="modal-title fw-semibold">Create New Task</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
@@ -84,7 +84,7 @@
       @csrf
       <input type="hidden" name="status" id="quickProjectStatus" value="Planning">
       <div class="modal-header">
-        <h5 class="modal-title fw-semibold fs-6">Create New Project</h5>
+        <h5 class="modal-title fw-semibold">Create New Project</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">

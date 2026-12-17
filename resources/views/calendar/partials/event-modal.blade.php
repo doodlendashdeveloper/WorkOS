@@ -4,7 +4,7 @@
       @csrf
       <input type="hidden" name="_method" value="POST">
       <input type="hidden" name="view" value="{{ $view }}">
-      <div class="modal-header"><h5 class="modal-title fw-semibold fs-6" id="eventFormTitle">Schedule Event</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title fw-semibold" id="eventFormTitle">Schedule Event</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
         @if($errors->any())
           <div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>
