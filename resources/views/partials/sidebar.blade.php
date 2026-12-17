@@ -172,6 +172,11 @@
               <i class="ti ti-report-analytics"></i><span>Reports &amp; Analytics</span>
             </a>
           </li>
+          <li class="{{ $navStarts('/analytics') ? 'active' : '' }}">
+            <a href="{{ url('/analytics') }}" class="{{ $navStarts('/analytics') ? 'active' : '' }}">
+              <i class="ti ti-chart-dots"></i><span>Analytics</span>
+            </a>
+          </li>
 
           @php($canAdmin = $authUser && $authUser->can('users.view'))
           @if($canAdmin || ($authUser && $authUser->can('roles.view')) || $isAdmin)
