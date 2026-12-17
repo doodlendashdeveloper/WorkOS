@@ -10,8 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class PerformanceReview extends Model
 {
     protected $fillable = [
-        'employee_id', 'reviewer_id', 'kpi_score_id', 'period_id',
+        'employee_id', 'reviewer_id', 'kpi_score_id', 'period_id', 'cycle_id',
         'rating', 'strengths', 'areas_for_improvement', 'status', 'finalized_at',
+        'self_assessment', 'criteria_scores', 'manager_feedback', 'recommendations',
+        'self_assessment_at', 'manager_review_at',
     ];
 
     protected function casts(): array
@@ -19,7 +21,16 @@ class PerformanceReview extends Model
         return [
             'rating' => 'decimal:2',
             'finalized_at' => 'datetime',
+            'self_assessment_at' => 'datetime',
+            'manager_review_at' => 'datetime',
+            'self_assessment' => 'array',
+            'criteria_scores' => 'array',
         ];
+    }
+
+    public function cycle(): BelongsTo
+    {
+        return $this->belongsTo(PerformanceReviewCycle::class, 'cycle_id');
     }
 
     public function employee(): BelongsTo

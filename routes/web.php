@@ -108,11 +108,21 @@ Route::post('/api/timer/pause', [TimerController::class, 'pause']);
 Route::post('/api/timer/stop', [TimerController::class, 'stop']);
 
 // ==================== Performance ====================
-Route::get('/kpis', [PerformanceController::class, 'kpis']);
-Route::post('/kpis', [PerformanceController::class, 'storeKpi']);
-Route::get('/reviews', [PerformanceController::class, 'reviews']);
-Route::post('/reviews', [PerformanceController::class, 'storeReview']);
+Route::get('/kpis', [\App\Http\Controllers\KpiController::class, 'index']);
+Route::post('/kpis/templates', [\App\Http\Controllers\KpiController::class, 'storeTemplate']);
+Route::post('/kpis/periods', [\App\Http\Controllers\KpiController::class, 'storePeriod']);
+Route::post('/kpis/calculate', [\App\Http\Controllers\KpiController::class, 'calculate']);
+Route::post('/kpis/actuals', [\App\Http\Controllers\KpiController::class, 'updateActual']);
+Route::post('/kpis/approve', [\App\Http\Controllers\KpiController::class, 'approve']);
+Route::get('/reviews', [\App\Http\Controllers\ReviewController::class, 'index']);
+Route::post('/reviews/cycles', [\App\Http\Controllers\ReviewController::class, 'storeCycle']);
+Route::post('/reviews/cycles/{cycle}/status', [\App\Http\Controllers\ReviewController::class, 'setCycleStatus']);
+Route::post('/reviews/{review}/self-assess', [\App\Http\Controllers\ReviewController::class, 'selfAssess']);
+Route::post('/reviews/{review}/manager-review', [\App\Http\Controllers\ReviewController::class, 'managerReview']);
+Route::post('/reviews/{review}/finalize', [\App\Http\Controllers\ReviewController::class, 'finalize']);
+Route::post('/reviews/{review}/comments', [\App\Http\Controllers\ReviewController::class, 'storeComment']);
 Route::get('/reports', [PerformanceController::class, 'reports']);
+Route::get('/analytics', [PerformanceController::class, 'analytics']);
 Route::get('/reports/export', [PerformanceController::class, 'exportReports']);
 
 // ==================== Files, Calendar, Notes, Messages ====================

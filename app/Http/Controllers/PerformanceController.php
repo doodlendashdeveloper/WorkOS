@@ -84,39 +84,81 @@ class PerformanceController extends Controller
         return redirect('/reviews');
     }
 
-    public function reports(Request $request, WorkOSStore $store)
+    public function reports(Request $request, WorkOSStore $store, \App\Services\WorkforceReportService $reports)
     {
-        $department = $request->query('department', 'All');
-        $range = $request->query('range', '30d');
+        $type = $request->query('type', 'employees');
+        $filters = [
+            'department' => $request->query('department'),
+            'employee' => $request->query('employee') ? (int) $request->query('employee') : null,
+            'project' => $request->query('project') ? (int) $request->query('project') : null,
+            'from' => $request->query('from'),
+            'to' => $request->query('to'),
+        ];
 
         return view('reports.index', [
             'title' => 'Reports & Analytics',
             'breadcrumbs' => [['label' => 'Performance'], ['label' => 'Reports & Analytics']],
-            'departments' => $store->data['departments'] ?? [],
-            'projects' => array_values(array_filter($store->data['projects'] ?? [], fn ($p) => $department === 'All' || ($p['department'] ?? null) === $department)),
-            'kpis' => array_values(array_filter($store->data['kpis'] ?? [], fn ($k) => $department === 'All' || ($k['department'] ?? null) === $department)),
-            'employees' => $store->data['employees'] ?? [],
-            'filters' => ['department' => $department, 'range' => $range],
+            'departments' => \App\Models\Organization\Department::orderBy('name')->get(),
+            'employees' => \App\Models\Organization\EmployeeProfile::with('user')->orderBy('id')->get(),
+            'projects' => \App\Models\Projects\Project::orderBy('name')->get(['id', 'name']),
+            'reportTypes' => \App\Services\WorkforceReportService::TYPES,
+            'report' => $reports->report($type, array_filter($filters)),
+            'type' => $type,
+            'filters' => $filters,
         ]);
     }
 
-    public function exportReports(WorkOSStore $store)
+    public function analytics(\App\Services\WorkforceAnalyticsService $analytics)
     {
-        $rows = [['Code', 'Project', 'Department', 'Status', 'Priority', 'Progress %', 'Due Date']];
-        foreach ($store->data['projects'] ?? [] as $p) {
-            $rows[] = [
-                $p['code'] ?? '', $p['name'] ?? '', $p['department'] ?? '',
-                $p['status'] ?? '', $p['priority'] ?? '', $p['progress'] ?? '', $p['dueDate'] ?? '',
-            ];
+        return view('analytics.index', [
+            'title' => 'Workforce Analytics',
+            'breadcrumbs' => [['label' => 'Performance'], ['label' => 'Analytics']],
+            'overview' => $analytics->overview(),
+            'productivity' => $analytics->productivity(12),
+            'kpi' => $analytics->kpiAnalytics(),
+            'performance' => $analytics->performanceAnalytics(),
+            'workload' => $analytics->workload(10),
+            'activity' => $analytics->activityAnalytics(30),
+        ]);
+    }
+
+    public function exportReports(Request $request, \App\Services\WorkforceReportService $reports)
+    {
+        $type = $request->query('type', 'employees');
+        $filters = [
+            'department' => $request->query('department'),
+            'employee' => $request->query('employee') ? (int) $request->query('employee') : null,
+            'project' => $request->query('project') ? (int) $request->query('project') : null,
+            'from' => $request->query('from'),
+            'to' => $request->query('to'),
+        ];
+
+        $r = $reports->report($type, array_filter($filters));
+        $rows = [array_merge(['#'], $r['columns'])];
+        foreach ($r['rows'] as $i => $row) {
+            $rows[] = array_merge([$i + 1], $row);
         }
+        // Header block: company, title, generated, period, filters
+        $meta = [
+            ['WorkOS — Workforce Report'],
+            ['Report', $r['title']],
+            ['Generated', now()->format('Y-m-d H:i')],
+            ['Period', trim(($filters['from'] ?? '…').' to '.($filters['to'] ?? '…'))],
+            [],
+        ];
+        foreach ($r['summary'] as $k => $v) {
+            $meta[] = [$k, $v];
+        }
+        $meta[] = [];
+
         $csv = implode("\n", array_map(
             fn ($r) => implode(',', array_map(fn ($v) => '"'.str_replace('"', '""', (string) $v).'"', $r)),
-            $rows
+            array_merge($meta, $rows)
         ));
 
         return response($csv, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="workos-analytics-report.csv"',
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="workos-'.\Illuminate\Support\Str::slug($r['title']).'-'.now()->format('Ymd-His').'.csv"',
         ]);
     }
 }
