@@ -90,7 +90,7 @@
             <span class="wo-badge {{ ($ev['type'] ?? '') === 'Leave' ? 'wo-badge-warning' : (($ev['type'] ?? '') === 'Milestone' ? 'wo-badge-success' : (($ev['type'] ?? '') === 'Deadline' ? 'wo-badge-danger' : 'wo-badge-primary')) }}">{{ $ev['type'] }}</span>
             @if(($ev['source'] ?? null) === 'event' && ($ev['editable'] ?? false))
               <button type="button" class="btn btn-wo-outline btn-sm py-0 px-2" style="font-size: 11px;" onclick="openEditEvent({{ $ev['eventId'] }})"><i class="ti ti-pencil"></i></button>
-              <form action="{{ url('/calendar/'.$ev['eventId']) }}" method="POST" onsubmit="return confirm('Delete this event?');">
+              <form action="{{ url('/calendar/'.$ev['eventId']) }}" method="POST" data-confirm="Delete this event?" data-confirm-btn="Yes, delete">
                 @csrf @method('DELETE')
                 <input type="hidden" name="view" value="{{ $view }}">
                 <button type="submit" class="btn btn-wo-outline btn-sm py-0 px-2 text-danger" style="font-size: 11px;"><i class="ti ti-trash"></i></button>

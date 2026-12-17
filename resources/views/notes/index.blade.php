@@ -74,12 +74,12 @@
                     @endif
                     @if($n['canDelete'] ?? false)
                       <li><hr class="dropdown-divider"></li>
-                      <li><form action="{{ url('/notes/'.$n['id']) }}" method="POST" class="m-0" onsubmit="return confirm('Move this note to trash?');">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-2"></i>Delete</button></form></li>
+                      <li><form action="{{ url('/notes/'.$n['id']) }}" method="POST" class="m-0" data-confirm="Move this note to trash?" data-confirm-btn="Yes, delete">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-2"></i>Delete</button></form></li>
                     @endif
                   @else
                     <li><form action="{{ url('/notes/'.$n['id'].'/restore') }}" method="POST" class="m-0">@csrf<button type="submit" class="dropdown-item"><i class="ti ti-restore me-2"></i>Restore</button></form></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><form action="{{ url('/notes/'.$n['id'].'/force') }}" method="POST" class="m-0" onsubmit="return confirm('Permanently delete this note? This cannot be undone.');">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-2"></i>Delete Forever</button></form></li>
+                    <li><form action="{{ url('/notes/'.$n['id'].'/force') }}" method="POST" class="m-0" data-confirm="Permanently delete this note? This cannot be undone." data-confirm-btn="Yes, delete forever">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-2"></i>Delete Forever</button></form></li>
                   @endif
                 </ul>
               </div>
@@ -214,7 +214,7 @@
       const n = JSON.parse(btn.dataset.note);
       titleEl.textContent = 'Edit Notes';
       submitBtn.textContent = 'Save Changes';
-      form.action = `/notes/${n.id}/update`;
+      form.action = `{{ url('/notes') }}/${n.id}/update`;
       form.method = 'POST';
       fillForm(n);
       new bootstrap.Modal(modalEl).show();
@@ -252,14 +252,14 @@
             `</span>`).join('')
         : '<span class="text-muted small">Not shared with anyone yet.</span>';
       const shareForm = document.getElementById('viewNoteShareForm');
-      if (shareForm) shareForm.action = `/notes/${n.id}/shares`;
+      if (shareForm) shareForm.action = `{{ url('/notes') }}/${n.id}/shares`;
       new bootstrap.Modal(document.getElementById('viewNoteModal')).show();
     });
   });
 
   window.removeNoteShare = async function (noteId, shareId) {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-    const res = await fetch(`/notes/${noteId}/shares/${shareId}`, {
+    const res = await fetch(`{{ url('/notes') }}/${noteId}/shares/${shareId}`, {
       method: 'DELETE',
       headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
     });

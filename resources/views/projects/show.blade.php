@@ -297,7 +297,18 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     document.querySelectorAll('#projectKanban .pboard-col').forEach((col) => {
       const el = col.querySelector('.pboard-count');
-      if (el) el.textContent = String(col.querySelectorAll('.pk-task:not([style*="display: none"])').length).padStart(2, '0');
+      const visible = col.querySelectorAll('.pk-task:not([style*="display: none"])').length;
+      if (el) el.textContent = String(visible).padStart(2, '0');
+      const list = col.querySelector('.pboard-list');
+      let empty = list.querySelector('.pboard-empty');
+      if (visible === 0 && !empty) {
+        empty = document.createElement('div');
+        empty.className = 'pboard-empty';
+        empty.textContent = 'No tasks';
+        list.appendChild(empty);
+      } else if (visible > 0 && empty) {
+        empty.remove();
+      }
     });
   }
   [search, priority, assignee, overdueOnly].forEach((el) => el.addEventListener('input', apply));
@@ -327,7 +338,7 @@ document.addEventListener('DOMContentLoaded', function () {
       list.appendChild(card);
       apply();
 
-      const res = await fetch(`/api/tasks/${card.dataset.taskId}/status`, {
+      const res = await fetch(`{{ url('/api/tasks') }}/${card.dataset.taskId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
         body: JSON.stringify({ status: col.dataset.status })

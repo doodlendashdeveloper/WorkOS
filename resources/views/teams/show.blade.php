@@ -16,7 +16,6 @@
   </div>
 </div>
 
-@if(session('success'))<div class="alert alert-success py-2 small">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>@endif
 
 <div class="row g-3">
@@ -75,7 +74,7 @@
                 <td class="text-end">
                   @can('manageMembers', $team)
                     @if($m->id !== $team->lead_id)
-                      <form method="POST" action="{{ url('/teams/'.$team->id.'/members/'.$m->id) }}" onsubmit="return confirm('Remove {{ $m->user?->name }} from team?')">
+                      <form method="POST" action="{{ url('/teams/'.$team->id.'/members/'.$m->id) }}" data-confirm="Remove {{ $m->user?->name }} from team?" data-confirm-btn="Yes, remove">
                         @csrf @method('DELETE')
                         <button class="btn btn-sm btn-wo-outline text-danger"><i class="ti ti-user-minus"></i></button>
                       </form>

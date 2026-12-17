@@ -7,7 +7,6 @@
 @section('content')
 @include('settings._tabs')
 
-@if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
 
 <form method="POST" action="{{ route('settings.notifications.update') }}">
@@ -84,7 +83,7 @@
 
   <div class="d-flex gap-2 mt-3">
     <button type="submit" class="btn btn-primary px-4">Save Changes</button>
-    <button type="button" class="btn btn-light" onclick="if(confirm('Reset all notification preferences to defaults?')){document.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=c.defaultChecked)}">Reset to Default</button>
+    <button type="button" class="btn btn-light" onclick="woConfirm({title:'Reset preferences?',text:'Reset all notification preferences to defaults?',confirmText:'Yes, reset'}).then(ok=>{if(ok)document.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=c.defaultChecked)})">Reset to Default</button>
   </div>
 </form>
 @endsection

@@ -2,7 +2,7 @@
 
 namespace App\Models\ActivityTimeline;
 
-use App\Models\User;
+use App\Models\Organization\EmployeeProfile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -23,7 +23,12 @@ class ActivityLog extends Model
 
     public function actor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'actor_id');
+        return $this->belongsTo(EmployeeProfile::class, 'actor_id');
+    }
+
+    public function getModuleAttribute(): string
+    {
+        return app(\App\Services\ActivityLogService::class)->moduleOf($this->event_type);
     }
 
     public function subject(): MorphTo

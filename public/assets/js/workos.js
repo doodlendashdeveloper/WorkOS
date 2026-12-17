@@ -1,5 +1,6 @@
 (function () {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const appUrl = document.querySelector('meta[name="app-url"]')?.getAttribute('content') || '';
   const apiHeaders = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' };
 
   // 1. Theme persistence (WorkOS token + CRMS template data-bs-theme)
@@ -77,7 +78,7 @@
         }
         searchTimeout = setTimeout(async () => {
           try {
-            const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+            const res = await fetch(`${appUrl}/api/search?q=${encodeURIComponent(q)}`);
             const data = await res.json();
             if (!data.results.length) {
               searchResults.innerHTML = '<div class="p-3 text-muted small">No matching records found.</div>';
@@ -86,7 +87,7 @@
                 .map(
                   (r) => `
                   <a href="${r.href}" class="d-flex align-items-center gap-2 px-3 py-2 border-bottom text-decoration-none" style="color: var(--wo-text); border-color: var(--wo-border) !important;">
-                    <i class="bi ${r.icon} text-primary"></i>
+                    <i class="ti ${r.icon}"></i>
                     <div class="flex-grow-1 text-truncate">
                       <div class="fw-medium small text-truncate">${r.title}</div>
                       <div class="text-muted" style="font-size: 11px;">${r.type} · ${r.meta}</div>
@@ -135,7 +136,7 @@
 
   // 5. Timer controls (topbar & time-tracking page)
   window.workosTimerAction = async function (action, taskId, description) {
-    const res = await fetch(`/api/timer/${action}`, {
+    const res = await fetch(`${appUrl}/api/timer/${action}`, {
       method: 'POST',
       headers: apiHeaders,
       body: JSON.stringify({ taskId, description })
@@ -145,7 +146,62 @@
 
   // 6. Mark notifications read
   window.markNotificationsRead = async function () {
-    await fetch('/api/notifications/read-all', { method: 'POST', headers: apiHeaders });
+    await fetch(`${appUrl}/api/notifications/read-all`, { method: 'POST', headers: apiHeaders });
     document.querySelectorAll('.wo-notif-dot, .wo-notif-unread-badge').forEach((el) => el.remove());
   };
+
+  // 7. SweetAlert2 toasts + confirmations (submission feedback = toast, destructive actions = swal)
+  window.woToast = function (message, type) {
+    type = type || 'success';
+    if (!window.Swal) {
+      if (type === 'error') window.alert(message);
+      return;
+    }
+    window.Swal.fire({
+      icon: type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'success',
+      title: message,
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 3500,
+      timerProgressBar: true,
+    });
+  };
+
+  window.woConfirm = function (opts) {
+    opts = opts || {};
+    if (!window.Swal) return Promise.resolve(window.confirm(opts.text || opts.title || 'Are you sure?'));
+    return window.Swal.fire({
+      icon: opts.icon || 'warning',
+      title: opts.title || 'Are you sure?',
+      text: opts.text || '',
+      showCancelButton: true,
+      confirmButtonText: opts.confirmText || 'Yes, proceed',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#E41F07',
+      reverseButtons: true,
+    }).then((r) => r.isConfirmed);
+  };
+
+  // Intercept any <form data-confirm="..."> submission with a SweetAlert confirm.
+  document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || !form.dataset || !form.dataset.confirm) return;
+    if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
+    e.preventDefault();
+    window.woConfirm({
+      title: 'Please confirm',
+      text: form.dataset.confirm,
+      confirmText: form.dataset.confirmBtn || 'Yes, proceed',
+    }).then((ok) => {
+      if (ok) { form.dataset.confirmed = '1'; form.requestSubmit(); }
+    });
+  });
+
+  // Flash messages -> toasts
+  if (window.WORKOS_FLASH) {
+    ['success', 'error', 'warning', 'info'].forEach((k) => {
+      if (window.WORKOS_FLASH[k]) window.woToast(window.WORKOS_FLASH[k], k === 'error' ? 'error' : k === 'warning' ? 'warning' : 'success');
+    });
+  }
 })();

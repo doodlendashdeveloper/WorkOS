@@ -14,7 +14,6 @@
   </div>
 </div>
 
-@if(session('success'))<div class="alert alert-success py-2 small">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>@endif
 
 @foreach($roles as $role)
@@ -33,7 +32,7 @@
         @endcan
         @can('roles.delete')
           @if($role->users_count === 0 && ! in_array($role->name, ['Super Admin'], true))
-            <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" onsubmit="return confirm('Delete role {{ $role->name }}?')">@csrf @method('DELETE')<button class="btn btn-sm btn-wo-outline text-danger" title="Delete"><i class="ti ti-trash"></i></button></form>
+            <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" data-confirm="Delete role {{ $role->name }}?" data-confirm-btn="Yes, delete">@csrf @method('DELETE')<button class="btn btn-sm btn-wo-outline text-danger" title="Delete"><i class="ti ti-trash"></i></button></form>
           @endif
         @endcan
       </div>

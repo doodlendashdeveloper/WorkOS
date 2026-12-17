@@ -73,19 +73,69 @@ class AdminController extends Controller
         return redirect('/admin/settings?saved=1');
     }
 
-    public function activityLogs(Request $request, WorkOSStore $store)
+    public function activityLogs(Request $request)
     {
-        $moduleFilter = $request->query('module', 'All');
-        $logs = array_values(array_filter(
-            $store->data['activityLogs'] ?? [],
-            fn ($l) => $moduleFilter === 'All' || ($l['module'] ?? null) === $moduleFilter
-        ));
+        $query = \App\Models\ActivityTimeline\ActivityLog::with('actor.user')
+            ->latest('created_at');
+
+        // Module filter — event_type is "<domain>.<action>", match its prefix
+        if ($request->filled('module') && $request->query('module') !== 'All') {
+            $prefixMap = [
+                'Authentication' => 'auth', 'Administration' => null, 'Employees' => 'employee',
+                'Organization' => null, 'Tasks' => 'task', 'Kanban' => 'kanban', 'Projects' => null,
+                'Attendance' => null, 'Time Tracking' => 'time', 'File Manager' => null,
+                'Performance' => null, 'Messages' => 'message', 'Notes' => 'note',
+                'Calendar' => 'calendar', 'Reports' => 'report', 'General' => null,
+            ];
+            $prefix = $prefixMap[$request->query('module')] ?? null;
+            if (is_string($prefix)) {
+                $query->where('event_type', 'like', $prefix.'.%');
+            } else {
+                // Multi-prefix modules: match any of their domains
+                $multi = [
+                    'Administration' => ['user', 'role', 'permission', 'setting', 'notification'],
+                    'Organization' => ['department', 'team', 'employee'],
+                    'Attendance' => ['attendance', 'leave'],
+                    'File Manager' => ['file', 'folder'],
+                    'Performance' => ['kpi', 'review'],
+                    'Projects' => ['project', 'milestone'],
+                ][$request->query('module')] ?? [];
+                $query->where(function ($w) use ($multi) {
+                    foreach ($multi as $p) {
+                        $w->orWhere('event_type', 'like', $p.'.%');
+                    }
+                });
+            }
+        }
+
+        // Actor filter
+        if ($request->filled('actor')) {
+            $query->where('actor_id', $request->integer('actor'));
+        }
+
+        // Free-text search across description/event_type
+        if ($request->filled('q')) {
+            $s = '%'.$request->query('q').'%';
+            $query->where(fn ($w) => $w->where('description', 'like', $s)->orWhere('event_type', 'like', $s));
+        }
+
+        // Date range
+        if ($request->filled('from')) {
+            $query->whereDate('created_at', '>=', $request->date('from'));
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('created_at', '<=', $request->date('to'));
+        }
+
+        $logs = $query->paginate(30)->withQueryString();
 
         return view('admin.activity-logs', [
             'title' => 'Activity Logs',
             'breadcrumbs' => [['label' => 'Administration'], ['label' => 'Activity Logs']],
             'logs' => $logs,
-            'moduleFilter' => $moduleFilter,
+            'filters' => $request->only(['module', 'actor', 'q', 'from', 'to']),
+            'actors' => \App\Models\Organization\EmployeeProfile::with('user')->orderBy('id')->get(['id', 'user_id']),
+            'modules' => ['All', 'Authentication', 'Administration', 'Employees', 'Organization', 'Tasks', 'Kanban', 'Projects', 'Attendance', 'Time Tracking', 'File Manager', 'Performance', 'Messages', 'Notes', 'Calendar', 'Reports', 'General'],
         ]);
     }
 }

@@ -31,8 +31,6 @@
   </div>
 </div>
 
-@if(session('success'))<div class="alert alert-success py-2 small">{{ session('success') }}</div>@endif
-
 <div class="row g-3">
   <div class="col-lg-8">
     <div class="wo-card mb-3">
