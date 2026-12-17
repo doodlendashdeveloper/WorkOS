@@ -18,6 +18,7 @@ use App\Policies\TaskPolicy;
 use App\Policies\TeamPolicy;
 use App\Policies\UserPolicy;
 use App\Support\WorkOSStore;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -38,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::useBootstrapFive();
+
         // Keep indexed/varchar columns within the 1000-byte InnoDB key limit
         // on MySQL/MariaDB builds with the legacy index length (utf8mb4 = 4 bytes/char).
         Schema::defaultStringLength(191);

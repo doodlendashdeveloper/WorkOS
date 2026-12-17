@@ -1855,7 +1855,7 @@ body.sidebar-collapsed .wo-nav-link.active::before {
   gap: 12px;
   overflow-x: auto;
   padding: 14px;
-  background: var(--wo-surface-subtle);
+  /* background: var(--wo-surface-subtle); */
   align-items: stretch;
   min-height: 420px;
 }

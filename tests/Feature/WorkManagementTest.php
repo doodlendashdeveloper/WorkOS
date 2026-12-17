@@ -99,6 +99,21 @@ it('creates and lists projects', function () {
         ->assertSee('assets/theme/plugins/select2/js/select2.min.js', false);
 });
 
+it('renders project pagination with Bootstrap markup', function () {
+    foreach (range(1, 13) as $number) {
+        wmProject([
+            'name' => 'Paginated Project '.$number,
+            'code' => 'WOS-PAGE-'.$number,
+        ]);
+    }
+
+    $this->actingAs($this->admin)->get('/projects')
+        ->assertOk()
+        ->assertSee('<ul class="pagination">', false)
+        ->assertSee('class="page-link"', false)
+        ->assertDontSee('flex items-center justify-between', false);
+});
+
 it('shows a project workspace with tasks, milestones and files tabs', function () {
     $project = wmProject(['manager_id' => $this->adminProfile->id]);
     wmTask(['project_id' => $project->id]);
