@@ -225,18 +225,18 @@ Route::get('/run-migrations', function () {
     return nl2br(Artisan::output());
 });
 
-Route::get('/fresh-migrations', function () {
-    Artisan::call('migrate:fresh', ['--force' => true]);
+// Route::get('/fresh-migrations', function () {
+//     Artisan::call('migrate:fresh', ['--force' => true]);
 
-    return nl2br(Artisan::output());
-});
+//     return nl2br(Artisan::output());
+// });
 
 
-Route::get('/run-seeders', function () {
-    Artisan::call('db:seed', ['--force' => true]);
+// Route::get('/run-seeders', function () {
+//     Artisan::call('db:seed', ['--force' => true]);
 
-    return nl2br(Artisan::output());
-});
+//     return nl2br(Artisan::output());
+// });
 
 Route::get('/storage-link', function () {
     $target = storage_path('app/public');
