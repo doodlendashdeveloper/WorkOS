@@ -8,8 +8,10 @@ use App\Models\Organization\Department;
 use App\Models\Organization\EmployeeProfile;
 use App\Services\DepartmentService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DepartmentController extends Controller
@@ -106,6 +108,31 @@ class DepartmentController extends Controller
         $this->departments->update($department, $request->validated(), $request->user());
 
         return redirect()->route('departments.show', $department)->with('success', 'Department updated.');
+    }
+
+    public function storeDesignation(Request $request, Department $department): JsonResponse
+    {
+        if (! $request->user()->can('employees.create')) {
+            $this->authorize('update', $department);
+        }
+
+        $data = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:191',
+                Rule::unique('designations', 'name')->where('department_id', $department->id),
+            ],
+        ]);
+
+        $designation = $department->designations()->create($data);
+
+        return response()->json([
+            'designation' => [
+                'id' => $designation->id,
+                'name' => $designation->name,
+            ],
+        ], 201);
     }
 
     private function formData(?Department $department): array

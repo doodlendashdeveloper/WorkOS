@@ -80,6 +80,60 @@ it('creates an employee with user account and profile', function () {
         ->and($profile->team_id)->toBe($this->team->id);
 });
 
+it('creates a designation from the employee form for the selected department', function () {
+    $hr = User::factory()->create();
+    $hr->assignRole('HR');
+
+    $this->actingAs($hr)->get('/employees/create')
+        ->assertOk()
+        ->assertSee('Add a designation');
+
+    $response = $this->actingAs($hr)->postJson("/departments/{$this->dept->id}/designations", [
+        'name' => 'Engineering Lead',
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('designation.name', 'Engineering Lead');
+
+    $designation = Designation::where('name', 'Engineering Lead')->firstOrFail();
+    expect($designation->department_id)->toBe($this->dept->id);
+});
+
+it('allows a department head to add designations to their own department', function () {
+    $head = User::factory()->create();
+    $head->assignRole('Department Head');
+    $profile = makeProfile($head);
+    $this->dept->update(['head_id' => $profile->id]);
+
+    $this->actingAs($head)->postJson("/departments/{$this->dept->id}/designations", [
+        'name' => 'Technical Lead',
+    ])->assertCreated()
+        ->assertJsonPath('designation.name', 'Technical Lead');
+
+    expect(Designation::where('name', 'Technical Lead')->value('department_id'))->toBe($this->dept->id);
+});
+
+it('rejects a duplicate designation in the same department', function () {
+    $admin = adminUser();
+
+    $this->actingAs($admin)->postJson("/departments/{$this->dept->id}/designations", [
+        'name' => $this->designation->name,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('name')
+        ->assertJsonPath('errors.name.0', 'The name has already been taken.');
+});
+
+it('denies designation creation to employees without management access', function () {
+    $employee = User::factory()->create();
+    $employee->assignRole('Employee');
+
+    $this->actingAs($employee)->postJson("/departments/{$this->dept->id}/designations", [
+        'name' => 'Unauthorized Designation',
+    ])->assertForbidden();
+
+    expect(Designation::where('name', 'Unauthorized Designation')->exists())->toBeFalse();
+});
+
 it('generates employee code sequentially', function () {
     $admin = adminUser();
     $u1 = User::factory()->create();

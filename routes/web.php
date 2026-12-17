@@ -80,6 +80,7 @@ Route::get('/departments/create', [\App\Http\Controllers\DepartmentController::c
 Route::post('/departments', [\App\Http\Controllers\DepartmentController::class, 'store']);
 Route::get('/departments/{department}/edit', [\App\Http\Controllers\DepartmentController::class, 'edit']);
 Route::put('/departments/{department}', [\App\Http\Controllers\DepartmentController::class, 'update']);
+Route::post('/departments/{department}/designations', [\App\Http\Controllers\DepartmentController::class, 'storeDesignation'])->name('departments.designations.store');
 Route::get('/departments/{department}', [\App\Http\Controllers\DepartmentController::class, 'show'])->name('departments.show');
 
 Route::get('/teams', [\App\Http\Controllers\TeamController::class, 'index']);

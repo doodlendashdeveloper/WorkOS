@@ -93,11 +93,21 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-medium">Designation</label>
-              <select name="designation_id" class="form-select">
+              <label class="form-label small fw-medium" for="designationId">Designation</label>
+              <select name="designation_id" id="designationId" class="form-select">
                 <option value="">Select…</option>
                 @foreach($designations as $d)<option value="{{ $d->id }}" @selected(old('designation_id', $emp?->designation_id) == $d->id)>{{ $d->name }}</option>@endforeach
               </select>
+              @if(auth()->user()->can('employees.create') || auth()->user()->can('departments.update'))
+                <details class="mt-2">
+                  <summary class="small text-primary" style="cursor:pointer;">Add a designation</summary>
+                  <div class="d-flex gap-2 mt-2">
+                    <input type="text" id="newDesignationName" class="form-control form-control-sm" maxlength="191" placeholder="New designation name">
+                    <button type="button" id="addDesignation" class="btn btn-wo-outline btn-sm text-nowrap">Add</button>
+                  </div>
+                  <div id="designationFeedback" class="form-text" role="status" aria-live="polite"></div>
+                </details>
+              @endif
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-medium">Team</label>
@@ -198,6 +208,56 @@
   }
   dept.addEventListener('change', filterTeams);
   filterTeams();
+
+  // Create a department-scoped designation and select it without leaving the employee form.
+  var designationButton = document.getElementById('addDesignation');
+  if (designationButton) designationButton.addEventListener('click', function () {
+    var designationName = document.getElementById('newDesignationName');
+    var feedback = document.getElementById('designationFeedback');
+    var name = designationName.value.trim();
+
+    if (!dept.value) {
+      feedback.textContent = 'Select a department first.';
+      return;
+    }
+    if (!name) {
+      feedback.textContent = 'Enter a designation name.';
+      designationName.focus();
+      return;
+    }
+
+    designationButton.disabled = true;
+    feedback.textContent = 'Adding designation…';
+    fetch('/departments/' + encodeURIComponent(dept.value) + '/designations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value
+      },
+      body: JSON.stringify({ name: name })
+    }).then(function (response) {
+      return response.json().then(function (payload) {
+        if (!response.ok) {
+          feedback.textContent = (payload.errors && payload.errors.name && payload.errors.name[0])
+            || payload.message || 'Could not add designation.';
+          return;
+        }
+
+        var option = document.createElement('option');
+        option.value = payload.designation.id;
+        option.textContent = payload.designation.name;
+        document.querySelector('select[name="designation_id"]').appendChild(option);
+        document.querySelector('select[name="designation_id"]').value = option.value;
+        designationName.value = '';
+        feedback.textContent = 'Designation added and selected.';
+      });
+    }).catch(function () {
+      feedback.textContent = 'Could not reach the server. Please try again.';
+    }).finally(function () {
+      designationButton.disabled = false;
+    });
+  });
 
   // Password fields toggle (create only)
   var cb = document.getElementById('setPassword');
