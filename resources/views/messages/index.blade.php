@@ -149,7 +149,7 @@
                       <button type="button" class="btn btn-link btn-sm p-0 text-muted" style="font-size: 11px;" onclick="editMessage({{ $m['id'] }}, this)"><i class="ti ti-edit"></i></button>
                     @endif
                     @if($m['canDelete'] ?? false)
-                      <form action="{{ url('/api/messages/'.$m['id']) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this message?');">
+                      <form action="{{ url('/api/messages/'.$m['id']) }}" method="POST" class="d-inline" data-confirm="Delete this message?" data-confirm-btn="Yes, delete">
                         @csrf @method('DELETE')
                         <button type="submit" class="btn btn-link btn-sm p-0 text-muted" style="font-size: 11px;"><i class="ti ti-trash"></i></button>
                       </form>
@@ -310,7 +310,7 @@ if (window.innerWidth < 992 && document.getElementById('chatMain')) {
 
 async function reactMsg(id, emoji) {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-  const res = await fetch(`/api/messages/${id}/react`, {
+  const res = await fetch(`{{ url('/api/messages') }}/${id}/react`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
     body: JSON.stringify({ emoji })
@@ -340,7 +340,7 @@ if (thread) thread.scrollTop = thread.scrollHeight;
   let lastId = {{ $messages->max('id') ?? 'null' }};
   setInterval(async () => {
     try {
-      const res = await fetch(`/api/messages/poll?channel=${channelId}`, { headers: { 'Accept': 'application/json' } });
+      const res = await fetch(`{{ url('/api/messages/poll') }}?channel=${channelId}`, { headers: { 'Accept': 'application/json' } });
       if (!res.ok) return;
       const data = await res.json();
       if (data.latestId && lastId && data.latestId > lastId) { window.location.reload(); }

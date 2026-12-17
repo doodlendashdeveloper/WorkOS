@@ -8,13 +8,15 @@
 @php
   $fileIcon = function ($name) {
     $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-    return match (true) {
-      in_array($ext, ['jpg','jpeg','png','gif','webp','svg']) => 'file-01.svg',
-      in_array($ext, ['doc','docx','txt','md','pdf','ppt','pptx']) => 'file-02.svg',
-      in_array($ext, ['xls','xlsx','csv']) => 'file-03.svg',
-      in_array($ext, ['mp4','mov','avi','mp3','wav','ogg']) => 'file-04.svg',
-      default => 'file-05.svg',
+    $icon = match (true) {
+      $ext === 'pdf' => 'pdf-icon.svg',
+      in_array($ext, ['xls', 'xlsx', 'csv']) => 'xls-icon.svg',
+      in_array($ext, ['jpg', 'jpeg', 'png', 'svg', 'bmp', 'gif', 'webp', 'ico']) => 'file-03.svg',
+      in_array($ext, ['doc', 'docx', 'txt', 'md', 'rtf', 'odt']) => 'file-02.svg',
+      in_array($ext, ['ppt', 'pptx', 'mp4', 'mov', 'avi', 'mkv', 'webm', 'mp3', 'wav', 'ogg', 'flac', 'm4a']) => 'file-04.svg',
+      default => 'file.svg',
     };
+    return asset('assets/theme/img/icons/' . $icon);
   };
   $fileType = function ($f) {
     $mime = $f->mime_type ?? '';
@@ -48,8 +50,6 @@
   </div>
 </div>
 
-@if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
-@if(session('warning'))<div class="alert alert-warning py-2">{{ session('warning') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
 
 <div class="row g-3">
@@ -180,6 +180,54 @@
       </div>
     @endif
 
+    {{-- File grid --}}
+    @if(($viewMode ?? 'grid') === 'grid')
+    <div class="row g-3 mb-3">
+      @forelse($files as $file)
+        @php($owner = $file->uploadedBy?->user)
+        @php($fileData = [
+          'id' => $file->id, 'name' => $file->name, 'size' => $humanSize((int)$file->size_bytes),
+          'icon' => $fileIcon($file->name), 'type' => $fileType($file), 'owner' => $owner?->name ?? '—',
+          'uploaded' => $file->created_at?->format('M d, Y'), 'modified' => $file->updated_at?->format('M d, Y H:i'),
+          'folder' => $file->folder?->name ?? 'Root', 'encrypted' => (bool)$file->is_encrypted,
+          'desc' => $file->description ?? '', 'path' => $file->path ?? '',
+          'virtual' => str_starts_with($file->path ?? '', 'virtual/'),
+          'project_id' => $file->project_id, 'project' => $file->project?->name,
+          'canDelete' => auth()->user()->can('delete', $file),
+          'isSuperAdmin' => auth()->user()->hasRole('Super Admin'),
+        ])
+        <div class="col-6 col-md-4 col-xl-3">
+          <div class="card fm-file-card h-100" data-file="{{ json_encode($fileData) }}" onclick="openFileDrawer(this)">
+            <div class="card-body p-3 text-center">
+              <img src="{{ $fileIcon($file->name) }}" class="fm-file-ico-img fm-file-ico-img-lg mb-2" alt="">
+              <div class="fw-semibold small text-truncate" title="{{ $file->name }}">{{ $file->name }}</div>
+              <div class="text-muted" style="font-size:11px;">{{ $humanSize((int) $file->size_bytes) }} · {{ $fileType($file) }}</div>
+              <div class="mt-1">@if($file->is_encrypted)<span class="badge bg-danger-subtle text-danger border" style="font-size:10px;"><i class="ti ti-lock"></i> Encrypted</span>@endif</div>
+              <div class="d-flex justify-content-center gap-1 mt-2" onclick="event.stopPropagation()">
+                <button class="btn btn-wo-outline btn-sm py-0" title="Details" onclick="openFileDrawer(this.closest('.fm-file-card'))"><i class="ti ti-info-circle"></i></button>
+                @unless(str_starts_with($file->path ?? '', 'virtual/'))
+                  <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm py-0" title="Download"><i class="ti ti-download"></i></a>
+                @endunless
+                @if(auth()->user()->can('delete', $file))
+                  <form method="POST" action="{{ url('/files/'.$file->id) }}" class="d-inline" data-confirm="Delete {{ $file->name }}? This cannot be undone." data-confirm-btn="Yes, delete">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-wo-outline btn-sm py-0 text-danger" title="Delete"><i class="ti ti-trash"></i></button>
+                  </form>
+                @endif
+              </div>
+            </div>
+          </div>
+        </div>
+      @empty
+        <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body text-center py-5 text-muted">
+          <i class="ti ti-folder-off d-block mb-2" style="font-size:2rem;"></i>No files found. Upload files or adjust filters.
+        </div></div></div>
+      @endforelse
+    </div>
+    @if($files->hasPages())
+      <div class="d-flex justify-content-center mb-3">{{ $files->links() }}</div>
+    @endif
+    @else
     {{-- File table --}}
     <div class="card border-0 shadow-sm">
       <div class="table-responsive">
@@ -197,9 +245,12 @@
               'folder' => $file->folder?->name ?? 'Root', 'encrypted' => (bool)$file->is_encrypted,
               'desc' => $file->description ?? '', 'path' => $file->path ?? '',
               'virtual' => str_starts_with($file->path ?? '', 'virtual/'),
+              'project_id' => $file->project_id, 'project' => $file->project?->name,
+              'canDelete' => auth()->user()->can('delete', $file),
+              'isSuperAdmin' => auth()->user()->hasRole('Super Admin'),
             ])
             <tr class="fm-file-row" data-file="{{ json_encode($fileData) }}">
-              <td><img src="{{ asset('assets/theme/img/icons/'.$fileIcon($file->name)) }}" alt="" style="width:24px;height:24px;"></td>
+              <td><img src="{{ $fileIcon($file->name) }}" class="fm-file-ico-img" alt=""></td>
               <td class="fw-medium small">{{ $file->name }} @if($file->is_encrypted)<i class="ti ti-lock" style="font-size:11px;color:var(--primary);"></i>@endif</td>
               <td class="small text-muted">{{ $file->folder?->name ?? 'Root' }}</td>
               <td class="small">{{ $humanSize((int) $file->size_bytes) }}</td>
@@ -213,6 +264,12 @@
                   <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm py-0" title="Download"><i class="ti ti-download"></i></a>
                 @endunless
                 <button class="btn btn-wo-outline btn-sm py-0" onclick="openFileDrawer(this.closest('tr'))"><i class="ti ti-info-circle"></i></button>
+                @if(auth()->user()->can('delete', $file))
+                  <form method="POST" action="{{ url('/files/'.$file->id) }}" class="d-inline" data-confirm="Delete {{ $file->name }}? This cannot be undone." data-confirm-btn="Yes, delete">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-wo-outline btn-sm py-0 text-danger" title="Delete"><i class="ti ti-trash"></i></button>
+                  </form>
+                @endif
               </td>
             </tr>
           @empty
@@ -227,6 +284,7 @@
         <div class="card-footer bg-transparent border-top py-2">{{ $files->links() }}</div>
       @endif
     </div>
+    @endif {{-- grid/list --}}
     @endif {{-- /vaultGate --}}
   </div>
 </div>
@@ -269,7 +327,7 @@
 <div class="modal fade" id="deleteFolderModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
   <form id="deleteFolderForm" method="POST">@csrf @method('DELETE')
     <div class="modal-header"><h6 class="modal-title fw-semibold text-danger">Delete Folder</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-    <div class="modal-body"><p class="small mb-0">Delete folder <strong id="deleteFolderName"></strong> and its files? This cannot be undone.</p></div>
+    <div class="modal-body"><p class="small mb-0">Delete folder <strong id="deleteFolderName"></strong> and everything inside it, including all subfolders and files? This cannot be undone.</p></div>
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Delete</button></div>
   </form>
 </div></div></div>
@@ -279,7 +337,7 @@
 <div class="offcanvas offcanvas-end" tabindex="-1" id="fileDrawer" style="width:340px;">
   <div class="offcanvas-header"><h6 class="offcanvas-title fw-semibold">File Details</h6><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
   <div class="offcanvas-body">
-    <div class="text-center mb-3"><img id="fdIcon" src="" alt="" style="width:56px;height:56px;"><div id="fdName" class="fw-semibold small mt-2 text-break"></div><div id="fdType" class="text-muted" style="font-size:11px;"></div></div>
+    <div class="text-center mb-3"><img id="fdIcon" class="fm-file-ico-img fm-file-ico-img-lg" alt=""><div id="fdName" class="fw-semibold small mt-2 text-break"></div><div id="fdType" class="text-muted" style="font-size:11px;"></div></div>
     <div id="fdBadges" class="d-flex gap-1 justify-content-center mb-3"></div>
     <table class="table table-sm" style="font-size:.82rem;">
       <tr><td class="text-muted">Size</td><td id="fdSize" class="fw-medium"></td></tr>
@@ -289,10 +347,23 @@
       <tr><td class="text-muted">Uploaded</td><td id="fdUp"></td></tr>
       <tr><td class="text-muted">Modified</td><td id="fdMod"></td></tr>
       <tr><td class="text-muted">Security</td><td id="fdSec"></td></tr>
+      <tr><td class="text-muted">Project</td><td id="fdProject"></td></tr>
     </table>
     <div id="fdDescWrap" class="d-none mb-3"><div class="fm-nav-label">Description</div><p id="fdDesc" class="small text-muted mb-0"></p></div>
+    <div id="fdProjectAdmin" class="d-none mb-3">
+      <div class="fm-nav-label">Link to Project (Super Admin)</div>
+      <form method="POST" id="fdProjectForm" class="d-flex gap-2">
+        @csrf
+        <select name="project_id" id="fdProjectSelect" class="form-select form-select-sm">
+          <option value="">— None —</option>
+          @foreach($projects as $p)<option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>@endforeach
+        </select>
+        <button class="btn btn-primary btn-sm">Link</button>
+      </form>
+    </div>
     <div class="d-grid gap-2">
       <button class="btn btn-primary btn-sm" id="fdDownload"><i class="ti ti-download me-1"></i>Download</button>
+      <button class="btn btn-outline-danger btn-sm d-none" id="fdDelete"><i class="ti ti-trash me-1"></i>Delete File</button>
     </div>
   </div>
 </div>
@@ -334,19 +405,19 @@
 
   // Folder rename/delete wiring
   window.openRenameFolder = function(id,name){
-    document.getElementById('renameFolderForm').action='/files/folders/'+id;
+    document.getElementById('renameFolderForm').action='{{ url('/files/folders') }}/'+id;
     document.getElementById('renameFolderName').value=name;
     new bootstrap.Modal(document.getElementById('renameFolderModal')).show();
   };
   document.getElementById('deleteFolderForm').addEventListener('submit',function(){
     const id=document.getElementById('deleteFolderId').textContent;
-    this.action='/files/folders/'+id;
+    this.action='{{ url('/files/folders') }}/'+id;
   });
 
   // File details drawer
   window.openFileDrawer = function(row){
     const d = JSON.parse(row.dataset.file);
-    document.getElementById('fdIcon').src='{{ asset('assets/theme/img/icons/') }}'+d.icon;
+    document.getElementById('fdIcon').src = d.icon;
     document.getElementById('fdName').textContent=d.name;
     document.getElementById('fdType').textContent=d.type;
     document.getElementById('fdSize').textContent=d.size;
@@ -356,10 +427,22 @@
     document.getElementById('fdUp').textContent=d.uploaded;
     document.getElementById('fdMod').textContent=d.modified;
     document.getElementById('fdSec').innerHTML = d.encrypted ? '<span class="badge bg-danger-subtle text-danger border" style="font-size:10px;">Encrypted</span>' : '<span class="text-muted small">Normal</span>';
+    document.getElementById('fdProject').textContent = d.project || '—';
+    const pa = document.getElementById('fdProjectAdmin');
+    if (d.isSuperAdmin) {
+      pa.classList.remove('d-none');
+      document.getElementById('fdProjectForm').action = '{{ url('/files') }}/' + d.id + '/project';
+      document.getElementById('fdProjectSelect').value = d.project_id || '';
+    } else pa.classList.add('d-none');
+    const fdel = document.getElementById('fdDelete');
+    if (d.canDelete) {
+      fdel.classList.remove('d-none');
+      fdel.onclick = () => { woConfirm({ title: 'Delete file?', text: 'Delete "' + d.name + '"? This cannot be undone.', confirmText: 'Yes, delete' }).then(ok => { if (ok) { const f = document.createElement('form'); f.method='POST'; f.action='{{ url('/files') }}/'+d.id; f.innerHTML='<input type=hidden name=_token value="'+csrf+'"><input type=hidden name=_method value=DELETE>'; document.body.appendChild(f); f.submit(); } }); };
+    } else fdel.classList.add('d-none');
     const dw=document.getElementById('fdDescWrap');
     if(d.desc){dw.classList.remove('d-none');document.getElementById('fdDesc').textContent=d.desc;}else dw.classList.add('d-none');
     const dl=document.getElementById('fdDownload');
-    if(d.virtual){dl.classList.add('disabled');dl.removeAttribute('href');}else{dl.classList.remove('disabled');dl.setAttribute('href','/files/'+d.id+'/download');}
+    if(d.virtual){dl.classList.add('disabled');dl.removeAttribute('href');}else{dl.classList.remove('disabled');dl.setAttribute('href','{{ url('/files') }}/'+d.id+'/download');}
     new bootstrap.Offcanvas(document.getElementById('fileDrawer')).show();
   };
   window.previewRow = function(btn){ openFileDrawer(btn.closest('tr')); };

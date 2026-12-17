@@ -60,7 +60,7 @@
           <li class="menu-title"><span>Workspace</span></li>
 
           @php($projectsActive = $navStarts('/projects') || $navStarts('/milestones'))
-          <li class="submenu {{ $projectsActive ? 'active' : '' }}">
+          <li class="submenu">
             <a href="#" class="{{ $projectsActive ? 'active subdrop' : '' }}">
               <i class="ti ti-briefcase"></i><span>Projects</span><span class="menu-arrow"></span>
             </a>
@@ -84,7 +84,7 @@
           </li>
 
           @php($tasksActive = $navStarts('/tasks') || $navStarts('/kanban'))
-          <li class="submenu {{ $tasksActive ? 'active' : '' }}">
+          <li class="submenu">
             <a href="#" class="{{ $tasksActive ? 'active subdrop' : '' }}">
               <i class="ti ti-list-check"></i><span>Tasks</span><span class="menu-arrow"></span>
             </a>
@@ -94,7 +94,7 @@
                   <span>My Tasks</span>
                 </a>
               </li>
-              <li class="{{ $navIs('/tasks') || ($navStarts('/tasks') && ($currentQuery['assignee'] ?? null) !== 'me') ? 'active' : '' }}">
+              <li class="{{ $navStarts('/tasks') && ($currentQuery['assignee'] ?? null) !== 'me' ? 'active' : '' }}">
                 <a href="{{ url('/tasks') }}" class="{{ $navStarts('/tasks') && ($currentQuery['assignee'] ?? null) !== 'me' ? 'active' : '' }}">
                   <span>All Tasks</span>
                 </a>
@@ -292,7 +292,7 @@
       // Restore natural submenu state
       list.querySelectorAll('li.submenu').forEach(function (p) {
         var sub = p.querySelector('ul');
-        if (sub && !p.classList.contains('active')) sub.style.display = 'none';
+        if (sub && !p.querySelector(':scope > a')?.classList.contains('subdrop')) sub.style.display = 'none';
       });
     }
   });

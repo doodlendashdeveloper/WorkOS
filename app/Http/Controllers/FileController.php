@@ -44,7 +44,7 @@ class FileController extends Controller
         } else {
             $section = $request->query('section', 'all');
             $query = File::query()
-                ->with(['uploadedBy.user', 'folder'])
+                ->with(['uploadedBy.user', 'folder', 'project:id,name'])
                 ->when($folderParam === 'root', fn ($q) => $q->whereNull('folder_id'), fn ($q) => $q->where('folder_id', $folderId));
 
             $empId = $request->user()->employeeProfile?->id;
@@ -210,11 +210,24 @@ class FileController extends Controller
     public function destroyFolder(Request $request, Folder $folder): RedirectResponse
     {
         $this->authorizeFolderManage($folder);
-        abort_if($folder->children()->exists(), 422, 'Delete child folders first.');
 
-        $folder->files()->each(fn ($f) => $this->files->delete($f, $request->user()));
-        $folder->delete();
-        FileSecurityLog::record('folder.deleted', $folder->id);
+        // Collect all descendant folders (deepest first) so contents are removed recursively.
+        $descendants = collect();
+        $stack = $folder->children()->get();
+        while ($stack->isNotEmpty()) {
+            $next = collect();
+            foreach ($stack as $child) {
+                $descendants->push($child);
+                $next = $next->merge($child->children()->get());
+            }
+            $stack = $next;
+        }
+
+        foreach ($descendants->merge([$folder])->reverse() as $f) {
+            $f->files()->each(fn ($file) => $this->files->delete($file, $request->user()));
+            $f->delete();
+        }
+        FileSecurityLog::record('folder.deleted', $folder->id, null, 'success', ['recursive' => $descendants->count()]);
 
         return redirect('/files')->with('success', 'Folder deleted.');
     }
@@ -341,5 +354,23 @@ class FileController extends Controller
         $this->files->delete($file, $request->user());
 
         return redirect('/files')->with('success', 'File deleted.');
+    }
+
+    public function linkProject(Request $request, File $file): RedirectResponse
+    {
+        // Only Super Admin may (re)link files to projects.
+        abort_unless($request->user()->hasRole('Super Admin'), 403);
+        $this->authorize('update', $file);
+
+        $data = $request->validate([
+            'project_id' => ['nullable', 'integer', 'exists:projects,id'],
+        ]);
+
+        $file->project_id = $data['project_id'] ?? null;
+        $file->save();
+
+        FileSecurityLog::record('file.linked_project', $file->folder_id, $file->id, 'success', ['project_id' => $file->project_id]);
+
+        return back()->with('success', $file->project_id ? 'File linked to project.' : 'File unlinked from project.');
     }
 }

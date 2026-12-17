@@ -119,34 +119,32 @@ class PeopleController extends Controller
         ]);
     }
 
-    public function timeline(WorkOSStore $store)
+    public function timeline(Request $request, \App\Services\EmployeeTimelineService $timeline)
     {
-        $events = [];
-        foreach ($store->data['employees'] ?? [] as $e) {
-            $events[] = [
-                'date' => $e['joiningDate'] ?? '',
-                'type' => 'Onboarding',
-                'title' => ($e['name'] ?? '').' joined as '.($e['designation'] ?? ''),
-                'subtitle' => ($e['department'] ?? '').' • '.($e['team'] ?? ''),
-                'employeeId' => $e['id'] ?? null,
-            ];
-        }
-        foreach ($store->data['reviews'] ?? [] as $r) {
-            $empName = $store->employee($r['employeeId'] ?? null)['name'] ?? 'Employee';
-            $events[] = [
-                'date' => '2026-12-08',
-                'type' => 'Performance',
-                'title' => $empName.' '.($r['cycle'] ?? '').' Review — '.($r['rating'] ?? ''),
-                'subtitle' => $r['summary'] ?? '',
-                'employeeId' => $r['employeeId'] ?? null,
-            ];
-        }
-        usort($events, fn ($a, $b) => strcmp($b['date'], $a['date']));
+        $filters = $request->only(['category', 'q', 'from', 'to', 'sort', 'employee']);
+        $filters['category'] = $filters['category'] ?? 'all';
+        $filters['sort'] = $filters['sort'] ?? 'desc';
+
+        $all = $timeline->events(null, $filters);
+        // Paginate manually (collection is already filtered/sorted)
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = 50;
+        $events = $all->forPage($page, $perPage)->values();
+
+        $employeeNames = \App\Models\Organization\EmployeeProfile::with('user')
+            ->get()->mapWithKeys(fn ($p) => [$p->id => $p->name ?: ($p->user?->name ?? 'Employee #'.$p->id)]);
 
         return view('employees.timeline', [
             'title' => 'Employee Timeline',
             'breadcrumbs' => [['label' => 'People Management'], ['label' => 'Employee Timeline']],
             'timelineEvents' => $events,
+            'filters' => $filters,
+            'categories' => \App\Services\EmployeeTimelineService::CATEGORIES,
+            'employees' => $employeeNames,
+            'total' => $all->count(),
+            'page' => $page,
+            'perPage' => $perPage,
+            'hasMore' => $all->count() > $page * $perPage,
         ]);
     }
 

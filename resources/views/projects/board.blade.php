@@ -208,10 +208,12 @@ document.addEventListener('DOMContentLoaded', function () {
       if (card.closest('.pboard-col') === col) { dragged = null; return; }
 
       const list = col.querySelector('.pboard-list');
+      list.querySelector('.pboard-empty')?.remove();
       list.appendChild(card);
       updateCounts();
+      syncEmptyStates();
 
-      const res = await fetch(`/api/projects/${card.dataset.projectId}/status`, {
+      const res = await fetch(`{{ url('/api/projects') }}/${card.dataset.projectId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
         body: JSON.stringify({ status: col.dataset.status })
@@ -222,8 +224,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (dragged.next && dragged.next.parentElement === origList) origList.insertBefore(card, dragged.next);
         else origList.appendChild(card);
         updateCounts();
+        syncEmptyStates();
         const data = await res.json().catch(() => ({}));
-        alert(data.message || 'You are not allowed to change this project\'s status.');
+        (window.woToast || alert)(data.message || 'You are not allowed to change this project\'s status.', 'error');
       }
       dragged = null;
     });
@@ -234,6 +237,22 @@ document.addEventListener('DOMContentLoaded', function () {
       const n = c.querySelectorAll('.pboard-card').length;
       const el = c.querySelector('.pboard-count');
       if (el) el.textContent = String(n).padStart(2, '0');
+    });
+  }
+
+  function syncEmptyStates() {
+    document.querySelectorAll('.pboard-col').forEach((c) => {
+      const list = c.querySelector('.pboard-list');
+      const hasCards = list.querySelectorAll('.pboard-card').length > 0;
+      let empty = list.querySelector('.pboard-empty');
+      if (!hasCards && !empty) {
+        empty = document.createElement('div');
+        empty.className = 'pboard-empty';
+        empty.textContent = 'No projects';
+        list.appendChild(empty);
+      } else if (hasCards && empty) {
+        empty.remove();
+      }
     });
   }
 });

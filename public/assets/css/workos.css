@@ -2183,8 +2183,80 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 
 .fm-folder-card { border: 1px solid var(--border-color,#eef1f6); border-radius: 12px; transition: box-shadow .15s, transform .15s; }
 .fm-folder-card:hover { box-shadow: 0 4px 14px rgba(15,23,42,.08); transform: translateY(-1px); }
+.fm-file-card { border: 1px solid var(--border-color,#eef1f6); border-radius: 12px; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.fm-file-card:hover { box-shadow: 0 4px 14px rgba(15,23,42,.08); transform: translateY(-1px); }
 .fm-folder-icon img { width: 34px; height: 34px; }
 
 .fm-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted,#9ca3af); font-weight: 600; border-bottom-width: 1px; }
 .fm-table td { font-size: .83rem; vertical-align: middle; }
 .fm-file-row { cursor: pointer; }
+
+/* File type icons */
+.fm-file-ico-img { width: 22px; height: 22px; object-fit: contain; display: inline-block; vertical-align: middle; }
+.fm-file-ico-img-lg { width: 64px; height: 64px; }
+.ti-file-type-zip, .ti-file-zip { color: #b45309 !important; }
+.ti-movie { color: #db2777 !important; }
+.ti-music { color: #0ea5e9 !important; }
+.ti-file-type-txt { color: #6b7280 !important; }
+
+/* Responsive: allow wide tables inside cards to scroll horizontally on small screens */
+@media (max-width: 991.98px) {
+  .card:has(table), .wo-card:has(table) { overflow-x: auto; }
+  .content, .page-wrapper { min-width: 0; }
+}
+
+/* Fix theme bug: `li.active a` paints ALL descendant anchors white on light bg.
+   Restore readable active states (primary text on soft primary bg). */
+.sidebar .sidebar-menu > ul > li.active > a,
+.sidebar .sidebar-menu > ul > li > a.active {
+  color: var(--primary, #E41F07) !important;
+  background: rgba(228, 31, 7, 0.08);
+  border-left-color: var(--primary, #E41F07);
+}
+.sidebar .sidebar-menu > ul > li.active > a > i,
+.sidebar .sidebar-menu > ul > li > a.active > i {
+  color: var(--primary, #E41F07) !important;
+}
+.sidebar .sidebar-menu > ul > li ul li a.active {
+  color: var(--primary, #E41F07) !important;
+  background: transparent !important;
+}
+.sidebar .sidebar-menu > ul > li ul li a.active > i,
+.sidebar .sidebar-menu > ul > li ul li a.active i {
+  color: var(--primary, #E41F07) !important;
+}
+
+/* Kanban boards: visible, themed horizontal scrollbar so overflow is obvious */
+.wo-kanban-board,
+.pboard-board {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.wo-kanban-board::-webkit-scrollbar,
+.pboard-board::-webkit-scrollbar {
+  height: 10px;
+}
+.wo-kanban-board::-webkit-scrollbar-track,
+.pboard-board::-webkit-scrollbar-track {
+  background: var(--wo-surface-subtle, #f1f5f9);
+  border-radius: 8px;
+}
+.wo-kanban-board::-webkit-scrollbar-thumb,
+.pboard-board::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 8px;
+  border: 2px solid var(--wo-surface-subtle, #f1f5f9);
+}
+.wo-kanban-board::-webkit-scrollbar-thumb:hover,
+.pboard-board::-webkit-scrollbar-thumb:hover {
+  background: var(--wo-text-muted, #94a3b8);
+}
+[data-theme="dark"] .wo-kanban-board,
+[data-theme="dark"] .pboard-board {
+  scrollbar-color: #475569 transparent;
+}
+[data-theme="dark"] .wo-kanban-board::-webkit-scrollbar-thumb,
+[data-theme="dark"] .pboard-board::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-color: var(--wo-surface, #1e293b);
+}

@@ -16,8 +16,6 @@
   </div>
 </div>
 
-@if(session('success'))<div class="alert alert-success py-2 small">{{ session('success') }}</div>@endif
-
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3"><div class="wo-kpi-card"><div class="wo-kpi-label">Employees</div><div class="wo-kpi-value">{{ $summary['employees'] }}</div></div></div>
   <div class="col-6 col-md-3"><div class="wo-kpi-card"><div class="wo-kpi-label">Active</div><div class="wo-kpi-value text-success">{{ $summary['activeEmployees'] }}</div></div></div>

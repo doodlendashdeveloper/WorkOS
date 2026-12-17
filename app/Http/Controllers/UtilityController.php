@@ -50,23 +50,23 @@ class UtilityController extends Controller
         $results = [];
 
         foreach (\App\Models\Projects\Project::where('name', 'like', $like)->orWhere('code', 'like', $like)->limit(4)->get() as $p) {
-            $results[] = ['type' => 'Project', 'title' => $p->code.' — '.$p->name, 'meta' => $p->status, 'href' => '/projects/'.$p->id, 'icon' => 'bi-kanban'];
+            $results[] = ['type' => 'Project', 'title' => $p->code.' — '.$p->name, 'meta' => $p->status, 'href' => '/projects/'.$p->id, 'icon' => 'ti-layout-kanban'];
         }
         foreach (\App\Models\Tasks\Task::with('status')->where('title', 'like', $like)->orWhere('reference', 'like', $like)->limit(4)->get() as $t) {
-            $results[] = ['type' => 'Task', 'title' => $t->reference.' — '.$t->title, 'meta' => $t->status?->name ?? '', 'href' => '/tasks/'.$t->id, 'icon' => 'bi-check2-square'];
+            $results[] = ['type' => 'Task', 'title' => $t->reference.' — '.$t->title, 'meta' => $t->status?->name ?? '', 'href' => '/tasks/'.$t->id, 'icon' => 'ti-list-check'];
         }
         foreach (\App\Models\Organization\EmployeeProfile::with('user', 'designation')
             ->whereHas('user', fn ($u) => $u->where('name', 'like', $like))
             ->orWhereHas('designation', fn ($d) => $d->where('name', 'like', $like))
             ->limit(4)->get() as $e) {
-            $results[] = ['type' => 'Employee', 'title' => $e->user?->name ?? '', 'meta' => $e->designation?->name ?? '', 'href' => '/employees/'.$e->id, 'icon' => 'bi-person'];
+            $results[] = ['type' => 'Employee', 'title' => $e->user?->name ?? '', 'meta' => $e->designation?->name ?? '', 'href' => '/employees/'.$e->id, 'icon' => 'ti-user'];
         }
         foreach (\App\Models\FileManagement\File::where('name', 'like', $like)->limit(4)->get() as $f) {
-            $results[] = ['type' => 'File', 'title' => $f->name, 'meta' => $this->fileSize($f->size_bytes ?? 0), 'href' => '/files', 'icon' => 'bi-file-earmark-text'];
+            $results[] = ['type' => 'File', 'title' => $f->name, 'meta' => $this->fileSize($f->size_bytes ?? 0), 'href' => '/files', 'icon' => 'ti-file-description'];
         }
         foreach ($store->data['notes'] ?? [] as $n) {
             if (str_contains(mb_strtolower($n['title'] ?? ''), $q)) {
-                $results[] = ['type' => 'Note', 'title' => $n['title'] ?? '', 'meta' => $n['category'] ?? '', 'href' => '/notes?id='.($n['id'] ?? ''), 'icon' => 'bi-journal-text'];
+                $results[] = ['type' => 'Note', 'title' => $n['title'] ?? '', 'meta' => $n['category'] ?? '', 'href' => '/notes?id='.($n['id'] ?? ''), 'icon' => 'ti-notes'];
             }
         }
 

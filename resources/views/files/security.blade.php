@@ -6,7 +6,6 @@
   <li class="breadcrumb-item active">{{ $folder->name }}</li>
 @endsection
 @section('content')
-@if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
 
 <div class="row g-3">
@@ -46,7 +45,7 @@
             <input type="password" name="new_pin_confirm" class="form-control form-control-sm" placeholder="Confirm" required maxlength="8" style="max-width:140px">
             <button class="btn btn-outline-secondary btn-sm">Reset</button>
           </form>
-          <form method="POST" action="{{ route('files.folder.security.update', $folder) }}" class="mt-3" onsubmit="return confirm('Remove PIN protection from this folder?')">
+          <form method="POST" action="{{ route('files.folder.security.update', $folder) }}" class="mt-3" data-confirm="Remove PIN protection from this folder?" data-confirm-btn="Yes, remove">
             @csrf <input type="hidden" name="action" value="unsecure">
             <input type="password" name="pin" class="form-control form-control-sm mb-2" placeholder="Enter current PIN to remove protection" required maxlength="8">
             <button class="btn btn-outline-danger btn-sm">Remove Protection</button>

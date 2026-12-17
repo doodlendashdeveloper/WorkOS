@@ -11,7 +11,6 @@
   @endcan
 </div>
 
-@if(session('success'))<div class="alert alert-success py-2 small">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>@endif
 
 <div class="wo-card p-3 mb-3">
@@ -95,7 +94,7 @@
                 @endcan
                 @can('deactivate', $u)
                   @if($u->is_active)
-                    <form method="POST" action="{{ route('admin.users.deactivate', $u) }}" onsubmit="return confirm('Deactivate {{ $u->name }}? They will no longer be able to sign in.')">@csrf<button class="btn btn-sm btn-wo-outline text-danger" title="Deactivate"><i class="ti ti-player-pause"></i></button></form>
+                    <form method="POST" action="{{ route('admin.users.deactivate', $u) }}" data-confirm="Deactivate {{ $u->name }}? They will no longer be able to sign in." data-confirm-btn="Yes, deactivate">@csrf<button class="btn btn-sm btn-wo-outline text-danger" title="Deactivate"><i class="ti ti-player-pause"></i></button></form>
                   @endif
                 @endcan
               </div>

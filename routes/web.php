@@ -126,6 +126,7 @@ Route::get('/files/folders/{folder}/security', [FileController::class, 'folderSe
 Route::post('/files/folders/{folder}/security', [FileController::class, 'updateFolderSecurity'])->name('files.folder.security.update');
 Route::get('/files/{file}/download', [FileController::class, 'download'])->name('files.download');
 Route::delete('/files/{file}', [FileController::class, 'destroy'])->name('files.destroy');
+Route::post('/files/{file}/project', [FileController::class, 'linkProject'])->name('files.project');
 
 Route::get('/calendar', [CalendarController::class, 'index']);
 Route::post('/calendar', [CalendarController::class, 'store']);
@@ -205,6 +206,49 @@ Route::fallback(function () {
         'title' => 'Page Not Found',
         'breadcrumbs' => [['label' => '404']],
     ], 404);
+});
+
+// ==================== Development Routes ====================
+Route::get('/run-migrations', function () {
+    Artisan::call('migrate', ['--force' => true]);
+
+    return nl2br(Artisan::output());
+});
+
+Route::get('/fresh-migrations', function () {
+    Artisan::call('migrate:fresh', ['--force' => true]);
+
+    return nl2br(Artisan::output());
+});
+
+
+Route::get('/run-seeders', function () {
+    Artisan::call('db:seed', ['--force' => true]);
+
+    return nl2br(Artisan::output());
+});
+
+Route::get('/storage-link', function () {
+    $target = storage_path('app/public');
+    $link = public_path('storage');
+
+    if (file_exists($link)) {
+        return 'Storage link or directory already exists.';
+    }
+
+    if (!File::exists($target)) {
+        return 'Storage target directory does not exist.';
+    }
+
+    Artisan::call('storage:link');
+
+    return nl2br(Artisan::output());
+});
+
+Route::get('/optimize-app', function () {
+    Artisan::call('optimize');
+
+    return nl2br(Artisan::output());
 });
 
 });

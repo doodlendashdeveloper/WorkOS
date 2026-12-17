@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="app-url" content="{{ url('/') }}">
   <title>{{ $title ?? 'Dashboard' }} — WorkOS</title>
   <meta name="description" content="WorkOS — Enterprise Company Workforce & Project Management Platform">
   <link rel="icon" type="image/png" href="{{ asset('assets/theme/img/favicon.png') }}">
@@ -13,6 +14,7 @@
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/theme/plugins/tabler-icons/tabler-icons.min.css') }}?v={{ filemtime(public_path('assets/theme/plugins/tabler-icons/tabler-icons.min.css')) }}">
   <link rel="stylesheet" href="{{ asset('assets/theme/plugins/simplebar/simplebar.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/theme/plugins/sweetalert2/sweetalert2.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/theme/css/style.css') }}?v={{ filemtime(public_path('assets/theme/css/style.css')) }}">
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}?v={{ filemtime(public_path('assets/css/workos.css')) }}">
@@ -39,6 +41,16 @@
 <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('assets/theme/plugins/simplebar/simplebar.min.js') }}"></script>
 <script src="{{ asset('assets/theme/js/script.js') }}"></script>
+<script src="{{ asset('assets/theme/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
+@php
+  $woFlash = [
+    'success' => session('success'),
+    'error' => session('error') ?: ((isset($errors) && $errors->any()) ? $errors->first() : null),
+    'warning' => session('warning'),
+    'info' => session('info'),
+  ];
+@endphp
+<script>window.WORKOS_FLASH = {!! json_encode($woFlash) !!};</script>
 <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
 <script src="{{ asset('assets/js/workos.js') }}?v={{ filemtime(public_path('assets/js/workos.js')) }}"></script>
 @stack('scripts')

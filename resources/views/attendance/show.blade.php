@@ -19,7 +19,6 @@
   <a href="{{ url('/attendance') }}" class="btn btn-wo-outline"><i class="ti ti-arrow-left me-1"></i>Back</a>
 </div>
 
-@if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
 
 <div class="row g-3 mb-4">

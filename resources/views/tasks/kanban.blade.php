@@ -117,6 +117,33 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.kanban-task').forEach((card) => {
       card.style.display = (!p || card.dataset.priority === p) && (!s || card.dataset.status === s) ? '' : 'none';
     });
+    syncEmptyStates();
+    updateCounts();
+  }
+
+  function updateCounts() {
+    document.querySelectorAll('.wo-kanban-col').forEach((c) => {
+      c.querySelector('.wo-col-count').textContent = c.querySelectorAll('.wo-kanban-card:not([style*="display: none"])').length;
+    });
+  }
+
+  function syncEmptyStates() {
+    document.querySelectorAll('.wo-kanban-col').forEach((c) => {
+      const list = c.querySelector('.wo-kanban-list');
+      const visible = list.querySelectorAll('.wo-kanban-card:not([style*="display: none"])').length;
+      let empty = list.querySelector('.kanban-empty');
+      if (visible === 0) {
+        if (!empty) {
+          empty = document.createElement('div');
+          empty.className = 'kanban-empty text-muted text-center py-4';
+          empty.style.cssText = 'font-size: 12px; border: 1px dashed var(--wo-border); border-radius: 10px;';
+          empty.innerHTML = '<i class="ti ti-inbox d-block mb-1" style="font-size: 18px; opacity: .5;"></i>No tasks — drop here';
+          list.appendChild(empty);
+        }
+      } else if (empty) {
+        empty.remove();
+      }
+    });
   }
   priorityFilter?.addEventListener('change', applyFilters);
   statusFilter?.addEventListener('change', applyFilters);
@@ -150,12 +177,10 @@ document.addEventListener('DOMContentLoaded', function () {
       const taskId = draggedCard.dataset.taskId;
       const newStatus = col.dataset.status;
 
-      // Update column counts
-      document.querySelectorAll('.wo-kanban-col').forEach((c) => {
-        c.querySelector('.wo-col-count').textContent = c.querySelectorAll('.wo-kanban-card:not([style*="display: none"])').length;
-      });
+      syncEmptyStates();
+      updateCounts();
 
-      const res = await fetch(`/api/tasks/${taskId}/status`, {
+      const res = await fetch(`{{ url('/api/tasks') }}/${taskId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
         body: JSON.stringify({ status: newStatus })
