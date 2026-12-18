@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\FileManagement\File;
+use App\Models\FileManagement\Folder;
 use App\Models\Organization\Department;
 use App\Models\Organization\EmployeeProfile;
 use App\Models\Projects\Milestone;
@@ -13,7 +14,9 @@ use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\TaskStatusSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 beforeEach(function () {
     $this->seed([TaskStatusSeeder::class, RolesAndPermissionsSeeder::class]);
@@ -529,6 +532,147 @@ it('stores a file entry and lists it', function () {
         ->and($file->size_bytes)->toBeGreaterThan(0);
 
     $this->actingAs($this->admin)->get('/files')->assertOk()->assertSee('Handbook.pdf');
+});
+
+it('previews supported files inline and offers a view action', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('files/Preview.txt', 'Preview content');
+    $file = File::create([
+        'name' => 'Preview.txt',
+        'disk' => 'local',
+        'path' => 'files/Preview.txt',
+        'mime_type' => 'text/plain',
+        'size_bytes' => 15,
+        'uploaded_by' => $this->adminProfile->id,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('files.view', $file))
+        ->assertOk()
+        ->assertHeaderContains('Content-Disposition', 'inline')
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertStreamedContent('Preview content');
+
+    $this->actingAs($this->admin)->get('/files')
+        ->assertOk()
+        ->assertSee(route('files.view', $file), false);
+});
+
+it('denies previews for unsupported file types and users without file access', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('files/Unsafe.html', '<script>alert(1)</script>');
+    $file = File::create([
+        'name' => 'Unsafe.html',
+        'disk' => 'local',
+        'path' => 'files/Unsafe.html',
+        'mime_type' => 'text/html',
+        'size_bytes' => 25,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('files.view', $file))->assertStatus(415);
+
+    $user = User::factory()->create(['is_active' => true]);
+    $this->actingAs($user)->get(route('files.view', $file))->assertForbidden();
+});
+
+it('requires secure-folder access before previewing a file', function () {
+    Storage::fake('local');
+    $folder = Folder::create([
+        'name' => 'Private previews',
+        'owner_id' => $this->adminProfile->id,
+        'visibility' => 'private',
+    ]);
+    $folder->forceFill(['is_secure' => true, 'vault_signature' => Hash::make('1234')])->save();
+    Storage::disk('local')->put('files/Private.txt', 'Private content');
+    $file = File::create([
+        'folder_id' => $folder->id,
+        'name' => 'Private.txt',
+        'disk' => 'local',
+        'path' => 'files/Private.txt',
+        'mime_type' => 'text/plain',
+        'size_bytes' => 15,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('files.view', $file))->assertForbidden();
+});
+
+it('offers Office Online only for public office files and serves them through a signed URL', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('files/Public.docx', 'Public Office document');
+    Storage::disk('local')->put('files/Team.docx', 'Team Office document');
+    $publicFile = File::create([
+        'name' => 'Public.docx',
+        'disk' => 'local',
+        'path' => 'files/Public.docx',
+        'mime_type' => 'application/zip',
+        'size_bytes' => 22,
+        'visibility' => 'public',
+    ]);
+    $teamFile = File::create([
+        'name' => 'Team.docx',
+        'disk' => 'local',
+        'path' => 'files/Team.docx',
+        'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'size_bytes' => 21,
+        'visibility' => 'team',
+    ]);
+
+    $this->actingAs($this->admin)->get('/files')
+        ->assertOk()
+        ->assertSee('view.officeapps.live.com/op/view.aspx', false)
+        ->assertSee('Open Public.docx in Microsoft Office Online')
+        ->assertDontSee('Open Team.docx in Microsoft Office Online');
+    $this->actingAs($this->admin)->get('/files?view=list')
+        ->assertOk()
+        ->assertSee('Open Public.docx in Microsoft Office Online');
+
+    $sourceUrl = URL::temporarySignedRoute(
+        'files.office-source',
+        now()->addMinutes(5),
+        ['file' => $publicFile]
+    );
+
+    auth()->logout();
+    $this->get($sourceUrl)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+        ->assertHeaderContains('Content-Disposition', 'inline')
+        ->assertStreamedContent('Public Office document');
+
+    $teamSourceUrl = URL::temporarySignedRoute(
+        'files.office-source',
+        now()->addMinutes(5),
+        ['file' => $teamFile]
+    );
+    $this->get($teamSourceUrl)->assertNotFound();
+});
+
+it('does not make secure-folder office files available through signed viewer URLs', function () {
+    Storage::fake('local');
+    $folder = Folder::create([
+        'name' => 'Office Vault',
+        'owner_id' => $this->adminProfile->id,
+        'visibility' => 'public',
+    ]);
+    $folder->forceFill(['is_secure' => true, 'vault_signature' => Hash::make('1234')])->save();
+    Storage::disk('local')->put('files/Vault.docx', 'Private Office document');
+    $file = File::create([
+        'folder_id' => $folder->id,
+        'name' => 'Vault.docx',
+        'disk' => 'local',
+        'path' => 'files/Vault.docx',
+        'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'size_bytes' => 23,
+        'visibility' => 'public',
+    ]);
+
+    $sourceUrl = URL::temporarySignedRoute(
+        'files.office-source',
+        now()->addMinutes(5),
+        ['file' => $file]
+    );
+
+    $this->get($sourceUrl)->assertNotFound();
 });
 
 it('uploads a file from the project workspace', function () {

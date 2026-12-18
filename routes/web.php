@@ -39,6 +39,10 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
+Route::get('/files/{file}/office-source', [FileController::class, 'officeSource'])
+    ->middleware('signed')
+    ->name('files.office-source');
+
 Route::middleware('auth')->group(function () {
 
 // ==================== Dashboard ====================
@@ -142,6 +146,7 @@ Route::delete('/files/folders/{folder}', [FileController::class, 'destroyFolder'
 Route::post('/files/folders/{folder}/pin', [FileController::class, 'verifyFolderPin'])->name('files.folder.pin');
 Route::get('/files/folders/{folder}/security', [FileController::class, 'folderSecurity'])->name('files.folder.security');
 Route::post('/files/folders/{folder}/security', [FileController::class, 'updateFolderSecurity'])->name('files.folder.security.update');
+Route::get('/files/{file}/view', [FileController::class, 'view'])->name('files.view');
 Route::get('/files/{file}/download', [FileController::class, 'download'])->name('files.download');
 Route::delete('/files/{file}', [FileController::class, 'destroy'])->name('files.destroy');
 Route::post('/files/{file}/project', [FileController::class, 'linkProject'])->name('files.project');

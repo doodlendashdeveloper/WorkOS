@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -76,6 +77,19 @@ class FileController extends Controller
             // Folder cards = children of the active folder (root-level when at root).
             $folders = Folder::where('parent_id', $folderId)->withCount('files')->orderBy('name')->get();
         }
+        $officeViewerUrls = [];
+        foreach ($files as $file) {
+            if ($this->canOpenInOfficeOnline($file)) {
+                $sourceUrl = URL::temporarySignedRoute(
+                    'files.office-source',
+                    now()->addMinutes(10),
+                    ['file' => $file]
+                );
+                $officeViewerUrls[$file->id] = 'https://view.officeapps.live.com/op/view.aspx?'.http_build_query([
+                    'src' => $sourceUrl,
+                ]);
+            }
+        }
         $viewMode = $request->query('view') === 'list' ? 'list' : 'grid';
 
         return view('files.index', [
@@ -84,6 +98,7 @@ class FileController extends Controller
             'folders' => $folders ?? Folder::where('parent_id', $folderId)->withCount('files')->orderBy('name')->get(),
             'allFolders' => Folder::orderBy('name')->get(['id', 'name', 'parent_id', 'is_secure']),
             'files' => $files,
+            'officeViewerUrls' => $officeViewerUrls,
             'activeFolderId' => $folderParam === 'root' ? 'root' : (string) ($activeFolder?->id ?? 'root'),
             'activeFolder' => $activeFolder,
             'vaultGate' => $vaultGate,
@@ -262,16 +277,88 @@ class FileController extends Controller
         return Storage::disk($disk)->download($file->path, $file->name);
     }
 
-    private function streamDecrypted(File $file, string $disk): StreamedResponse
+    public function view(File $file): StreamedResponse
+    {
+        $this->authorize('view', $file);
+
+        if ($file->folder && ($secure = $this->vault->requiresVault($file->folder, request()->user()))) {
+            abort(403, 'This file is inside a PIN-protected folder.');
+        }
+
+        $disk = $file->disk ?: 'local';
+        abort_unless($file->path && ! str_starts_with($file->path, 'virtual/') && Storage::disk($disk)->exists($file->path), 404);
+        abort_unless($file->supportsPreview(), 415, 'This file type cannot be previewed.');
+
+        FileSecurityLog::record('file.view', $file->folder_id, $file->id);
+
+        if ($file->is_encrypted) {
+            return $this->streamDecrypted($file, $disk, true);
+        }
+
+        return Storage::disk($disk)->response($file->path, $file->name, $this->previewHeaders($file), 'inline');
+    }
+
+    public function officeSource(File $file): StreamedResponse
+    {
+        abort_unless($this->canOpenInOfficeOnline($file), 404);
+
+        $disk = $file->disk ?: 'local';
+        abort_unless(Storage::disk($disk)->exists($file->path), 404);
+
+        FileSecurityLog::record('file.office_view', $file->folder_id, $file->id);
+
+        return Storage::disk($disk)->response($file->path, $file->name, [
+            'Content-Type' => $file->officeOnlinePreviewMimeType(),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ], 'inline');
+    }
+
+    private function canOpenInOfficeOnline(File $file): bool
+    {
+        if (! $file->supportsOfficeOnlinePreview()) {
+            return false;
+        }
+
+        return ! $file->folder || $this->vault->secureAncestors($file->folder)->isEmpty();
+    }
+
+    private function previewHeaders(File $file): array
+    {
+        return [
+            'Content-Type' => $file->mime_type === 'text/plain' ? 'text/plain; charset=UTF-8' : $file->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ];
+    }
+
+    private function streamDecrypted(File $file, string $disk, bool $inline = false): StreamedResponse
     {
         $src = Storage::disk($disk)->path($file->path);
         $tmp = tempnam(sys_get_temp_dir(), 'woe_');
         $this->encryption->decryptFile($src, $tmp);
 
-        return response()->streamDownload(function () use ($tmp) {
-            readfile($tmp);
-            @unlink($tmp);
-        }, $file->name, ['Content-Type' => $file->mime_type ?: 'application/octet-stream']);
+        $stream = function () use ($tmp) {
+            try {
+                readfile($tmp);
+            } finally {
+                @unlink($tmp);
+            }
+        };
+
+        if (! $inline) {
+            return response()->streamDownload($stream, $file->name, [
+                'Content-Type' => $file->mime_type ?: 'application/octet-stream',
+            ]);
+        }
+
+        $response = response()->stream($stream, 200, $this->previewHeaders($file));
+        $response->headers->set(
+            'Content-Disposition',
+            $response->headers->makeDisposition('inline', $file->name)
+        );
+
+        return $response;
     }
 
     /* ---------- Secure folder endpoints ---------- */

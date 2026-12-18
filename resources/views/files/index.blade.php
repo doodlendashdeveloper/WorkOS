@@ -192,6 +192,8 @@
           'folder' => $file->folder?->name ?? 'Root', 'encrypted' => (bool)$file->is_encrypted,
           'desc' => $file->description ?? '', 'path' => $file->path ?? '',
           'virtual' => str_starts_with($file->path ?? '', 'virtual/'),
+          'previewable' => $file->supportsPreview() && !str_starts_with($file->path ?? '', 'virtual/'),
+          'officeUrl' => $officeViewerUrls[$file->id] ?? null,
           'project_id' => $file->project_id, 'project' => $file->project?->name,
           'canDelete' => auth()->user()->can('delete', $file),
           'isSuperAdmin' => auth()->user()->hasRole('Super Admin'),
@@ -205,8 +207,14 @@
               <div class="mt-1">@if($file->is_encrypted)<span class="badge bg-danger-subtle text-danger border" style="font-size:10px;"><i class="ti ti-lock"></i> Encrypted</span>@endif</div>
               <div class="d-flex justify-content-center gap-1 mt-2" onclick="event.stopPropagation()">
                 <button class="btn btn-wo-outline btn-sm py-0" title="Details" onclick="openFileDrawer(this.closest('.fm-file-card'))"><i class="ti ti-info-circle"></i></button>
+                @if($file->supportsPreview() && !str_starts_with($file->path ?? '', 'virtual/'))
+                  <a href="{{ route('files.view', $file) }}" class="btn btn-wo-outline btn-sm py-0" title="View file" aria-label="View {{ $file->name }}" target="_blank" rel="noopener noreferrer"><i class="ti ti-eye" aria-hidden="true"></i></a>
+                @endif
+                @if(isset($officeViewerUrls[$file->id]))
+                  <a href="{{ $officeViewerUrls[$file->id] }}" class="btn btn-wo-outline btn-sm py-0" title="Open in Microsoft Office Online" aria-label="Open {{ $file->name }} in Microsoft Office Online" target="_blank" rel="noopener noreferrer"><i class="ti ti-file-text" aria-hidden="true"></i></a>
+                @endif
                 @unless(str_starts_with($file->path ?? '', 'virtual/'))
-                  <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm py-0" title="Download"><i class="ti ti-download"></i></a>
+                  <a href="{{ route('files.download', $file) }}" class="btn btn-wo-outline btn-sm py-0" title="Download file" aria-label="Download {{ $file->name }}"><i class="ti ti-download" aria-hidden="true"></i></a>
                 @endunless
                 @if(auth()->user()->can('delete', $file))
                   <form method="POST" action="{{ url('/files/'.$file->id) }}" class="d-inline" data-confirm="Delete {{ $file->name }}? This cannot be undone." data-confirm-btn="Yes, delete">
@@ -245,6 +253,8 @@
               'folder' => $file->folder?->name ?? 'Root', 'encrypted' => (bool)$file->is_encrypted,
               'desc' => $file->description ?? '', 'path' => $file->path ?? '',
               'virtual' => str_starts_with($file->path ?? '', 'virtual/'),
+              'previewable' => $file->supportsPreview() && !str_starts_with($file->path ?? '', 'virtual/'),
+                  'officeUrl' => $officeViewerUrls[$file->id] ?? null,
               'project_id' => $file->project_id, 'project' => $file->project?->name,
               'canDelete' => auth()->user()->can('delete', $file),
               'isSuperAdmin' => auth()->user()->hasRole('Super Admin'),
@@ -259,11 +269,16 @@
               <td class="small text-muted">{{ $file->updated_at?->format('M d, Y') }}</td>
               <td class="small">{{ $owner?->name ?? '—' }}</td>
               <td class="text-end">
-                <button class="btn btn-wo-outline btn-sm py-0" onclick="previewRow(this)"><i class="ti ti-eye"></i></button>
+                @if($file->supportsPreview() && !str_starts_with($file->path ?? '', 'virtual/'))
+                  <a href="{{ route('files.view', $file) }}" class="btn btn-wo-outline btn-sm py-0" title="View file" aria-label="View {{ $file->name }}" target="_blank" rel="noopener noreferrer"><i class="ti ti-eye" aria-hidden="true"></i></a>
+                @endif
+                @if(isset($officeViewerUrls[$file->id]))
+                  <a href="{{ $officeViewerUrls[$file->id] }}" class="btn btn-wo-outline btn-sm py-0" title="Open in Microsoft Office Online" aria-label="Open {{ $file->name }} in Microsoft Office Online" target="_blank" rel="noopener noreferrer"><i class="ti ti-file-text" aria-hidden="true"></i></a>
+                @endif
                 @unless(str_starts_with($file->path ?? '', 'virtual/'))
-                  <a href="{{ url('/files/'.$file->id.'/download') }}" class="btn btn-wo-outline btn-sm py-0" title="Download"><i class="ti ti-download"></i></a>
+                  <a href="{{ route('files.download', $file) }}" class="btn btn-wo-outline btn-sm py-0" title="Download file" aria-label="Download {{ $file->name }}"><i class="ti ti-download" aria-hidden="true"></i></a>
                 @endunless
-                <button class="btn btn-wo-outline btn-sm py-0" onclick="openFileDrawer(this.closest('tr'))"><i class="ti ti-info-circle"></i></button>
+                <button class="btn btn-wo-outline btn-sm py-0" title="File details" aria-label="Details for {{ $file->name }}" onclick="openFileDrawer(this.closest('tr'))"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
                 @if(auth()->user()->can('delete', $file))
                   <form method="POST" action="{{ url('/files/'.$file->id) }}" class="d-inline" data-confirm="Delete {{ $file->name }}? This cannot be undone." data-confirm-btn="Yes, delete">
                     @csrf @method('DELETE')
@@ -362,7 +377,9 @@
       </form>
     </div>
     <div class="d-grid gap-2">
-      <button class="btn btn-primary btn-sm" id="fdDownload"><i class="ti ti-download me-1"></i>Download</button>
+      <a class="btn btn-outline-primary btn-sm d-none" id="fdView" target="_blank" rel="noopener noreferrer"><i class="ti ti-eye me-1"></i>View File</a>
+      <a class="btn btn-wo-outline btn-sm d-none" id="fdOffice" target="_blank" rel="noopener noreferrer"><i class="ti ti-file-text me-1"></i>Open in Microsoft Office Online</a>
+      <a class="btn btn-primary btn-sm" id="fdDownload"><i class="ti ti-download me-1"></i>Download</a>
       <button class="btn btn-outline-danger btn-sm d-none" id="fdDelete"><i class="ti ti-trash me-1"></i>Delete File</button>
     </div>
   </div>
@@ -428,6 +445,22 @@
     document.getElementById('fdMod').textContent=d.modified;
     document.getElementById('fdSec').innerHTML = d.encrypted ? '<span class="badge bg-danger-subtle text-danger border" style="font-size:10px;">Encrypted</span>' : '<span class="text-muted small">Normal</span>';
     document.getElementById('fdProject').textContent = d.project || '—';
+    const view = document.getElementById('fdView');
+    if (d.previewable) {
+      view.href = '{{ url('/files') }}/' + d.id + '/view';
+      view.classList.remove('d-none');
+    } else {
+      view.removeAttribute('href');
+      view.classList.add('d-none');
+    }
+    const office = document.getElementById('fdOffice');
+    if (d.officeUrl) {
+      office.href = d.officeUrl;
+      office.classList.remove('d-none');
+    } else {
+      office.removeAttribute('href');
+      office.classList.add('d-none');
+    }
     const pa = document.getElementById('fdProjectAdmin');
     if (d.isSuperAdmin) {
       pa.classList.remove('d-none');
@@ -442,7 +475,7 @@
     const dw=document.getElementById('fdDescWrap');
     if(d.desc){dw.classList.remove('d-none');document.getElementById('fdDesc').textContent=d.desc;}else dw.classList.add('d-none');
     const dl=document.getElementById('fdDownload');
-    if(d.virtual){dl.classList.add('disabled');dl.removeAttribute('href');}else{dl.classList.remove('disabled');dl.setAttribute('href','{{ url('/files') }}/'+d.id+'/download');}
+    if(d.virtual){dl.classList.add('d-none');dl.removeAttribute('href');}else{dl.classList.remove('d-none');dl.setAttribute('href','{{ url('/files') }}/'+d.id+'/download');}
     new bootstrap.Offcanvas(document.getElementById('fileDrawer')).show();
   };
   window.previewRow = function(btn){ openFileDrawer(btn.closest('tr')); };

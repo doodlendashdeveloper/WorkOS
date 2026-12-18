@@ -342,6 +342,14 @@
           <i class="ti ti-file-text fs-4 text-primary d-block mb-2"></i>
           <div class="fw-medium small text-truncate">{{ $f->name }}</div>
           <div class="text-muted" style="font-size: 11px;">{{ app(\App\Services\FileService::class)->humanSize((int) $f->size_bytes) }} · {{ $f->updated_at?->format('Y-m-d') }}</div>
+          <div class="d-flex gap-2 mt-2">
+            @if($f->supportsPreview() && !str_starts_with($f->path ?? '', 'virtual/'))
+              <a href="{{ route('files.view', $f) }}" class="btn btn-wo-outline btn-sm" target="_blank" rel="noopener noreferrer"><i class="ti ti-eye me-1" aria-hidden="true"></i>View</a>
+            @endif
+            @unless(str_starts_with($f->path ?? '', 'virtual/'))
+              <a href="{{ route('files.download', $f) }}" class="btn btn-wo-outline btn-sm"><i class="ti ti-download me-1" aria-hidden="true"></i>Download</a>
+            @endunless
+          </div>
         </div>
       </div>
     @empty
