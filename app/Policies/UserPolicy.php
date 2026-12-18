@@ -54,6 +54,13 @@ class UserPolicy
         return $user->can('users.deactivate') && $user->id !== $model->id;
     }
 
+    public function impersonate(User $actor, User $model): bool
+    {
+        return $actor->hasRole('Super Admin')
+            && $actor->id !== $model->id
+            && $model->is_active;
+    }
+
     public function delete(User $user, User $model): bool
     {
         // Users with historical records are deactivated, not deleted.

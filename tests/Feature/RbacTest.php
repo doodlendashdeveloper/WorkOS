@@ -150,3 +150,52 @@ it('grants super admin full access', function () {
     expect($admin->can('view', $other))->toBeTrue()
         ->and($admin->can('delete', \Spatie\Permission\Models\Role::findByName('Employee')))->toBeTrue();
 });
+
+it('allows a super admin to impersonate an active user', function () {
+    [$admin] = makeEmployee('Super Admin');
+    [$target] = makeEmployee('Employee');
+
+    $this->actingAs($admin)
+        ->post("/admin/users/{$target->id}/impersonate")
+        ->assertRedirect('/');
+
+    $this->assertAuthenticatedAs($target);
+    expect(session()->get('impersonation_original_id'))->toBe($admin->id);
+});
+
+it('prevents impersonating inactive users or the current account', function () {
+    [$admin] = makeEmployee('Super Admin');
+    [$target] = makeEmployee('Employee', ['is_active' => false]);
+
+    $this->actingAs($admin)
+        ->post("/admin/users/{$target->id}/impersonate")
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->post("/admin/users/{$admin->id}/impersonate")
+        ->assertForbidden();
+});
+
+it('denies impersonation to non-super-admin users', function () {
+    [$manager] = makeEmployee('Management');
+    [$target] = makeEmployee('Employee');
+
+    $this->actingAs($manager)
+        ->post("/admin/users/{$target->id}/impersonate")
+        ->assertForbidden();
+});
+
+it('restores the original administrator after leaving impersonation', function () {
+    [$admin] = makeEmployee('Super Admin');
+    [$target] = makeEmployee('Employee');
+
+    $this->actingAs($admin)
+        ->post("/admin/users/{$target->id}/impersonate")
+        ->assertRedirect('/');
+
+    $this->post('/impersonate/leave')
+        ->assertRedirect('/admin/users');
+
+    $this->assertAuthenticatedAs($admin);
+    expect(session()->has('impersonation_original_id'))->toBeFalse();
+});

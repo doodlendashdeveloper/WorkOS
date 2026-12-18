@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Access;
 use App\Http\Controllers\Controller;
 use App\Models\Organization\EmployeeProfile;
 use App\Models\User;
+use App\Models\User\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -136,6 +138,63 @@ class UserController extends Controller
         $user->update(['is_active' => false]);
 
         return back()->with('success', 'User deactivated.');
+    }
+
+    public function impersonate(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('impersonate', $user);
+
+        abort_if($request->session()->has('impersonation_original_id'), 403, 'Exit the current impersonation session before impersonating another account.');
+        abort_if($request->user()->id === $user->id, 403, 'You cannot impersonate your own account.');
+        abort_if(! $user->is_active, 403, 'You cannot impersonate an inactive account.');
+
+        $originalUser = $request->user();
+        $request->session()->put('impersonation_original_id', $originalUser->id);
+        SecurityLog::record(
+            'auth.impersonation_started',
+            'Administrator started impersonating '.$user->name,
+            ['target_user_id' => $user->id, 'target_email' => $user->email]
+        );
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return redirect('/')->with('warning', 'You are impersonating '.$user->name.'.');
+    }
+
+    public function leaveImpersonation(Request $request): RedirectResponse
+    {
+        $originalUserId = $request->session()->get('impersonation_original_id');
+        abort_if(! $originalUserId, 400, 'There is no active impersonation session.');
+
+        $originalUser = User::find($originalUserId);
+        if (! $originalUser || ! $originalUser->is_active) {
+            $request->session()->forget('impersonation_original_id');
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'The original administrator account is no longer available.',
+            ]);
+        }
+
+        $impersonatedUser = $request->user();
+        $request->session()->forget('impersonation_original_id');
+        SecurityLog::create([
+            'user_id' => $originalUser->id,
+            'event' => 'auth.impersonation_stopped',
+            'description' => 'Administrator stopped impersonating '.$impersonatedUser->name,
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 255),
+            'meta' => ['target_user_id' => $impersonatedUser->id],
+        ]);
+
+        Auth::login($originalUser);
+        $request->session()->regenerate();
+
+        return redirect()->route('admin.users.index')->with('success', 'Impersonation ended. Returned to '.$originalUser->name.'.');
     }
 
     /**

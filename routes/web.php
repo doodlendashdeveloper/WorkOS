@@ -38,6 +38,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
+Route::post('/impersonate/leave', [AccessUserController::class, 'leaveImpersonation'])
+    ->middleware('auth')
+    ->name('impersonate.leave');
 
 Route::get('/files/{file}/office-source', [FileController::class, 'officeSource'])
     ->middleware('signed')
@@ -213,6 +216,7 @@ Route::middleware('role:Super Admin|Management|HR')->prefix('admin')->name('admi
     Route::put('/users/{user}', [AccessUserController::class, 'update'])->name('users.update');
     Route::post('/users/{user}/activate', [AccessUserController::class, 'activate'])->name('users.activate');
     Route::post('/users/{user}/deactivate', [AccessUserController::class, 'deactivate'])->name('users.deactivate');
+    Route::post('/users/{user}/impersonate', [AccessUserController::class, 'impersonate'])->name('users.impersonate');
 
     Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
     Route::get('/roles/create', [RoleController::class, 'create'])->name('roles.create');

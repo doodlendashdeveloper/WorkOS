@@ -27,6 +27,21 @@
   @include('partials.topbar')
   <div class="page-wrapper">
     <div class="content">
+      @if(session()->has('impersonation_original_id'))
+        <div class="alert alert-warning mx-3 mt-3 mb-0 d-flex align-items-center justify-content-between gap-3" role="alert">
+          <div class="d-flex align-items-center gap-2">
+            <i class="ti ti-user-exclamation" style="font-size:18px;"></i>
+            <div>
+              <strong>Impersonation active</strong>
+              <span class="ms-1">You are logged in as {{ $authUser?->name ?? 'this user' }}.</span>
+            </div>
+          </div>
+          <form method="POST" action="{{ route('impersonate.leave') }}" class="flex-shrink-0">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-warning"><i class="ti ti-logout me-1"></i>Exit impersonation</button>
+          </form>
+        </div>
+      @endif
       @yield('content')
     </div>
     <footer class="footer">

@@ -125,6 +125,12 @@
           @if($isAdmin)
             <a class="dropdown-item py-2" href="{{ url('/admin/settings') }}"><i class="ti ti-settings me-2"></i>Organization Settings</a>
           @endif
+          @if(session()->has('impersonation_original_id'))
+            <form method="POST" action="{{ route('impersonate.leave') }}">
+              @csrf
+              <button type="submit" class="dropdown-item py-2 text-warning"><i class="ti ti-user-off me-2"></i>Exit impersonation</button>
+            </form>
+          @endif
           <div class="dropdown-divider"></div>
           <form method="POST" action="{{ route('logout') }}">
             @csrf

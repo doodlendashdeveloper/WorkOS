@@ -84,6 +84,12 @@
             <td class="text-muted" style="font-size:11px;">{{ $u->last_login_at ? $u->last_login_at->diffForHumans() : 'Never' }}</td>
             <td class="text-end">
               <div class="d-inline-flex gap-1">
+                @if($authUser?->hasRole('Super Admin') && $u->is_active && $u->id !== $authUser->id)
+                  <form method="POST" action="{{ route('admin.users.impersonate', $u) }}" data-confirm="Log in as {{ $u->name }}? You can end impersonation from the warning banner." data-confirm-btn="Log in as user">
+                    @csrf
+                    <button class="btn btn-sm btn-wo-outline text-primary" title="Login as user"><i class="ti ti-user-exclamation"></i></button>
+                  </form>
+                @endif
                 @can('update', $u)
                   <a href="{{ route('admin.users.edit', $u) }}" class="btn btn-sm btn-wo-outline" title="Edit"><i class="ti ti-pencil"></i></a>
                 @endcan
