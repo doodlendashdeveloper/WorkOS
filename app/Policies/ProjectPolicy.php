@@ -36,6 +36,16 @@ class ProjectPolicy
         return $profile && $project->teams()->where('teams.id', $profile->team_id)->exists();
     }
 
+    /** Employee is assigned at least one task inside this project. */
+    private function hasAssignedTask(User $user, Project $project): bool
+    {
+        $profileId = $user->employeeProfile?->id;
+
+        return $profileId && $project->tasks()
+            ->whereHas('assignees', fn ($q) => $q->where('employee_profiles.id', $profileId))
+            ->exists();
+    }
+
     public function viewAny(User $user): bool
     {
         return $user->can('projects.view') || $user->can('employees.view');
@@ -57,6 +67,11 @@ class ProjectPolicy
 
         if ($user->hasRole('Team Lead') && ! $user->hasAnyRole(['Super Admin', 'Management', 'HR', 'Department Head', 'Project Manager'])) {
             return $this->inProjectTeam($user, $project) || $this->managesProject($user, $project);
+        }
+
+        // Plain employees: only projects they manage/belong to or have assigned tasks in.
+        if ($user->hasRole('Employee') && ! $user->hasAnyRole(['Super Admin', 'Management', 'HR', 'Department Head', 'Project Manager', 'Team Lead'])) {
+            return $this->managesProject($user, $project) || $this->hasAssignedTask($user, $project);
         }
 
         return true;

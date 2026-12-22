@@ -70,6 +70,27 @@ class Project extends Model
         return $this->hasMany(Task::class);
     }
 
+    /**
+     * Visibility scope: privileged roles see everything; plain employees only
+     * see projects they manage, are a member of, or have assigned tasks in.
+     */
+    public function scopeVisibleTo($query, \App\Models\User $user)
+    {
+        if ($user->hasAnyRole(['Super Admin', 'Management', 'HR', 'Department Head', 'Project Manager', 'Team Lead'])) {
+            return $query;
+        }
+
+        $profileId = $user->employeeProfile?->id;
+        if (! $profileId) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(fn ($w) => $w
+            ->where('manager_id', $profileId)
+            ->orWhereHas('employees', fn ($e) => $e->where('employee_profiles.id', $profileId))
+            ->orWhereHas('tasks.assignees', fn ($a) => $a->where('employee_profiles.id', $profileId)));
+    }
+
     public function boards(): HasMany
     {
         return $this->hasMany(Board::class);

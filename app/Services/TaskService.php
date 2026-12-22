@@ -13,10 +13,22 @@ use Illuminate\Support\Facades\DB;
 
 class TaskService
 {
+    /** Milestone must belong to the task's project (when both are set). */
+    private function assertMilestoneMatchesProject(?int $projectId, ?int $milestoneId): void
+    {
+        if (! $milestoneId || ! $projectId) {
+            return;
+        }
+        $milestoneProject = \App\Models\Projects\Milestone::whereKey($milestoneId)->value('project_id');
+        abort_if($milestoneProject !== null && (int) $milestoneProject !== (int) $projectId,
+            422, 'The selected milestone does not belong to this project.');
+    }
+
     public function create(array $data, User $actor): Task
     {
         return DB::transaction(function () use ($data, $actor) {
             $profile = $actor->employeeProfile;
+            $this->assertMilestoneMatchesProject($data['project_id'] ?? null, $data['milestone_id'] ?? null);
 
             $task = Task::create([
                 'reference' => $this->nextReference(),
@@ -46,6 +58,9 @@ class TaskService
     {
         return DB::transaction(function () use ($task, $data, $actor) {
             $profile = $actor->employeeProfile;
+            $effectiveProject = array_key_exists('project_id', $data) ? $data['project_id'] : $task->project_id;
+            $effectiveMilestone = array_key_exists('milestone_id', $data) ? $data['milestone_id'] : $task->milestone_id;
+            $this->assertMilestoneMatchesProject($effectiveProject, $effectiveMilestone);
             $changes = [];
 
             foreach (['title', 'description', 'project_id', 'milestone_id', 'priority', 'start_date', 'due_date', 'estimated_hours', 'completion_criteria'] as $f) {

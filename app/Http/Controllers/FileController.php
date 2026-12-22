@@ -103,7 +103,7 @@ class FileController extends Controller
             'activeFolder' => $activeFolder,
             'vaultGate' => $vaultGate,
             'vaultLocked' => $vaultGate ? $this->vault->hasGrant($vaultGate, $request->user()) : false,
-            'projects' => Project::orderBy('name')->get(['id', 'name', 'code']),
+            'projects' => Project::orderBy('name')->visibleTo($request->user())->get(['id', 'name', 'code']),
             'q' => $request->query('q', ''),
             'section' => $request->query('section', 'all'),
             'typeFilter' => $request->query('type'),

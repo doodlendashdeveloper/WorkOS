@@ -100,7 +100,7 @@ class PerformanceController extends Controller
             'breadcrumbs' => [['label' => 'Performance'], ['label' => 'Reports & Analytics']],
             'departments' => \App\Models\Organization\Department::orderBy('name')->get(),
             'employees' => \App\Models\Organization\EmployeeProfile::with('user')->orderBy('id')->get(),
-            'projects' => \App\Models\Projects\Project::orderBy('name')->get(['id', 'name']),
+            'projects' => \App\Models\Projects\Project::orderBy('name')->visibleTo($request->user())->get(['id', 'name']),
             'reportTypes' => \App\Services\WorkforceReportService::TYPES,
             'report' => $reports->report($type, array_filter($filters)),
             'type' => $type,

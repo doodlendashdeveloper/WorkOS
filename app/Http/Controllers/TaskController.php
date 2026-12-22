@@ -199,11 +199,19 @@ class TaskController extends Controller
         $this->authorize('viewAny', Task::class);
 
         $projectFilter = $request->query('project');
+        $user = $request->user();
+        $profileId = $user->employeeProfile?->id;
 
         $tasks = Task::query()
             ->with(['status', 'project', 'assignees.user', 'timeEntries'])
+            ->withCount('subtasks')
             ->whereHas('status')
-            ->when($request->filled('project'), fn ($q) => $q->where('project_id', $request->query('project')))
+            ->when($projectFilter, fn ($q) => $q->where('project_id', $projectFilter))
+            ->when(! $user->hasAnyRole(['Super Admin', 'Management', 'HR', 'Department Head', 'Project Manager', 'Team Lead']), function ($q) use ($profileId, $user) {
+                $q->where(fn (Builder $w) => $w
+                    ->whereIn('project_id', Project::visibleTo($user)->select('id'))
+                    ->when($profileId, fn ($x) => $x->orWhereHas('assignees', fn ($a) => $a->where('employee_profiles.id', $profileId))));
+            })
             ->orderBy('board_position')
             ->orderBy('due_date')
             ->get()
@@ -214,7 +222,8 @@ class TaskController extends Controller
             'breadcrumbs' => [['label' => 'Work Management'], ['label' => 'Kanban Boards']],
             'columns' => TaskStatus::orderBy('position')->get(),
             'tasksByStatus' => $tasks,
-            'projectFilter' => $projectFilter ? (int) $projectFilter : 'All',
+            'projectFilter' => $projectFilter ?: 'All',
+            'kanbanProjects' => Project::visibleTo($user)->orderBy('name')->get(['id', 'name', 'code']),
         ]);
     }
 

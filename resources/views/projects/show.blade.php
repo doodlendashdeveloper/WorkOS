@@ -140,93 +140,193 @@
         default => '#E41F07',
       };
     };
-    $prioBadge = fn ($p) => match (strtolower((string) $p)) {
-      'low' => 'wo-badge-success', 'medium' => 'wo-badge-warning',
-      'high' => 'wo-badge-danger', 'critical' => 'wo-badge-danger pboard-prio-urgent',
-      default => 'wo-badge-neutral',
+    $prioColor = fn ($p) => match (strtolower((string) $p)) {
+      'low' => 'success', 'medium' => 'warning',
+      'high' => 'danger', 'critical' => 'dark',
+      default => 'secondary',
     };
+    $kanbanTotal = $projectTasks->count();
+    $kanbanCompleted = $projectTasks->filter(fn ($t) => $t->status?->is_closed)->count();
+    $kanbanPending = $kanbanTotal - $kanbanCompleted;
   ?>
-  <div class="card mb-3 pboard-shell">
-    <div class="pboard-toolbar d-flex flex-wrap align-items-center gap-2 px-3 py-2">
-      <input type="text" id="pkSearch" class="form-control form-control-sm pboard-select" style="max-width: 200px;" placeholder="Search tasks...">
-      <select id="pkPriority" class="form-select form-select-sm pboard-select" style="width: auto;">
-        <option value="">All Priorities</option>
-        <option value="low">Low</option><option value="medium">Medium</option>
-        <option value="high">High</option><option value="critical">Critical</option>
-      </select>
-      <select id="pkAssignee" class="form-select form-select-sm pboard-select" style="width: auto;">
-        <option value="">All Assignees</option>
-        @foreach($project->employees as $emp)
-          <option value="{{ $emp->id }}">{{ $emp->user?->name ?? $emp->employee_code }}</option>
-        @endforeach
-      </select>
-      <label class="form-check form-check-inline small text-muted mb-0 ms-auto">
-        <input class="form-check-input" type="checkbox" id="pkOverdue"> Overdue only
-      </label>
-      @can('create', \App\Models\Tasks\Task::class)
-        @can('view', $project)
-          <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickTaskModal" data-project-id="{{ $project->id }}">
-            <i class="ti ti-plus me-1"></i>New Task
-          </button>
-        @endcan
-      @endcan
-    </div>
-  </div>
-  <div class="pboard-board" id="projectKanban" style="border:1px solid var(--wo-border); border-radius:12px;">
-    @foreach($kanbanColumns as $col)
-      @php($colTasks = $projectTasks->where('status_id', $col->id))
-      <div class="pboard-col" data-status="{{ $col->name }}">
-        <div class="pboard-col-header d-flex align-items-center gap-2">
-          <span class="pboard-dot" style="background: {{ $statusDot($col) }};"></span>
-          <span class="fw-semibold small">{{ $col->name }}</span>
-          <span class="pboard-count">{{ str_pad($colTasks->count(), 2, '0', STR_PAD_LEFT) }}</span>
+  <div class="card" id="projectKanbanCard">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+      <h6 class="fs-16 mb-0">Kanban</h6>
+      <div class="d-flex align-items-center flex-wrap row-gap-3">
+        <div class="avatar-list-stacked avatar-group-sm me-2">
+          @foreach($project->employees->take(3) as $emp)
+            <span class="avatar avatar-rounded" title="{{ $emp->user?->name }}" style="background: {{ $emp->color ?? 'var(--wo-primary)' }}; font-size: 10px;">{{ $emp->initials ?? strtoupper(mb_substr($emp->user?->name ?? '?', 0, 1)) }}</span>
+          @endforeach
+          @if($project->employees->count() > 3)
+            <span class="avatar avatar-rounded bg-primary fs-12">{{ $project->employees->count() - 3 }}+</span>
+          @endif
         </div>
-        <div class="pboard-list">
-          @forelse($colTasks as $t)
-            @php($pct = $t->estimated_hours > 0 ? min(100, round(($t->logged_hours / $t->estimated_hours) * 100)) : ($t->progress ?? 0))
-            @php($taskOverdue = $t->due_date && $t->due_date->isPast() && ! ($t->status?->is_closed))
-            @php($canDrag = auth()->user()->can('update', $t))
-            <div class="pboard-card pk-task {{ $canDrag ? 'can-drag' : '' }}" draggable="{{ $canDrag ? 'true' : 'false' }}"
-               data-task-id="{{ $t->id }}"
-               data-title="{{ strtolower($t->title) }}"
-               data-priority="{{ strtolower($t->priority) }}"
-               data-assignees="{{ $t->assignees->pluck('id')->implode(',') }}"
-               data-overdue="{{ $taskOverdue ? '1' : '0' }}">
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="pboard-prio {{ $prioBadge($t->priority) }}">{{ $t->priority ?? '—' }}</span>
-                <i class="ti ti-grip-vertical text-muted" style="font-size: 14px; opacity: .45; {{ $canDrag ? 'cursor: grab;' : '' }}"></i>
-              </div>
-              <a href="{{ url('/tasks/'.$t->id) }}" class="pboard-card-link text-reset text-decoration-none">
-                <div class="fw-semibold small mb-2" style="font-size: 0.82rem;">{{ $t->title }}</div>
-                <div class="pboard-info">
-                  <div><span class="pboard-info-label">Assignee</span>
-                    <span class="pboard-info-value text-truncate d-block">{{ $t->assignees->pluck('user.name')->filter()->implode(', ') ?: 'Unassigned' }}</span></div>
-                  <div><span class="pboard-info-label">Due</span>
-                    <span class="pboard-info-value {{ $taskOverdue ? 'text-danger' : '' }}">{{ $t->due_date?->format('d M') ?? '—' }}</span>
-                    @if($taskOverdue)<span class="wo-badge wo-badge-danger" style="font-size: 9px; padding: 1px 5px;">Overdue</span>@endif</div>
-                  <div><span class="pboard-info-label">Hours</span>
-                    <span class="pboard-info-value">{{ $t->logged_hours }}/{{ $t->estimated_hours }}h</span></div>
-                </div>
-                <div class="pboard-progress"><div class="pboard-progress-bar" style="width: {{ $pct }}%;"></div></div>
-              </a>
-              <div class="pboard-footer">
-                <div class="wo-avatar-stack">
-                  @foreach($t->assignees->take(3) as $a)
-                    @php($uname = $a->user?->name ?? '?')
-                    <span class="wo-avatar wo-avatar-sm" title="{{ $uname }}">{{ strtoupper(mb_substr($uname, 0, 1)) }}</span>
-                  @endforeach
-                  @if($t->assignees->count() > 3)<span class="wo-avatar wo-avatar-sm wo-avatar-more">+{{ $t->assignees->count() - 3 }}</span>@endif
-                </div>
-                <span class="pboard-meta"><i class="ti ti-list-check"></i> {{ $t->subtasks_count }} subtasks</span>
-              </div>
-            </div>
-          @empty
-            <div class="pboard-empty">No tasks</div>
-          @endforelse
+        <div class="d-flex align-items-center flex-wrap gap-2 me-3">
+          <p class="mb-0 pe-2 border-end fs-14">Total Task : <span class="text-dark">{{ $kanbanTotal }}</span></p>
+          <p class="mb-0 pe-2 border-end fs-14">Pending : <span class="text-dark">{{ $kanbanPending }}</span></p>
+          <p class="mb-0 fs-14">Completed : <span class="text-dark">{{ $kanbanCompleted }}</span></p>
+        </div>
+        <div class="input-group input-group-flat w-auto">
+          <span class="input-group-text border-end-0 border-start"><i class="ti ti-search"></i></span>
+          <input type="text" id="pkSearch" class="form-control form-control-sm" placeholder="Search Task" style="width: 160px;">
         </div>
       </div>
-    @endforeach
+    </div>
+    <div class="card-body overflow-hidden">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <div class="dropdown">
+          <a href="javascript:void(0);" class="dropdown-toggle btn bg-white btn-outline-white text-dark d-inline-flex align-items-center drop-arrow-none" data-bs-toggle="dropdown">
+            Select Priority<i class="ti ti-chevron-down align-middle ms-1"></i>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-start">
+            @foreach(['', 'low', 'medium', 'high', 'critical'] as $pv)
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1 pk-filter" data-target="pkPriority" data-value="{{ $pv }}">{{ $pv === '' ? 'All' : ucfirst($pv) }}</a></li>
+            @endforeach
+          </ul>
+        </div>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <div class="dropdown">
+            <a href="javascript:void(0);" class="dropdown-toggle btn bg-white btn-outline-white text-dark d-inline-flex align-items-center drop-arrow-none" data-bs-toggle="dropdown">
+              Assignee<i class="ti ti-chevron-down align-middle ms-1"></i>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end" style="max-height: 280px; overflow-y: auto;">
+              <li><a href="javascript:void(0);" class="dropdown-item rounded-1 pk-filter" data-target="pkAssignee" data-value="">All Assignees</a></li>
+              @foreach($project->employees as $emp)
+                <li><a href="javascript:void(0);" class="dropdown-item rounded-1 pk-filter" data-target="pkAssignee" data-value="{{ $emp->id }}">{{ $emp->user?->name ?? $emp->employee_code }}</a></li>
+              @endforeach
+            </ul>
+          </div>
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="pkOverdue">
+            <label class="form-check-label fs-13" for="pkOverdue">Overdue only</label>
+          </div>
+          @can('create', \App\Models\Tasks\Task::class)
+            @can('view', $project)
+              <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#quickTaskModal" data-project-id="{{ $project->id }}">
+                <i class="ti ti-circle-plus me-1"></i>New Task
+              </button>
+            @endcan
+          @endcan
+        </div>
+      </div>
+
+      <div class="d-flex align-items-start overflow-auto project-status" id="projectKanban">
+        @foreach($kanbanColumns as $col)
+          @php($colTasks = $projectTasks->where('status_id', $col->id))
+          @php($dot = $statusDot($col))
+          <div class="p-2 rounded bg-light border w-100 me-3 pboard-col" data-status="{{ $col->name }}" style="width: 280px; min-width: 240px;">
+            <div class="bg-white border p-3 rounded mb-2">
+              <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                  <span class="p-1 d-flex rounded-circle me-2" style="background: {{ $dot }}22;"><span class="rounded-circle d-block p-1" style="background: {{ $dot }};"></span></span>
+                  <h6 class="me-2 mb-0">{{ $col->name }}</h6>
+                  <span class="badge bg-light text-dark rounded-pill pboard-count">{{ str_pad($colTasks->count(), 2, '0', STR_PAD_LEFT) }}</span>
+                </div>
+                <div class="dropdown">
+                  <a href="javascript:void(0);" class="d-inline-flex align-items-center" data-bs-toggle="dropdown">
+                    <i class="ti ti-dots-vertical"></i>
+                  </a>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    @can('create', \App\Models\Tasks\Task::class)
+                      <li><a href="javascript:void(0);" class="dropdown-item rounded-1 pk-add-task" data-status="{{ $col->name }}"><i class="ti ti-plus me-2"></i>Add Task</a></li>
+                    @endcan
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="kanban-drag pboard-list">
+              @forelse($colTasks as $t)
+                @php($pct = $t->estimated_hours > 0 ? min(100, round(($t->logged_hours / $t->estimated_hours) * 100)) : ($t->progress ?? 0))
+                @php($taskOverdue = $t->due_date && $t->due_date->isPast() && ! ($t->status?->is_closed))
+                @php($canDrag = auth()->user()->can('update', $t))
+                @php($assignees = $t->assignees->take(5))
+                @php($assigneeOverflow = max(0, $t->assignees->count() - 5))
+                <div class="card kanban-card mb-2 pboard-card pk-task {{ $canDrag ? 'can-drag' : '' }}" draggable="{{ $canDrag ? 'true' : 'false' }}"
+                   data-task-id="{{ $t->id }}"
+                   data-title="{{ strtolower($t->title) }}"
+                   data-priority="{{ strtolower($t->priority) }}"
+                   data-assignees="{{ $t->assignees->pluck('id')->implode(',') }}"
+                   data-overdue="{{ $taskOverdue ? '1' : '0' }}">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                      <span class="badge bg-{{ $prioColor($t->priority) }} badge-xs d-flex align-items-center justify-content-center">
+                        <i class="ti ti-circle-filled fs-7 me-1"></i>{{ $t->priority ?? '—' }}
+                      </span>
+                      <div class="dropdown">
+                        <a href="javascript:void(0);" class="d-inline-flex align-items-center" data-bs-toggle="dropdown">
+                          <i class="ti ti-dots-vertical"></i>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                          <li><a class="dropdown-item rounded-1" href="{{ url('/tasks/'.$t->id) }}"><i class="ti ti-eye me-2"></i>View Task</a></li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                      <span class="avatar avatar-xs rounded-circle bg-{{ $prioColor($t->priority) }} me-2 text-white fw-semibold" style="width:28px;height:28px;font-size:11px;">
+                        {{ strtoupper(mb_substr($t->title, 0, 1)) }}
+                      </span>
+                      <h6 class="d-flex align-items-center fs-16 mb-0"><a href="{{ url('/tasks/'.$t->id) }}" class="text-dark text-decoration-none text-truncate">{{ $t->title }}</a></h6>
+                    </div>
+                    <div class="d-flex align-items-center border-bottom mb-3 pb-3">
+                      <div class="me-2 pe-2 border-end">
+                        <span class="fw-medium fs-12 d-block mb-1">Due on</span>
+                        <p class="fs-12 mb-0 {{ $taskOverdue ? 'text-danger fw-semibold' : 'text-dark' }}">{{ $t->due_date?->format('d M') ?? '—' }}@if($taskOverdue) <span class="badge bg-danger badge-xs ms-1">!</span>@endif</p>
+                      </div>
+                      <div class="me-2 pe-2 border-end">
+                        <span class="fw-medium fs-12 d-block mb-1">Hours</span>
+                        <p class="fs-12 text-dark mb-0">{{ $t->logged_hours }}/{{ $t->estimated_hours }}h</p>
+                      </div>
+                      <div>
+                        <span class="fw-medium fs-12 d-block mb-1">Progress</span>
+                        <p class="fs-12 text-dark mb-0">{{ $pct }}%</p>
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between">
+                      <div class="avatar-list-stacked avatar-group-sm me-3">
+                        @foreach($assignees as $a)
+                          @php($uname = $a->user?->name ?? '?')
+                          <span class="avatar avatar-rounded" title="{{ $uname }}" style="background: {{ $a->color ?? 'var(--wo-primary)' }}; font-size: 10px;">{{ $a->initials ?? strtoupper(mb_substr($uname, 0, 1)) }}</span>
+                        @endforeach
+                        @if($assigneeOverflow > 0)
+                          <span class="avatar avatar-rounded bg-primary fs-12 text-white">{{ $assigneeOverflow }}+</span>
+                        @elseif($t->assignees->isEmpty())
+                          <span class="text-muted" style="font-size: 11px;">Unassigned</span>
+                        @endif
+                      </div>
+                      <div class="d-flex align-items-center gap-2 fs-13 text-muted">
+                        <span class="d-inline-flex align-items-center" title="Subtasks"><i class="ti ti-list-check me-1"></i>{{ $t->subtasks_count }}</span>
+                        @if($canDrag)<i class="ti ti-grip-vertical" style="opacity:.4;"></i>@endif
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              @empty
+                <div class="pboard-empty text-center text-muted py-3" style="font-size:12px;">No tasks</div>
+              @endforelse
+            </div>
+            @can('create', \App\Models\Tasks\Task::class)
+              @can('view', $project)
+                <div class="pt-2">
+                  <button type="button" class="btn btn-secondary w-100 d-flex align-items-center justify-content-center pk-add-task-btn" data-bs-toggle="modal" data-bs-target="#quickTaskModal" data-project-id="{{ $project->id }}" data-task-status="{{ $col->name }}">
+                    <i class="ti ti-plus me-2"></i> New Task
+                  </button>
+                </div>
+              @endcan
+            @endcan
+          </div>
+        @endforeach
+      </div>
+    </div>
   </div>
+  {{-- Hidden selects backing the client-side filters --}}
+  <select id="pkPriority" class="d-none">
+    <option value=""></option><option value="low">Low</option><option value="medium">Medium</option>
+    <option value="high">High</option><option value="critical">Critical</option>
+  </select>
+  <select id="pkAssignee" class="d-none">
+    <option value=""></option>
+    @foreach($project->employees as $emp)<option value="{{ $emp->id }}"></option>@endforeach
+  </select>
 @elseif($tab === 'milestones')
   <div class="d-flex justify-content-end mb-3">
     @can('create', \App\Models\Projects\Milestone::class)
@@ -441,6 +541,29 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   [search, priority, assignee, overdueOnly].forEach((el) => el.addEventListener('input', apply));
   apply();
+
+  // CRMS-style filter dropdowns drive the hidden selects
+  document.querySelectorAll('.pk-filter').forEach((a) => {
+    a.addEventListener('click', () => {
+      const sel = document.getElementById(a.dataset.target);
+      if (sel) { sel.value = a.dataset.value; sel.dispatchEvent(new Event('input')); }
+    });
+  });
+
+  // Per-column "Add Task": preset status then open the shared modal
+  document.querySelectorAll('.pk-add-task').forEach((a) => {
+    a.addEventListener('click', () => {
+      const modal = document.getElementById('quickTaskModal');
+      if (!modal) return;
+      const statusSel = modal.querySelector('select[name="status"]');
+      if (statusSel && [...statusSel.options].some(o => o.value === a.dataset.status)) {
+        statusSel.value = a.dataset.status;
+      }
+      const projSel = modal.querySelector('select[name="project_id"]');
+      if (projSel) projSel.value = '{{ $project->id }}';
+      new bootstrap.Modal(modal).show();
+    });
+  });
 
   // Drag & drop task cards between status columns
   let dragged = null;

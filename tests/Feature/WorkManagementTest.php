@@ -771,7 +771,7 @@ it('renders the project board grouped by canonical status', function () {
 
     $this->actingAs($this->admin)->get('/projects/board')
         ->assertOk()
-        ->assertSee('Project Board')
+        ->assertSee('Kanban View')
         ->assertSee('Zeus Board Alpha')
         ->assertSee('Zeus Board Beta');
 });

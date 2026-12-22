@@ -42,6 +42,28 @@ class NoteController extends Controller
             }
         }
 
+        if ($request->query('export') === 'csv' && $view !== 'trash') {
+            $rows = [['#', 'Title', 'Category', 'Tags', 'Visibility', 'Pinned', 'Important', 'Author', 'Updated']];
+            foreach ($notes as $i => $n) {
+                $rows[] = [
+                    $i + 1, $n->title, ucfirst($n->category ?? 'general'),
+                    $n->tags->pluck('name')->implode(', '), $n->visibility,
+                    $n->is_pinned ? 'Yes' : 'No', $n->is_favorite ? 'Yes' : 'No',
+                    $n->author?->name, optional($n->updated_at)->format('Y-m-d H:i'),
+                ];
+            }
+            $csv = implode("\n", array_map(
+                fn ($r) => implode(',', array_map(fn ($v) => '"'.str_replace('"', '""', (string) $v).'"', $r)),
+                $rows
+            ));
+
+            return response()->streamDownload(
+                fn () => print($csv),
+                'notes-'.now()->format('Ymd-His').'.csv',
+                ['Content-Type' => 'text/csv']
+            );
+        }
+
         $activeId = $request->query('id');
 
         $selected = $notes->firstWhere('id', $activeId) ?? $notes->first();
@@ -177,6 +199,8 @@ class NoteController extends Controller
             'updatedAt' => optional($n->updated_at)->format('M j, Y H:i'),
             'authorId' => $n->author_id,
             'authorName' => $n->author?->name,
+            'authorInitials' => $n->author?->initials ?? strtoupper(mb_substr($n->author?->name ?? '?', 0, 1)),
+            'authorColor' => $n->author?->color ?? '#0d6efd',
             'attachments' => [],
             'canEdit' => $this->notes->canEdit($n, $user),
             'canDelete' => $n->author_id === $employee?->id || $user->can('notes.delete'),

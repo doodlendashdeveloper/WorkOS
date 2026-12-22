@@ -24,7 +24,8 @@ class ProjectController extends Controller
         $query = Project::query()
             ->with(['manager.user', 'department'])
             ->withCount(['tasks', 'milestones'])
-            ->with(['employees.user']);
+            ->with(['employees.user'])
+            ->visibleTo($request->user());
 
         if ($q = trim((string) $request->query('q'))) {
             $query->where(fn (Builder $w) => $w
@@ -32,10 +33,10 @@ class ProjectController extends Controller
                 ->orWhere('code', 'like', "%{$q}%")
                 ->orWhereHas('department', fn ($d) => $d->where('name', 'like', "%{$q}%")));
         }
-        if ($request->filled('status')) {
+        if ($request->filled('status') && $request->query('status') !== 'All') {
             $query->where('status', $request->query('status'));
         }
-        if ($request->filled('priority')) {
+        if ($request->filled('priority') && $request->query('priority') !== 'All') {
             $query->where('priority', $request->query('priority'));
         }
 
@@ -195,6 +196,7 @@ class ProjectController extends Controller
 
         $query = Project::query()
             ->with(['manager.user', 'department', 'employees.user'])
+            ->visibleTo($request->user())
             ->withCount([
                 'tasks',
                 'files',
