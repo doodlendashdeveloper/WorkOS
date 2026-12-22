@@ -141,7 +141,7 @@ class ConversationService
     {
         $me = $user->employeeProfile;
         abort_unless($me, 403);
-        $memberIds = collect($memberIds)->map('intval')->filter(fn ($id) => $id !== $me->id)->unique()->values();
+        $memberIds = collect($memberIds)->map('intval')->filter(fn ($id) => $id > 0 && $id !== $me->id)->unique()->values();
         abort_if($memberIds->isEmpty(), 422, 'Select at least one member.');
 
         // Verify all members are real employees.
