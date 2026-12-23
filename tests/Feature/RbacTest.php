@@ -161,6 +161,11 @@ it('allows a super admin to impersonate an active user', function () {
 
     $this->assertAuthenticatedAs($target);
     expect(session()->get('impersonation_original_id'))->toBe($admin->id);
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Impersonation active')
+        ->assertSee($target->name)
+        ->assertSee('Exit impersonation');
 });
 
 it('prevents impersonating inactive users or the current account', function () {

@@ -121,6 +121,16 @@ class TaskService
         });
     }
 
+    public function destroy(Task $task, User $actor): void
+    {
+        DB::transaction(function () use ($task, $actor) {
+            $profile = $actor->employeeProfile;
+            $this->record($task, $profile?->id, 'deleted', 'Deleted task '.$task->reference);
+            $this->log($actor, 'task.deleted', $task, 'Deleted task '.$task->reference.' — '.$task->title);
+            $task->delete();
+        });
+    }
+
     public function addSubtask(Task $task, string $title, ?int $assigneeId, User $actor): TaskSubtask
     {
         $subtask = $task->subtasks()->create([

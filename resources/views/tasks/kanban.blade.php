@@ -166,6 +166,18 @@
                       </a>
                       <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item rounded-1" href="{{ url('/tasks/'.$t->id) }}"><i class="ti ti-eye me-2"></i>View Task</a></li>
+                        @can('update', $t)
+                          <li><a class="dropdown-item rounded-1" href="{{ route('tasks.edit', $t) }}"><i class="ti ti-edit me-2"></i>Edit Task</a></li>
+                        @endcan
+                        @can('delete', $t)
+                          <li>
+                            <form method="POST" action="{{ route('tasks.destroy', $t) }}" data-confirm="Delete {{ $t->reference }}? This cannot be undone." data-confirm-btn="Yes, delete">
+                              @csrf
+                              @method('DELETE')
+                              <button type="submit" class="dropdown-item rounded-1 text-danger"><i class="ti ti-trash me-2"></i>Delete Task</button>
+                            </form>
+                          </li>
+                        @endcan
                       </ul>
                     </div>
                   </div>

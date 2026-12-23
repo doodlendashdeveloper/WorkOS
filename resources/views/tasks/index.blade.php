@@ -99,7 +99,26 @@
               <td class="text-nowrap">{{ optional($t->start_date)->format('Y-m-d') ?? '—' }}</td>
               <td class="text-nowrap">{{ optional($t->due_date)->format('Y-m-d') ?? '—' }}</td>
               <td class="text-nowrap">{{ $t->logged_hours }}h / {{ $t->estimated_hours }}h</td>
-              <td class="text-end"><a href="{{ url('/tasks/'.$t->id) }}" class="btn btn-wo-outline btn-sm">Details</a></td>
+              <td class="text-end">
+                <div class="dropdown table-action d-inline-block">
+                  <button type="button" class="action-icon btn btn-icon btn-sm btn-outline-light shadow" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Task actions">
+                    <i class="ti ti-dots-vertical"></i>
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end">
+                    <a class="dropdown-item" href="{{ route('tasks.show', $t) }}"><i class="ti ti-eye text-info me-1"></i>View</a>
+                    @can('update', $t)
+                      <a class="dropdown-item" href="{{ route('tasks.edit', $t) }}"><i class="ti ti-edit text-primary me-1"></i>Edit</a>
+                    @endcan
+                    @can('delete', $t)
+                      <form method="POST" action="{{ route('tasks.destroy', $t) }}" data-confirm="Delete {{ $t->reference }}? This cannot be undone." data-confirm-btn="Yes, delete">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-1"></i>Delete</button>
+                      </form>
+                    @endcan
+                  </div>
+                </div>
+              </td>
             </tr>
           @endforeach
         </tbody>

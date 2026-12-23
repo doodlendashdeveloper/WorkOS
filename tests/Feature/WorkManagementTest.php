@@ -280,6 +280,55 @@ it('updates task properties via the detail form', function () {
         ->and($task->due_date->toDateString())->toBe('2026-05-10');
 });
 
+it('renders the task edit form and updates task details', function () {
+    $project = wmProject(['manager_id' => $this->adminProfile->id]);
+    $task = wmTask(['project_id' => $project->id, 'title' => 'Original task']);
+
+    $this->actingAs($this->admin)->get(route('tasks.edit', $task))
+        ->assertOk()
+        ->assertSee('Edit Task')
+        ->assertSee('Original task')
+        ->assertSee('task-assignee-select')
+        ->assertSee('Save Task');
+
+    $this->actingAs($this->admin)->put(route('tasks.update', $task), [
+        'title' => 'Updated task',
+        'description' => 'Updated description',
+        'project_id' => $project->id,
+        'priority' => 'High',
+        'status' => 'In Progress',
+        'start_date' => '2026-04-01',
+        'due_date' => '2026-04-15',
+        'estimated_hours' => 12,
+    ])->assertRedirect('/tasks/'.$task->id);
+
+    $task->refresh();
+    expect($task->title)->toBe('Updated task')
+        ->and($task->description)->toBe('Updated description')
+        ->and($task->priority)->toBe('High')
+        ->and((float) $task->estimated_hours)->toBe(12.0);
+});
+
+it('allows super admins to delete tasks and denies employees without delete permission', function () {
+    $task = wmTask(['title' => 'Deletable task']);
+
+    $this->actingAs($this->admin)->get(route('tasks.show', $task))
+        ->assertOk()
+        ->assertSee('Delete Task')
+        ->assertSee(route('tasks.destroy', $task), false);
+
+    $this->actingAs($this->admin)->delete(route('tasks.destroy', $task))
+        ->assertRedirect('/tasks');
+
+    expect(Task::find($task->id))->toBeNull();
+
+    [$employee] = wmUser('Employee');
+    $restrictedTask = wmTask(['title' => 'Restricted task']);
+    $this->actingAs($employee)->delete(route('tasks.destroy', $restrictedTask))->assertForbidden();
+
+    expect(Task::find($restrictedTask->id))->not->toBeNull();
+});
+
 it('manages subtasks and comments', function () {
     $task = wmTask();
 

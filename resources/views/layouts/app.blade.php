@@ -21,27 +21,30 @@
   <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ asset('assets/css/workos.css') }}?v={{ filemtime(public_path('assets/css/workos.css')) }}">
 </head>
-<body>
+<body class="{{ session()->has('impersonation_original_id') ? 'is-impersonating' : '' }}">
 <div class="main-wrapper">
+  @if(session()->has('impersonation_original_id'))
+    <div class="impersonation-banner" role="alert" aria-live="polite">
+      <div class="impersonation-banner__content">
+        <i class="ti ti-user-exclamation impersonation-banner__icon" aria-hidden="true"></i>
+        <div class="impersonation-banner__text">
+          <strong>Impersonation active</strong>
+          <span>You are logged in as {{ $authUser?->name ?? 'this user' }}</span>
+        </div>
+      </div>
+      <form method="POST" action="{{ route('impersonate.leave') }}" class="impersonation-banner__action">
+        @csrf
+        <button type="submit" class="btn btn-sm">
+          <i class="ti ti-logout" aria-hidden="true"></i>
+          <span>Exit impersonation</span>
+        </button>
+      </form>
+    </div>
+  @endif
   @include('partials.sidebar')
   @include('partials.topbar')
   <div class="page-wrapper">
     <div class="content">
-      @if(session()->has('impersonation_original_id'))
-        <div class="alert alert-warning mx-3 mt-3 mb-0 d-flex align-items-center justify-content-between gap-3" role="alert">
-          <div class="d-flex align-items-center gap-2">
-            <i class="ti ti-user-exclamation" style="font-size:18px;"></i>
-            <div>
-              <strong>Impersonation active</strong>
-              <span class="ms-1">You are logged in as {{ $authUser?->name ?? 'this user' }}.</span>
-            </div>
-          </div>
-          <form method="POST" action="{{ route('impersonate.leave') }}" class="flex-shrink-0">
-            @csrf
-            <button type="submit" class="btn btn-sm btn-warning"><i class="ti ti-logout me-1"></i>Exit impersonation</button>
-          </form>
-        </div>
-      @endif
       @yield('content')
     </div>
     <footer class="footer">

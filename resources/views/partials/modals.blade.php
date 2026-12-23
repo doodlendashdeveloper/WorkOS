@@ -27,7 +27,7 @@
             <div class="col-md-6">
               <label class="form-label">Assignees</label>
               <input type="hidden" name="assignee_ids[]" value="">
-              <select name="assignee_ids[]" class="form-select" multiple size="4" aria-label="Task assignees">
+              <select name="assignee_ids[]" class="form-select task-assignee-select" multiple aria-label="Task assignees" data-placeholder="Select assignees">
                 @foreach($allEmployees as $e)
                   <option value="{{ $e->id }}" @selected($e->id === $authUser?->employeeProfile?->id)>{{ $e->user?->name ?? $e->employee_code }}</option>
                 @endforeach

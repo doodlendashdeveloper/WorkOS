@@ -2293,3 +2293,196 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 /* ===== Kanban — CRMS kanban-view helpers ===== */
 .badge-xs { font-size: 0.65rem; padding: 0.2em 0.45em; }
 .project-status { min-width: 0; }
+
+/* Task assignee Select2 tags */
+.task-assignee-select + .select2-container {
+  width: 100% !important;
+}
+
+.task-assignee-select + .select2-container .select2-selection--multiple {
+  min-height: 38px;
+  padding: 2px 6px;
+  border-color: var(--wo-border);
+  border-radius: 6px;
+  background: var(--wo-surface);
+}
+
+.task-assignee-select + .select2-container--focus .select2-selection--multiple,
+.task-assignee-select + .select2-container--open .select2-selection--multiple {
+  border-color: var(--wo-primary);
+  box-shadow: 0 0 0 0.2rem rgba(var(--wo-primary-rgb), 0.12);
+}
+
+.task-assignee-select + .select2-container .select2-selection__choice {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  margin: 2px 4px 2px 0;
+  padding: 2px 7px 2px 5px;
+  border: 1px solid rgba(var(--wo-primary-rgb), 0.16);
+  border-radius: 999px;
+  background: var(--wo-primary-soft);
+  color: var(--wo-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.task-assignee-select + .select2-container .select2-selection__choice__remove {
+  margin-right: 5px;
+  color: var(--wo-primary);
+  border: 0;
+}
+
+.task-assignee-select + .select2-container .select2-search__field {
+  margin-top: 4px;
+  color: var(--wo-text);
+}
+
+/* ===== Top-level impersonation banner ===== */
+body.is-impersonating {
+  --wo-impersonation-height: 44px;
+}
+
+.impersonation-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+  min-height: var(--wo-impersonation-height, 44px);
+  height: var(--wo-impersonation-height, 44px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 6px 16px;
+  background: #fff4d6;
+  border-bottom: 1px solid #f0c96b;
+  color: #5f4700;
+  box-shadow: 0 1px 4px rgba(113, 78, 0, 0.08);
+}
+
+.impersonation-banner__content {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.impersonation-banner__icon {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: #9a6700;
+}
+
+.impersonation-banner__text {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1.25;
+}
+
+.impersonation-banner__text strong {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.impersonation-banner__text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.impersonation-banner__action {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.impersonation-banner__action .btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid #d49a16;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #725100;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(113, 78, 0, 0.06);
+}
+
+.impersonation-banner__action .btn:hover,
+.impersonation-banner__action .btn:focus {
+  background: #fffaf0;
+  border-color: #b97a00;
+  color: #5f4700;
+}
+
+.is-impersonating .navbar-header {
+  top: var(--wo-impersonation-height, 44px);
+}
+
+.is-impersonating .sidebar {
+  top: var(--wo-impersonation-height, 44px);
+}
+
+.is-impersonating .sidebar .sidebar-logo {
+  top: var(--wo-impersonation-height, 44px);
+}
+
+[data-theme="dark"] .impersonation-banner {
+  background: #3a2d12;
+  border-bottom-color: #71551c;
+  color: #ffe7a3;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="dark"] .impersonation-banner__icon,
+[data-theme="dark"] .impersonation-banner__action .btn {
+  color: #ffd86b;
+}
+
+[data-theme="dark"] .impersonation-banner__action .btn {
+  background: #4a3a18;
+  border-color: #947328;
+}
+
+[data-theme="dark"] .impersonation-banner__action .btn:hover,
+[data-theme="dark"] .impersonation-banner__action .btn:focus {
+  background: #57451d;
+  border-color: #c7a04d;
+  color: #ffe7a3;
+}
+
+@media (max-width: 575.98px) {
+  body.is-impersonating {
+    --wo-impersonation-height: 56px;
+  }
+
+  .impersonation-banner {
+    gap: 8px;
+    padding: 6px 10px;
+  }
+
+  .impersonation-banner__text {
+    display: block;
+  }
+
+  .impersonation-banner__text strong,
+  .impersonation-banner__text span {
+    display: block;
+  }
+
+  .impersonation-banner__text span {
+    max-width: 44vw;
+  }
+
+  .impersonation-banner__action .btn {
+    padding: 0 9px;
+  }
+
+  .impersonation-banner__action .btn span {
+    display: none;
+  }
+}

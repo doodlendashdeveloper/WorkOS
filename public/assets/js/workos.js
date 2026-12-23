@@ -55,6 +55,23 @@
       });
     }
 
+    // Task assignees use Select2 for compact, tag-style multi-selection.
+    if (window.jQuery && window.jQuery.fn.select2) {
+      window.jQuery('.task-assignee-select').each(function () {
+        const $select = window.jQuery(this);
+        if ($select.hasClass('select2-hidden-accessible')) return;
+
+        const $modal = $select.closest('.modal');
+        $select.select2({
+          closeOnSelect: false,
+          allowClear: true,
+          placeholder: $select.data('placeholder') || 'Select assignees',
+          width: '100%',
+          dropdownParent: $modal.length ? $modal : undefined,
+        });
+      });
+    }
+
     // 3. Global search live fetch + Ctrl/Cmd+K shortcut
     const searchInput = document.getElementById('globalSearchInput');
     const searchResults = document.getElementById('globalSearchResults');

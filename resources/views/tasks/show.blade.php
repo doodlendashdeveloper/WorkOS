@@ -13,6 +13,16 @@
     <p class="wo-page-subtitle">Project: <a href="{{ $proj ? url('/projects/'.$proj->id) : '#' }}" class="text-primary">{{ $proj?->name ?? '—' }}</a></p>
   </div>
   <div class="d-flex gap-2">
+    @can('delete', $task)
+      <form method="POST" action="{{ route('tasks.destroy', $task) }}" data-confirm="Delete {{ $task->reference }}? This cannot be undone." data-confirm-btn="Yes, delete">
+        @csrf
+        @method('DELETE')
+        <button type="submit" class="btn btn-wo-outline text-danger"><i class="ti ti-trash me-1"></i>Delete Task</button>
+      </form>
+    @endcan
+    @can('update', $task)
+      <a href="{{ route('tasks.edit', $task) }}" class="btn btn-wo-outline"><i class="ti ti-pencil me-1"></i>Edit Task</a>
+    @endcan
     <button type="button" class="btn btn-wo-outline" onclick="workosTimerAction('start', '{{ $task->id }}', '{{ str_replace("'", '', $task->title) }}')">
       <i class="ti ti-player-play me-1"></i>Start Timer
     </button>
@@ -114,7 +124,7 @@
           @can('assign', $task)
             <input type="hidden" name="assignee_ids[]" value="">
             @php($selectedAssignees = collect(old('assignee_ids', $task->assignees->pluck('id')->all()))->map(fn ($id) => (string) $id)->all())
-            <select name="assignee_ids[]" class="form-select" multiple size="5" aria-label="Task assignees">
+            <select name="assignee_ids[]" class="form-select task-assignee-select" multiple aria-label="Task assignees" data-placeholder="Select assignees">
               @foreach($allEmployees as $e)
                 <option value="{{ $e->id }}" @selected(in_array((string) $e->id, $selectedAssignees, true))>{{ $e->user?->name ?? $e->employee_code }}</option>
               @endforeach

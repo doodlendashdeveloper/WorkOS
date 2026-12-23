@@ -127,6 +127,26 @@ class TaskController extends Controller
         ]);
     }
 
+    public function edit(Task $task): View
+    {
+        $this->authorize('update', $task);
+
+        $task->load(['status', 'project', 'milestone', 'assignees.user']);
+
+        return view('tasks.form', [
+            'title' => 'Edit '.$task->reference,
+            'breadcrumbs' => [
+                ['label' => 'Tasks', 'href' => '/tasks'],
+                ['label' => $task->reference, 'href' => route('tasks.show', $task)],
+                ['label' => 'Edit'],
+            ],
+            'task' => $task,
+            'statuses' => TaskStatus::orderBy('position')->get(),
+            'priorities' => ['Low', 'Medium', 'High', 'Critical'],
+            'milestones' => \App\Models\Projects\Milestone::orderBy('title')->get(['id', 'title', 'project_id']),
+        ]);
+    }
+
     public function update(Request $request, Task $task): RedirectResponse
     {
         $this->authorize('update', $task);
@@ -157,6 +177,15 @@ class TaskController extends Controller
         $this->tasks->update($task, $data, $request->user());
 
         return redirect('/tasks/'.$task->id)->with('success', 'Task updated.');
+    }
+
+    public function destroy(Request $request, Task $task): RedirectResponse
+    {
+        $this->authorize('delete', $task);
+
+        $this->tasks->destroy($task, $request->user());
+
+        return redirect('/tasks')->with('success', 'Task deleted.');
     }
 
     public function addSubtask(Request $request, Task $task): RedirectResponse
