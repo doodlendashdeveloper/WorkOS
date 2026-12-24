@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c0b49ef6871798814d572aa29e363cc1",
+    "content-hash": "9955dbc1b44fc3a4d78b05fdc8a1de3c",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -219,6 +219,138 @@
             ],
             "time": "2026-09-06T14:11:38+00:00",
             "published-time": "2026-09-06T14:15:00+00:00"
+        },
+        {
+            "name": "corepine/emoji",
+            "version": "v0.1.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/corepine/emoji.git",
+                "reference": "b20cf949540ee06a4669864a5baec487f8a963ff"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/corepine/emoji/zipball/b20cf949540ee06a4669864a5baec487f8a963ff",
+                "reference": "b20cf949540ee06a4669864a5baec487f8a963ff",
+                "shasum": ""
+            },
+            "require": {
+                "corepine/support": "^0.1",
+                "laravel/framework": "^11.0|^12.0|^13.0",
+                "php": "^8.2|^8.3|^8.4|^8.5"
+            },
+            "require-dev": {
+                "livewire/livewire": "^3.7|^4.0",
+                "orchestra/testbench": "^9.0|^10.0|^11.0",
+                "pestphp/pest": "^2.34|^3.0",
+                "pestphp/pest-plugin-laravel": "^2.4|^3.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "Emoji": "Corepine\\Emoji\\Facades\\Emoji"
+                    },
+                    "providers": [
+                        "Corepine\\Emoji\\EmojiServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Corepine\\Emoji\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Namu Makwembo",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Blade and Alpine emoji picker components for Laravel, with optional Livewire support.",
+            "keywords": [
+                "alpine",
+                "corepine",
+                "emoji",
+                "laravel",
+                "livewire"
+            ],
+            "support": {
+                "issues": "https://github.com/corepine/emoji/issues",
+                "source": "https://github.com/corepine/emoji/tree/v0.1.5"
+            },
+            "time": "2026-09-19T13:33:30+00:00",
+            "published-time": "2026-09-19T14:00:32+00:00"
+        },
+        {
+            "name": "corepine/support",
+            "version": "v0.1.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/corepine/support.git",
+                "reference": "bad58971f6956324c45477ee2bd937a09acfd5a8"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/corepine/support/zipball/bad58971f6956324c45477ee2bd937a09acfd5a8",
+                "reference": "bad58971f6956324c45477ee2bd937a09acfd5a8",
+                "shasum": ""
+            },
+            "require": {
+                "laravel/framework": "^10.0|^11.0|^12.0|^13.0",
+                "php": "^8.2|^8.3|^8.4|^8.5"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^8.24|^9.0|^10.0|^11.0",
+                "pestphp/pest": "^2.34|^3.0",
+                "pestphp/pest-plugin-laravel": "^2.4|^3.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "CorepineColor": "Corepine\\Support\\Facades\\CorepineColor"
+                    },
+                    "providers": [
+                        "Corepine\\Support\\SupportServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "files": [
+                    "src/helpers.php"
+                ],
+                "psr-4": {
+                    "Corepine\\Support\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Namu Makwembo",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Shared support utilities for Corepine packages.",
+            "keywords": [
+                "colors",
+                "corepine",
+                "laravel",
+                "support"
+            ],
+            "support": {
+                "issues": "https://github.com/corepine/support/issues",
+                "source": "https://github.com/corepine/support/tree/v0.1.4"
+            },
+            "time": "2026-05-02T14:49:10+00:00",
+            "published-time": "2026-05-02T14:51:05+00:00"
         },
         {
             "name": "dflydev/dot-access-data",

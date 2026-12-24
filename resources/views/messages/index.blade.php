@@ -17,6 +17,10 @@
   };
 @endphp
 
+@push('styles')
+<x-corepine.emoji.styles />
+@endpush
+
 <div class="chat-wrapper">
   <div class="card shadow-none mb-0">
     <div class="card-body p-0">
@@ -169,10 +173,11 @@
                             </div>
                             <div class="d-flex align-items-center {{ $isOwn ? 'flex-row-reverse' : '' }}">
                               <div class="message-box {{ $isOwn ? 'sent-message' : 'receive-message' }} p-3">
-                                <p class="mb-0 fs-14 msg-body-{{ $m['id'] }}">{{ $m['text'] }}</p>
-                                <form action="{{ url('/api/messages/'.$m['id'].'/update') }}" method="POST" class="d-none msg-edit-form-{{ $m['id'] }} d-flex gap-2 mt-2">
+                                <div class="mb-0 fs-14 wo-chat-message-content msg-body-{{ $m['id'] }}">{!! $m['text'] !!}</div>
+                                <form action="{{ url('/api/messages/'.$m['id'].'/update') }}" method="POST" class="d-none msg-edit-form-{{ $m['id'] }} gap-2 mt-2">
                                   @csrf
-                                  <input type="text" name="text" class="form-control form-control-sm" value="{{ $m['text'] }}">
+                                  <div class="wo-chat-edit-editor" aria-label="Edit message" data-edit-message="{{ $m['id'] }}">{!! $m['text'] !!}</div>
+                                  <textarea name="text" class="d-none"></textarea>
                                   <button type="submit" class="btn btn-primary btn-sm">Save</button>
                                   <button type="button" class="btn btn-light btn-sm" onclick="cancelEdit({{ $m['id'] }})">Cancel</button>
                                 </form>
@@ -232,7 +237,7 @@
                                 @php($rSender = getEmployeeById($rep['senderId'] ?? null))
                                 <div class="mb-1.5" style="font-size: 12px;">
                                   <span class="fw-semibold">{{ $rSender ? $rSender['name'] : 'User' }}:</span>
-                                  <span>{{ $rep['text'] }}</span>
+                                  <div class="wo-chat-message-content">{!! $rep['text'] !!}</div>
                                   <span class="text-muted ms-1" style="font-size: 10px;">{{ $rep['timestamp'] }}</span>
                                 </div>
                               @endforeach
@@ -250,34 +255,42 @@
                 </div>
 
                 {{-- Composer (message-footer) --}}
-                <form action="{{ url('/api/messages') }}" method="POST" enctype="multipart/form-data" class="message-footer d-flex align-items-center border-top p-3" id="composerForm">
+                <form action="{{ url('/api/messages') }}" method="POST" enctype="multipart/form-data" class="message-footer border-top p-3" id="composerForm">
                   @csrf
                   <input type="hidden" name="channelId" value="{{ $activeChannel['id'] ?? '' }}">
-                  <div class="flex-fill">
-                    <textarea name="text" id="msgText" class="form-control border-0" rows="1" placeholder="Type Something..." required
-                      style="resize: none; max-height: 120px;" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.submit();}"></textarea>
-                  </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <label class="btn btn-icon btn-light mb-0 flex-shrink-0" title="Attach file">
-                      <i class="ti ti-photo-plus"></i>
-                      <input type="file" name="attachment" class="d-none" id="msgAttachment">
-                    </label>
-                    <div class="dropdown flex-shrink-0">
-                      <button type="button" class="btn btn-icon btn-light mb-0" data-bs-toggle="dropdown" title="Emoji"><i class="ti ti-mood-smile-beam"></i></button>
-                      <ul class="dropdown-menu p-2">
-                        @foreach(['👍','❤️','😂','😮','😢','🙏','🎉','🔥'] as $e)
-                          <button type="button" class="btn btn-sm p-1 emoji-pick">{{ $e }}</button>
-                        @endforeach
-                      </ul>
+                  <div class="wo-chat-composer">
+                    <div class="wo-chat-editor-wrap wo-chat-composer-editor" data-toolbar-label="Message formatting">
+                      <div id="snow-editor" class="wo-chat-quill-editor snow-editor" data-quill-theme="snow" aria-label="Message" data-placeholder="Message {{ $chatName }}"></div>
+                      <textarea name="text" id="msgText" class="d-none" tabindex="-1" aria-hidden="true"></textarea>
+                      <textarea id="corepineEmojiTarget" class="wo-chat-picker-target" tabindex="-1" aria-hidden="true"></textarea>
                     </div>
-                    <div class="dropdown flex-shrink-0">
-                      <button type="button" class="btn btn-icon btn-light mb-0" data-bs-toggle="dropdown" aria-label="more options"><i class="ti ti-dots-vertical"></i></button>
-                      <ul class="dropdown-menu p-2">
-                        <li><a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#newConversationModal"><i class="ti ti-edit me-2"></i>New Conversation</a></li>
-                        <li><a class="dropdown-item" href="{{ url('/messages') }}?channel={{ $activeChannel['id'] }}"><i class="ti ti-refresh me-2"></i>Reload Thread</a></li>
-                      </ul>
+                    <div class="wo-chat-composer-footer">
+                      <div id="messageFormattingToolbar" class="wo-chat-formatting-toolbar wo-chat-composer-formatting"></div>
+                      <div class="wo-chat-composer-actions">
+                        <div class="d-flex align-items-center gap-2">
+                          <label class="btn btn-icon btn-light mb-0 flex-shrink-0" title="Attach file" data-bs-toggle="tooltip">
+                            <i class="ti ti-photo-plus"></i>
+                            <input type="file" name="attachment" class="d-none" id="msgAttachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip">
+                          </label>
+                          <x-corepine.emoji target="corepineEmojiTarget" wrapper-class="wo-chat-emoji-picker" class="wo-chat-picker-panel">
+                            <button type="button" class="btn btn-icon btn-light mb-0 wo-chat-emoji-trigger" title="Insert emoji" aria-label="Insert emoji" aria-haspopup="dialog" data-bs-toggle="tooltip">
+                              <i class="ti ti-mood-smile-beam"></i>
+                            </button>
+                          </x-corepine.emoji>
+                          <div class="dropdown flex-shrink-0">
+                            <button type="button" class="btn btn-icon btn-light mb-0" data-bs-toggle="dropdown" aria-label="More message options" title="More options"><i class="ti ti-dots-vertical"></i></button>
+                            <ul class="dropdown-menu p-2">
+                              <li><a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#newConversationModal"><i class="ti ti-edit me-2"></i>New Conversation</a></li>
+                              <li><a class="dropdown-item" href="{{ url('/messages') }}?channel={{ $activeChannel['id'] }}"><i class="ti ti-refresh me-2"></i>Reload Thread</a></li>
+                            </ul>
+                          </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="wo-chat-send-state" id="messageSendingState" aria-live="polite"></span>
+                          <button type="submit" class="btn btn-primary wo-chat-send-button" id="sendMessageButton" title="Send message (Enter)" aria-label="Send message"><i class="ti ti-send"></i><span>Send</span></button>
+                        </div>
+                      </div>
                     </div>
-                    <button type="submit" class="btn btn-icon btn-primary flex-shrink-0" title="Send"><i class="ti ti-send"></i></button>
                   </div>
                 </form>
               </div>
@@ -366,21 +379,6 @@ document.getElementById('threadSearch')?.addEventListener('input', function () {
   });
 });
 
-// Emoji picker inserts into composer
-document.querySelectorAll('.emoji-pick').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const ta = document.getElementById('msgText');
-    if (ta) { ta.value += btn.textContent.trim(); ta.focus(); }
-  });
-});
-
-// Composer autosize
-const msgText = document.getElementById('msgText');
-msgText?.addEventListener('input', () => {
-  msgText.style.height = 'auto';
-  msgText.style.height = Math.min(msgText.scrollHeight, 120) + 'px';
-});
-
 // Mobile: back to conversation list
 document.getElementById('chatBack')?.addEventListener('click', () => {
   document.getElementById('chatMain')?.classList.remove('show');
@@ -413,12 +411,17 @@ function copyMsg(id) {
 function editMessage(id) {
   const row = document.getElementById(`msg-${id}`);
   row?.querySelector(`.msg-body-${id}`)?.classList.add('d-none');
-  row?.querySelector(`.msg-edit-form-${id}`)?.classList.remove('d-none');
+  const form = row?.querySelector(`.msg-edit-form-${id}`);
+  form?.classList.remove('d-none');
+  form?.classList.add('d-flex');
+  form?.querySelector('[contenteditable="true"]')?.focus();
 }
 function cancelEdit(id) {
   const row = document.getElementById(`msg-${id}`);
   row?.querySelector(`.msg-body-${id}`)?.classList.remove('d-none');
-  row?.querySelector(`.msg-edit-form-${id}`)?.classList.add('d-none');
+  const form = row?.querySelector(`.msg-edit-form-${id}`);
+  form?.classList.add('d-none');
+  form?.classList.remove('d-flex');
 }
 
 // Scroll thread to bottom on load
@@ -429,16 +432,22 @@ if (thread) thread.scrollTop = thread.scrollHeight;
 (function () {
   const channelId = {{ $activeChannel['id'] ?? 'null' }};
   if (!channelId) return;
-  let lastId = {{ $messages->max('id') ?? 'null' }};
+  let lastId = @json($messageState['latestId'] ?? null);
+  let lastChangedAt = @json($messageState['latestChangedAt'] ?? null);
   setInterval(async () => {
     try {
       const res = await fetch(`{{ url('/api/messages/poll') }}?channel=${channelId}`, { headers: { 'Accept': 'application/json' } });
       if (!res.ok) return;
       const data = await res.json();
-      if (data.latestId && lastId && data.latestId > lastId) { window.location.reload(); }
-      else if (data.latestId) { lastId = data.latestId; }
+      const newMessage = data.latestId && lastId && data.latestId > lastId;
+      const changedMessage = data.latestChangedAt && lastChangedAt
+        && Date.parse(data.latestChangedAt) > Date.parse(lastChangedAt);
+      if (newMessage || changedMessage) { window.location.reload(); }
+      if (data.latestId) lastId = data.latestId;
+      if (data.latestChangedAt) lastChangedAt = data.latestChangedAt;
     } catch (e) { /* offline — retry next tick */ }
   }, 15000);
 })();
 </script>
+@vite('resources/js/app.js')
 @endpush

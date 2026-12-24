@@ -7,6 +7,7 @@ use App\Models\Messaging\Message;
 use App\Models\Messaging\MessageAttachment;
 use App\Services\ConversationService;
 use App\Services\MessageService;
+use App\Support\MessageContent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class MessageController extends Controller
     {
         $data = $request->validate([
             'channelId' => ['required', 'integer', 'exists:conversations,id'],
-            'text' => ['nullable', 'string', 'max:5000'],
+            'text' => ['nullable', 'string', 'max:50000'],
             'attachment' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip'],
         ]);
 
@@ -30,9 +31,11 @@ class MessageController extends Controller
         $this->authorize('view', $conversation);
         abort_unless($request->user()->can('messages.send'), 403);
 
-        $body = trim((string) ($data['text'] ?? ''));
+        $content = app(MessageContent::class);
+        $body = $content->sanitize((string) ($data['text'] ?? ''));
         $files = $request->hasFile('attachment') ? [$request->file('attachment')] : [];
-        abort_if($body === '' && $files === [], 422, 'Message text or an attachment is required.');
+        abort_if($content->isEmpty($body) && $files === [], 422, 'Message text or an attachment is required.');
+        abort_if($content->exceedsLength($body), 422, 'Messages may not exceed 5000 characters.');
 
         $message = $this->messages->send($conversation, $request->user(), $body, $files);
 
@@ -54,9 +57,14 @@ class MessageController extends Controller
     public function reply(Request $request, Message $message)
     {
         $this->authorize('reply', $message);
-        $data = $request->validate(['text' => ['required', 'string', 'max:5000']]);
+        $data = $request->validate(['text' => ['required', 'string', 'max:50000']]);
 
-        $reply = $this->messages->reply($message, $request->user(), trim($data['text']));
+        $content = app(MessageContent::class);
+        $body = $content->sanitize(trim($data['text']));
+        abort_if($content->isEmpty($body), 422, 'Message text is required.');
+        abort_if($content->exceedsLength($body), 422, 'Messages may not exceed 5000 characters.');
+
+        $reply = $this->messages->reply($message, $request->user(), $body);
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true]);
@@ -68,10 +76,14 @@ class MessageController extends Controller
     public function update(Request $request, Message $message)
     {
         $this->authorize('update', $message);
-        $data = $request->validate(['text' => ['required', 'string', 'max:5000']]);
+        $data = $request->validate(['text' => ['required', 'string', 'max:50000']]);
+        $content = app(MessageContent::class);
+        $body = $content->sanitize(trim($data['text']));
+        abort_if($content->isEmpty($body), 422, 'Message text is required.');
+        abort_if($content->exceedsLength($body), 422, 'Messages may not exceed 5000 characters.');
 
         $message->update([
-            'body' => trim($data['text']),
+            'body' => $body,
             'is_edited' => true,
             'edited_at' => now(),
         ]);
@@ -120,7 +132,7 @@ class MessageController extends Controller
             'id' => $m->id,
             'senderId' => $m->sender_id,
             'senderName' => $m->sender?->name,
-            'text' => $m->body,
+            'text' => $m->safeBody(),
             'timestamp' => optional($m->created_at)->format('g:i A'),
             'attachments' => $m->attachments->map(fn ($a) => [
                 'name' => $a->file_name,

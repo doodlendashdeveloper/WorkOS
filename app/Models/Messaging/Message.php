@@ -3,6 +3,7 @@
 namespace App\Models\Messaging;
 
 use App\Models\Organization\EmployeeProfile;
+use App\Support\MessageContent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +22,16 @@ class Message extends Model
             'is_pinned' => 'boolean',
             'edited_at' => 'datetime',
         ];
+    }
+
+    public function setBodyAttribute(string $value): void
+    {
+        $this->attributes['body'] = app(MessageContent::class)->sanitize($value);
+    }
+
+    public function safeBody(): string
+    {
+        return app(MessageContent::class)->sanitize($this->body);
     }
 
     public function conversation(): BelongsTo

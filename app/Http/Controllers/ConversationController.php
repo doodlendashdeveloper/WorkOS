@@ -22,6 +22,7 @@ class ConversationController extends Controller
 
         $messages = collect();
         $activeModel = null;
+        $messageState = ['latestId' => null, 'latestAt' => null, 'latestChangedAt' => null];
         if ($active) {
             $activeModel = $this->conversations->find($active['id']);
             if ($activeModel) {
@@ -32,6 +33,7 @@ class ConversationController extends Controller
                 $messages = app(\App\Services\MessageService::class)->thread($activeModel)
                     ->getCollection()->reverse()->values()
                     ->map(fn ($m) => $this->messageArray($m, $request->user()));
+                $messageState = app(\App\Services\MessageService::class)->latestState($activeModel);
                 // Refresh unread badge after marking read.
                 $channels = $this->conversations->inbox($request->user());
                 $active = collect($channels)->firstWhere('id', $active['id']) ?? $active;
@@ -44,6 +46,7 @@ class ConversationController extends Controller
             'channels' => $channels,
             'activeChannel' => $active,
             'messages' => $messages,
+            'messageState' => $messageState,
             'messageEmployees' => EmployeeProfile::with('user')->where('employment_status', 'active')
                 ->orderBy('employee_code')->get(),
         ]);
@@ -94,7 +97,7 @@ class ConversationController extends Controller
         return [
             'id' => $m->id,
             'senderId' => $m->sender_id,
-            'text' => $m->deleted_at ? 'This message was deleted.' : $m->body,
+            'text' => $m->deleted_at ? 'This message was deleted.' : $m->safeBody(),
             'deleted' => (bool) $m->deleted_at,
             'isEdited' => (bool) $m->is_edited,
             'timestamp' => optional($m->created_at)->format('g:i A'),
@@ -113,7 +116,7 @@ class ConversationController extends Controller
             'replies' => $m->replies->map(fn ($r) => [
                 'id' => $r->id,
                 'senderId' => $r->sender_id,
-                'text' => $r->deleted_at ? 'This message was deleted.' : $r->body,
+                'text' => $r->deleted_at ? 'This message was deleted.' : $r->safeBody(),
                 'timestamp' => optional($r->created_at)->format('g:i A'),
             ])->all(),
         ];

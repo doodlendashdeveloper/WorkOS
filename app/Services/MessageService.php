@@ -41,10 +41,14 @@ class MessageService
     {
         $latest = Message::where('conversation_id', $conversation->id)
             ->whereNull('deleted_at')->latest('id')->first(['id', 'created_at']);
+        $latestChanged = Message::withTrashed()
+            ->where('conversation_id', $conversation->id)
+            ->latest('updated_at')->first(['updated_at']);
 
         return [
             'latestId' => $latest?->id,
             'latestAt' => optional($latest?->created_at)->toIso8601String(),
+            'latestChangedAt' => optional($latestChanged?->updated_at)->toIso8601String(),
         ];
     }
 
