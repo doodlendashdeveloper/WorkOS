@@ -2095,31 +2095,50 @@ body.sidebar-collapsed .wo-nav-link.active::before {
   display: flex;
   flex: 1 1 0;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  overflow: visible;
 }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0;
-  width: max-content;
-  min-width: max-content;
+  width: 100%;
+  min-width: 0;
   padding: 4px 5px;
   border: 0;
   background: transparent;
 }
-.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-formats { margin-right: 5px; }
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-formats {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-right: 5px;
+}
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow button { width: 24px; height: 24px; padding: 3px; }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-font { width: 76px; }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-size { width: 52px; }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-header { width: 54px; }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker { color: var(--wo-text); }
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker-label {
+  box-sizing: border-box;
+  display: block;
+  padding-right: 20px;
+  text-align: left;
+  white-space: nowrap;
+}
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) > .ql-picker-label > svg {
+  top: 50%;
+  right: 2px;
+  margin-top: 0;
+  transform: translateY(-50%);
+}
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker-options {
+  bottom: 100%;
+  z-index: 20;
   border-color: var(--wo-border);
   background: var(--wo-surface);
 }
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-expanded > .ql-picker-options { top: auto; }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-stroke { stroke: var(--wo-text-muted, #697586); }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-fill { fill: var(--wo-text-muted, #697586); }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow button:hover .ql-stroke,
