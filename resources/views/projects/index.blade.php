@@ -147,7 +147,7 @@
       @php($sb = $statusBadge[$p->status] ?? 'bg-secondary')
       @php($members = $p->employees->take(3))
       @php($extraMembers = max(0, $p->employees->count() - 3))
-      <div class="col-xxl-3 col-xl-4 col-md-6">
+      <div class="col-xxl-3 col-xl-4 col-md-6 mb-3">
         <div class="card border h-100">
           <div class="card-body d-flex flex-column">
             <div class="d-flex align-items-center justify-content-between mb-3">
