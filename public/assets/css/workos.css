@@ -2112,23 +2112,51 @@ body.sidebar-collapsed .wo-nav-link.active::before {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  margin-right: 5px;
+  gap: 2px;
+  margin-right: 8px;
+}
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-formats > .ql-picker {
+  flex: 0 0 auto;
 }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow button { width: 24px; height: 24px; padding: 3px; }
-.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-font { width: 76px; }
-.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-size { width: 52px; }
-.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-header { width: 54px; }
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-font { width: 96px; }
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-size { width: 68px; }
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-header { width: 68px; }
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker { color: var(--wo-text); }
-.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker-label {
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) > .ql-picker-label {
   box-sizing: border-box;
   display: block;
-  padding-right: 20px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 18px 0 6px;
+  line-height: 24px;
   text-align: left;
   white-space: nowrap;
 }
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-color-picker,
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-icon-picker {
+  flex: 0 0 28px;
+  width: 28px;
+}
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-color-picker > .ql-picker-label,
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-icon-picker > .ql-picker-label {
+  box-sizing: border-box;
+  display: block;
+  width: 28px;
+  height: 24px;
+  padding: 2px 4px;
+}
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-color-picker > .ql-picker-label > svg,
+.wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-icon-picker > .ql-picker-label > svg {
+  top: 3px;
+  right: 4px;
+  left: auto;
+  width: 18px;
+  height: 18px;
+}
 .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) > .ql-picker-label > svg {
   top: 50%;
-  right: 2px;
+  right: -4px;
   margin-top: 0;
   transform: translateY(-50%);
 }
@@ -2194,6 +2222,7 @@ body.sidebar-collapsed .wo-nav-link.active::before {
   background: transparent;
   box-shadow: none;
 }
+.wo-chat-composer-formatting { flex: 1 1 auto; }
 .wo-chat-composer-actions {
   display: flex;
   flex: 0 0 auto;
@@ -2374,11 +2403,11 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 @media (max-width: 575.98px) {
   .message-footer { padding: 10px !important; }
   .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow { padding: 4px 2px; }
-  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-formats { margin-right: 3px; }
+  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-formats { gap: 0; margin-right: 4px; }
   .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow button { width: 22px; height: 23px; padding: 2px; }
-  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-font { width: 54px; }
-  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-size { width: 42px; }
-  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-header { width: 44px; }
+  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-font { width: 82px; }
+  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-size { width: 58px; }
+  .wo-chat-formatting-toolbar > .ql-toolbar.ql-snow .ql-picker.ql-header { width: 58px; }
   .wo-chat-composer-footer { gap: 4px; padding-right: 6px; padding-left: 6px; }
   .wo-chat-composer-actions { gap: 4px; }
   .wo-chat-composer-actions > .d-flex:first-child { gap: 3px; }
