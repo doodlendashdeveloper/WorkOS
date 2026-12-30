@@ -20,6 +20,36 @@ class MessageAttachment extends Model
         ], true);
     }
 
+    public function isInlineAudio(): bool
+    {
+        $mimeType = strtolower((string) $this->mime_type);
+        $extension = strtolower(pathinfo((string) $this->file_name, PATHINFO_EXTENSION));
+
+        return in_array($mimeType, [
+            'audio/webm',
+            'video/webm',
+            'audio/ogg',
+            'application/ogg',
+            'audio/mp4',
+            'audio/x-m4a',
+            'audio/mpeg',
+            'audio/wav',
+            'audio/x-wav',
+        ], true) || in_array($extension, ['webm', 'ogg', 'mp3', 'm4a', 'wav'], true);
+    }
+
+    public function inlineAudioMimeType(): string
+    {
+        return match (strtolower(pathinfo((string) $this->file_name, PATHINFO_EXTENSION))) {
+            'webm' => 'audio/webm',
+            'ogg' => 'audio/ogg',
+            'mp3' => 'audio/mpeg',
+            'm4a' => 'audio/mp4',
+            'wav' => 'audio/wav',
+            default => strtolower((string) $this->mime_type),
+        };
+    }
+
     protected function casts(): array
     {
         return ['size_bytes' => 'integer'];

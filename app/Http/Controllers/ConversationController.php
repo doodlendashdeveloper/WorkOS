@@ -121,8 +121,10 @@ class ConversationController extends Controller
                 'size' => $a->size_bytes >= 1048576
                     ? round($a->size_bytes / 1048576, 1).' MB'
                     : round($a->size_bytes / 1024, 1).' KB',
+                'mimeType' => $a->isInlineAudio() ? $a->inlineAudioMimeType() : $a->mime_type,
                 'url' => url('/api/messages/attachments/'.$a->id),
                 'isImage' => $a->isInlineImage(),
+                'isAudio' => $a->isInlineAudio(),
             ])->all(),
             'reactions' => $reactions->all(),
             'replies' => $m->replies->map(fn ($r) => [

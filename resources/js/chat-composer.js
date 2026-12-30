@@ -126,15 +126,23 @@ const attachmentInput = document.getElementById('msgAttachment');
 const sendButton = document.getElementById('sendMessageButton');
 const sendingState = document.getElementById('messageSendingState');
 const attachmentPreview = document.getElementById('messageAttachmentPreview');
+const voiceRecordButton = document.getElementById('voiceMessageRecord');
+const voiceRecordingState = document.getElementById('voiceMessageRecordingState');
 const mainEditor = editorElement ? createEditor(editorElement, true) : null;
 let savedRange = null;
 let sending = false;
+let voiceRecorder = null;
+let voiceRecorderStream = null;
+let voiceRecorderChunks = [];
+let voiceRecorderStartedAt = 0;
+let voiceRecorderClock = null;
+let voiceRecorderLimit = null;
 
 const maxAttachmentCount = 10;
 const maxAttachmentBytes = 10 * 1024 * 1024;
 const allowedAttachmentExtensions = new Set([
     'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'csv',
-    'doc', 'docx', 'xls', 'xlsx', 'zip',
+    'doc', 'docx', 'xls', 'xlsx', 'zip', 'webm', 'ogg', 'mp3', 'm4a', 'wav',
 ]);
 
 function attachmentExtension(file) {
@@ -149,8 +157,8 @@ function formatAttachmentSize(bytes) {
 function renderAttachmentPreview(files, feedback = '') {
     if (!attachmentPreview) return;
 
-    attachmentPreview.querySelectorAll('img[data-preview-url]').forEach((image) => {
-        URL.revokeObjectURL(image.dataset.previewUrl);
+    attachmentPreview.querySelectorAll('[data-preview-url]').forEach((preview) => {
+        URL.revokeObjectURL(preview.dataset.previewUrl);
     });
     attachmentPreview.replaceChildren();
 
@@ -159,7 +167,15 @@ function renderAttachmentPreview(files, feedback = '') {
         item.className = 'wo-chat-draft-attachment';
 
         const extension = attachmentExtension(file);
-        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
+        if (file.type.startsWith('audio/')) {
+            const audio = document.createElement('audio');
+            audio.className = 'wo-chat-draft-audio';
+            audio.controls = true;
+            audio.preload = 'metadata';
+            audio.dataset.previewUrl = URL.createObjectURL(file);
+            audio.src = audio.dataset.previewUrl;
+            item.append(audio);
+        } else if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
             const image = document.createElement('img');
             image.className = 'wo-chat-draft-attachment-image';
             image.alt = '';
@@ -256,7 +272,76 @@ function restoreMainSelection() {
 
 function updateSendState() {
     if (!sendButton || !mainEditor || sending) return;
-    sendButton.disabled = !meaningfulText(mainEditor) && !(attachmentInput?.files.length > 0);
+    sendButton.disabled = voiceRecorder?.state === 'recording' || (!meaningfulText(mainEditor) && !(attachmentInput?.files.length > 0));
+}
+
+function setRecordingUI(recording) {
+    if (!voiceRecordButton) return;
+    voiceRecordButton.classList.toggle('is-recording', recording);
+    voiceRecordButton.setAttribute('aria-pressed', recording ? 'true' : 'false');
+    voiceRecordButton.setAttribute('aria-label', recording ? 'Stop voice recording' : 'Record voice message');
+    voiceRecordButton.title = recording ? 'Stop and attach recording' : 'Record voice message';
+    voiceRecordButton.innerHTML = recording
+        ? '<i class="ti ti-player-stop-filled" aria-hidden="true"></i>'
+        : '<i class="ti ti-microphone" aria-hidden="true"></i>';
+    voiceRecordingState?.classList.toggle('d-none', !recording);
+    if (recording) updateRecordingClock();
+    else if (voiceRecordingState) voiceRecordingState.textContent = '';
+    updateSendState();
+}
+
+function updateRecordingClock() {
+    if (!voiceRecorder || voiceRecorder.state !== 'recording' || !voiceRecordingState) return;
+    const elapsed = Math.floor((Date.now() - voiceRecorderStartedAt) / 1000);
+    voiceRecordingState.textContent = `Recording ${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+}
+
+async function startVoiceRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        window.woToast?.('Voice recording needs a supported browser on HTTPS or localhost.', 'error');
+        return;
+    }
+
+    try {
+        voiceRecorderStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
+            .find((candidate) => MediaRecorder.isTypeSupported(candidate));
+        voiceRecorder = new MediaRecorder(voiceRecorderStream, mimeType ? { mimeType } : undefined);
+        voiceRecorderChunks = [];
+        voiceRecorder.addEventListener('dataavailable', (event) => {
+            if (event.data.size) voiceRecorderChunks.push(event.data);
+        });
+        voiceRecorder.addEventListener('stop', () => {
+            const type = voiceRecorder?.mimeType || voiceRecorderChunks[0]?.type || 'audio/webm';
+            const extension = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : type.includes('mpeg') ? 'mp3' : 'webm';
+            const blob = new Blob(voiceRecorderChunks, { type });
+            voiceRecorderStream?.getTracks().forEach((track) => track.stop());
+            voiceRecorderStream = null;
+            window.clearInterval(voiceRecorderClock);
+            window.clearTimeout(voiceRecorderLimit);
+            setRecordingUI(false);
+            if (blob.size > maxAttachmentBytes) {
+                renderAttachmentPreview(Array.from(attachmentInput?.files || []), 'Voice messages must be 10 MB or smaller.');
+                return;
+            }
+            if (!blob.size) return;
+            const voiceFile = new File([blob], `voice-message-${Date.now()}.${extension}`, { type });
+            setAttachmentFiles([voiceFile], true);
+        }, { once: true });
+        voiceRecorder.start(1000);
+        voiceRecorderStartedAt = Date.now();
+        setRecordingUI(true);
+        voiceRecorderClock = window.setInterval(updateRecordingClock, 1000);
+        voiceRecorderLimit = window.setTimeout(() => voiceRecorder?.stop(), 120000);
+    } catch (error) {
+        voiceRecorderStream?.getTracks().forEach((track) => track.stop());
+        voiceRecorderStream = null;
+        window.woToast?.(error.name === 'NotAllowedError' ? 'Allow microphone access to record a voice message.' : 'Could not start voice recording.', 'error');
+    }
+}
+
+function stopVoiceRecording() {
+    if (voiceRecorder?.state === 'recording') voiceRecorder.stop();
 }
 
 function applyFormat(command) {
@@ -354,6 +439,10 @@ if (mainEditor) {
     installKeyboardHandlers(mainEditor, composerForm, true);
 
     composerForm?.addEventListener('submit', (event) => {
+        if (voiceRecorder?.state === 'recording') {
+            event.preventDefault();
+            return;
+        }
         if (sending) {
             event.preventDefault();
             return;
@@ -376,11 +465,16 @@ if (mainEditor) {
             sendButton.disabled = true;
             sendButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Sending</span>';
         }
+        if (voiceRecordButton) voiceRecordButton.disabled = true;
         if (sendingState) sendingState.textContent = 'Sending message…';
     });
 
     attachmentInput?.addEventListener('change', () => {
         setAttachmentFiles(attachmentInput.files);
+    });
+    voiceRecordButton?.addEventListener('click', () => {
+        if (voiceRecorder?.state === 'recording') stopVoiceRecording();
+        else startVoiceRecording();
     });
     updateSendState();
     updateToolbarAccessibility(mainEditor);
@@ -522,4 +616,84 @@ messageLightboxImage?.addEventListener('pointerup', (event) => {
         }
     }
     lightboxPointerStart = null;
+});
+
+function voiceTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+    const value = Math.floor(seconds);
+    return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
+}
+
+function renderVoiceProgress(player) {
+    const audio = player.querySelector('audio');
+    if (!audio) return;
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const progress = duration > 0 ? Math.min(1, audio.currentTime / duration) : 0;
+    const bars = Array.from(player.querySelectorAll('[data-voice-bar]'));
+    bars.forEach((bar, index) => bar.classList.toggle('is-played', (index + 1) / bars.length <= progress));
+    const seek = player.querySelector('[data-voice-seek]');
+    seek?.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    seek?.setAttribute('aria-valuetext', `${voiceTime(audio.currentTime)} of ${voiceTime(duration)}`);
+    const current = player.querySelector('[data-voice-current]');
+    const total = player.querySelector('[data-voice-duration]');
+    if (current) current.textContent = voiceTime(audio.currentTime);
+    if (total) total.textContent = voiceTime(duration);
+}
+
+function seekVoiceMessage(player, clientX) {
+    const audio = player.querySelector('audio');
+    const wave = player.querySelector('[data-voice-seek]');
+    if (!audio || !wave || !Number.isFinite(audio.duration)) return;
+    const bounds = wave.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width));
+    audio.currentTime = ratio * audio.duration;
+    renderVoiceProgress(player);
+}
+
+document.querySelectorAll('[data-voice-note]').forEach((player) => {
+    const audio = player.querySelector('audio');
+    const toggle = player.querySelector('[data-voice-toggle]');
+    const wave = player.querySelector('[data-voice-seek]');
+    if (!audio || !toggle || !wave) return;
+
+    audio.addEventListener('loadedmetadata', () => renderVoiceProgress(player));
+    audio.addEventListener('durationchange', () => renderVoiceProgress(player));
+    audio.addEventListener('timeupdate', () => renderVoiceProgress(player));
+    audio.addEventListener('play', () => {
+        document.querySelectorAll('[data-voice-note] audio').forEach((otherAudio) => {
+            if (otherAudio !== audio) otherAudio.pause();
+        });
+        player.classList.add('is-playing');
+        toggle.setAttribute('aria-label', 'Pause voice message');
+        toggle.innerHTML = '<i class="ti ti-player-pause-filled" aria-hidden="true"></i>';
+    });
+    audio.addEventListener('pause', () => {
+        player.classList.remove('is-playing');
+        toggle.setAttribute('aria-label', 'Play voice message');
+        toggle.innerHTML = '<i class="ti ti-player-play-filled" aria-hidden="true"></i>';
+    });
+    audio.addEventListener('ended', () => {
+        audio.currentTime = 0;
+        renderVoiceProgress(player);
+    });
+    toggle.addEventListener('click', async () => {
+        if (audio.paused) {
+            try { await audio.play(); } catch { toggle.setAttribute('aria-label', 'Could not play voice message'); }
+        } else {
+            audio.pause();
+        }
+    });
+    wave.addEventListener('click', (event) => seekVoiceMessage(player, event.clientX));
+    wave.addEventListener('keydown', (event) => {
+        if (!Number.isFinite(audio.duration)) return;
+        const jump = Math.min(5, audio.duration);
+        if (event.key === 'ArrowLeft') audio.currentTime = Math.max(0, audio.currentTime - jump);
+        else if (event.key === 'ArrowRight') audio.currentTime = Math.min(audio.duration, audio.currentTime + jump);
+        else if (event.key === 'Home') audio.currentTime = 0;
+        else if (event.key === 'End') audio.currentTime = audio.duration;
+        else return;
+        event.preventDefault();
+        renderVoiceProgress(player);
+    });
+    renderVoiceProgress(player);
 });

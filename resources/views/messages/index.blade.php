@@ -6,6 +6,7 @@
   $me = auth()->user();
   $meEmp = $me?->employeeProfile;
   $initials = fn ($name) => strtoupper(mb_substr($name ?? '?', 0, 1));
+  $voiceWaveHeights = [28, 42, 35, 58, 38, 72, 46, 31, 64, 44, 82, 52, 36, 68, 48, 92, 55, 40, 74, 34, 62, 45, 86, 51, 32, 70, 43, 96, 58, 37, 66, 49];
   $activeType = $activeChannel['type'] ?? null;
   $activeEmpId = $activeChannel['employeeId'] ?? null;
   $activeEmp = $activeType === 'Direct' ? getEmployeeById($activeEmpId) : null;
@@ -191,6 +192,27 @@
                                         <a href="{{ $att['url'] ?? '#' }}" class="wo-chat-attachment-image" target="_blank" rel="noopener" aria-label="Open image: {{ $att['name'] }}">
                                           <img src="{{ $att['url'] ?? '#' }}" alt="{{ $att['name'] }}" loading="lazy">
                                         </a>
+                                      @elseif($att['isAudio'] ?? false)
+                                        <div class="wo-chat-voice-note" data-voice-note>
+                                          <audio preload="metadata" aria-label="Voice message from {{ $sender['name'] ?? 'teammate' }}">
+                                            <source src="{{ $att['url'] ?? '#' }}" type="{{ $att['mimeType'] ?? 'audio/webm' }}">
+                                          </audio>
+                                          <button type="button" class="wo-chat-voice-play" data-voice-toggle aria-label="Play voice message">
+                                            <i class="ti ti-player-play-filled" aria-hidden="true"></i>
+                                          </button>
+                                          <div class="wo-chat-voice-content">
+                                            <button type="button" class="wo-chat-voice-wave" data-voice-seek role="slider" tabindex="0" aria-label="Voice message position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                              @foreach($voiceWaveHeights as $barIndex => $height)
+                                                <span class="wo-chat-voice-bar" data-voice-bar style="--voice-bar-height: {{ $height }}%; --voice-bar-delay: {{ ($barIndex * 17) % 180 }}ms;"></span>
+                                              @endforeach
+                                            </button>
+                                            <div class="wo-chat-voice-meta">
+                                              <span data-voice-current>0:00</span>
+                                              <span data-voice-duration>0:00</span>
+                                            </div>
+                                          </div>
+                                          <i class="ti ti-microphone wo-chat-voice-mic" aria-hidden="true"></i>
+                                        </div>
                                       @else
                                         <a href="{{ $att['url'] ?? '#' }}" class="wo-chat-attachment-file" aria-label="Download {{ $att['name'] }} ({{ $att['size'] }})">
                                           <i class="ti ti-paperclip" aria-hidden="true"></i>
@@ -283,8 +305,11 @@
                         <div class="d-flex align-items-center gap-2">
                           <label class="btn btn-icon btn-light mb-0 flex-shrink-0" title="Attach file" data-bs-toggle="tooltip">
                             <i class="ti ti-photo-plus"></i>
-                            <input type="file" name="attachments[]" class="d-none" id="msgAttachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip" multiple>
+                            <input type="file" name="attachments[]" class="d-none" id="msgAttachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip,.webm,.ogg,.mp3,.m4a,.wav" multiple>
                           </label>
+                          <button type="button" class="btn btn-icon btn-light mb-0 flex-shrink-0" id="voiceMessageRecord" title="Record voice message" aria-label="Record voice message" aria-pressed="false">
+                            <i class="ti ti-microphone"></i>
+                          </button>
                           <x-corepine.emoji target="corepineEmojiTarget" wrapper-class="wo-chat-emoji-picker" class="wo-chat-picker-panel">
                             <button type="button" class="btn btn-icon btn-light mb-0 wo-chat-emoji-trigger" title="Insert emoji" aria-label="Insert emoji" aria-haspopup="dialog" data-bs-toggle="tooltip">
                               <i class="ti ti-mood-smile-beam"></i>
@@ -299,6 +324,7 @@
                           </div>
                         </div>
                         <div class="d-flex align-items-center gap-2">
+                          <span class="wo-chat-recording-state d-none" id="voiceMessageRecordingState" role="status" aria-live="polite"></span>
                           <span class="wo-chat-send-state" id="messageSendingState" aria-live="polite"></span>
                           <button type="submit" class="btn btn-primary wo-chat-send-button" id="sendMessageButton" title="Send message (Enter)" aria-label="Send message"><i class="ti ti-send"></i><span>Send</span></button>
                         </div>

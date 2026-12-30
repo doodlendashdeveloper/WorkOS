@@ -2310,6 +2310,20 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 .wo-chat-attachment-file > i { flex: 0 0 auto; font-size: 16px; }
 .wo-chat-attachment-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wo-chat-attachment-file small { flex: 0 0 auto; color: var(--wo-text-muted, #697586); }
+.wo-chat-voice-note { display: flex; align-items: center; gap: 11px; width: min(340px, 72vw); min-width: 240px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--wo-primary) 12%, var(--wo-border)); border-radius: 14px; background: color-mix(in srgb, var(--wo-primary) 4%, var(--wo-surface)); color: var(--wo-text); }
+.wo-chat-voice-note > audio { display: none; }
+.wo-chat-voice-play { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--wo-primary); color: #fff; font-size: 19px; transition: transform .15s ease, box-shadow .15s ease; }
+.wo-chat-voice-play:hover { transform: scale(1.05); box-shadow: 0 3px 10px color-mix(in srgb, var(--wo-primary) 25%, transparent); }
+.wo-chat-voice-content { flex: 1 1 auto; min-width: 0; }
+.wo-chat-voice-wave { display: flex; align-items: center; justify-content: space-between; gap: 3px; width: 100%; height: 29px; padding: 2px 0; overflow: hidden; border: 0; background: transparent; cursor: pointer; }
+.wo-chat-voice-wave:focus-visible { outline: 2px solid var(--wo-primary); outline-offset: 3px; border-radius: 3px; }
+.wo-chat-voice-bar { flex: 1 1 2px; min-width: 2px; max-width: 4px; height: var(--voice-bar-height); border-radius: 3px; background: color-mix(in srgb, var(--wo-text-muted) 40%, transparent); transition: background-color .12s linear; }
+.wo-chat-voice-bar.is-played { background: var(--wo-primary); }
+.wo-chat-voice-meta { display: flex; justify-content: space-between; margin-top: 2px; color: var(--wo-text-muted); font-size: 10px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.wo-chat-voice-mic { flex: 0 0 auto; color: var(--wo-primary); font-size: 17px; opacity: .75; }
+.sent-message .wo-chat-voice-note { background: color-mix(in srgb, var(--wo-primary) 6%, var(--wo-surface)); }
+.sent-message .wo-chat-voice-play { box-shadow: 0 2px 5px rgba(0,0,0,.12); }
+@media (max-width: 575.98px) { .wo-chat-voice-note { width: min(300px, 70vw); min-width: 220px; } }
 .wo-chat-lightbox {
   position: fixed;
   inset: 0;
@@ -2448,6 +2462,7 @@ body.sidebar-collapsed .wo-nav-link.active::before {
   border-radius: 5px;
 }
 .wo-chat-draft-attachment-image { object-fit: cover; }
+.wo-chat-draft-audio { width: 170px; max-width: 100%; height: 36px; }
 .wo-chat-draft-attachment-icon {
   display: grid;
   place-items: center;
@@ -2622,6 +2637,10 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 .wo-chat-send-button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; }
 .wo-chat-send-button:disabled { cursor: not-allowed; opacity: .55; }
 .wo-chat-send-state { color: var(--wo-text-muted, #697586); font-size: 11px; }
+.wo-chat-recording-state { color: var(--wo-danger, #d64545); font-size: 11px; font-variant-numeric: tabular-nums; }
+#voiceMessageRecord.is-recording { border-color: var(--wo-danger, #d64545); background: color-mix(in srgb, var(--wo-danger, #d64545) 10%, var(--wo-surface)); color: var(--wo-danger, #d64545); animation: wo-voice-record-pulse 1.3s ease-in-out infinite; }
+@keyframes wo-voice-record-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--wo-danger, #d64545) 15%, transparent); } }
+@media (prefers-reduced-motion: reduce) { #voiceMessageRecord.is-recording { animation: none; } }
 .wo-chat-message-content { overflow-wrap: anywhere; white-space: pre-wrap; }
 .wo-chat-message-content p { margin: 0 0 .45rem; }
 .wo-chat-message-content p:last-child { margin-bottom: 0; }

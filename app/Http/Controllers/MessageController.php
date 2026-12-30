@@ -24,8 +24,8 @@ class MessageController extends Controller
         $fileRules = [
             'file',
             'max:10240',
-            'mimes:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip',
-            'extensions:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip',
+            'mimes:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip,webm,ogg,mp3,m4a,wav',
+            'extensions:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip,webm,ogg,mp3,m4a,wav',
         ];
         $data = $request->validate([
             'channelId' => ['required', 'integer', 'exists:conversations,id'],
@@ -131,6 +131,11 @@ class MessageController extends Controller
 
             return response()->file($path, $headers);
         }
+        if ($attachment->isInlineAudio()) {
+            $headers['Content-Type'] = $attachment->inlineAudioMimeType();
+
+            return response()->file($path, $headers);
+        }
 
         return response()->download($path, $attachment->file_name, $headers);
     }
@@ -156,8 +161,10 @@ class MessageController extends Controller
             'attachments' => $m->attachments->map(fn ($a) => [
                 'name' => $a->file_name,
                 'size' => $this->humanSize($a->size_bytes),
+                'mimeType' => $a->isInlineAudio() ? $a->inlineAudioMimeType() : $a->mime_type,
                 'url' => url('/api/messages/attachments/'.$a->id),
                 'isImage' => $a->isInlineImage(),
+                'isAudio' => $a->isInlineAudio(),
             ])->all(),
         ];
     }
