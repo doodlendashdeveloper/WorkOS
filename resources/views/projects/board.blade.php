@@ -176,7 +176,7 @@
                     <a href="{{ url('/projects/'.$p->id) }}" class="avatar avatar-xs rounded-circle bg-{{ $prioColor($p->priority) === 'dark' ? 'secondary' : $prioColor($p->priority) }} me-2 text-white fw-semibold" style="width:28px;height:28px;font-size:11px;text-decoration:none;">
                       {{ strtoupper(mb_substr($p->name, 0, 1)) }}
                     </a>
-                    <h6 class="d-flex align-items-center fs-16 mb-0"><a href="{{ url('/projects/'.$p->id) }}" class="text-dark text-decoration-none text-truncate">{{ $p->name }}</a></h6>
+                    <h6 class="d-flex align-items-center fs-16 mb-0"><a href="{{ url('/projects/'.$p->id) }}" class="text-dark text-decoration-none text-truncate text-wrap">{{ $p->name }}</a></h6>
                   </div>
                   <div class="d-flex align-items-center border-bottom mb-3 pb-3">
                     <div class="me-2 pe-2 border-end">
