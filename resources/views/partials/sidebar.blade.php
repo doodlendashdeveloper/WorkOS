@@ -238,7 +238,7 @@
         @endif
         <li><hr class="dropdown-divider"></li>
         <li>
-          <form method="POST" action="{{ route('logout') }}">
+          <form method="POST" action="{{ route('logout') }}" data-logout-form>
             @csrf
             <button type="submit" class="dropdown-item text-danger"><i class="ti ti-logout me-2"></i>Sign Out</button>
           </form>

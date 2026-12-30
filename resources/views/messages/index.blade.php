@@ -150,10 +150,12 @@
                     @foreach($messages as $m)
                       @php($sender = getEmployeeById($m['senderId'] ?? null))
                       @php($isOwn = ($m['senderId'] ?? null) === $myEmployeeId)
-                      @php($msgDay = \Illuminate\Support\Str::limit($m['timestamp'] ?? '', 10, ''))
+                      @php($msgDay = $m['dateKey'] ?? $m['timestamp'] ?? '')
                       @if($msgDay !== $lastDay)
                         @php($lastDay = $msgDay)
-                        <div class="text-center my-3"><span class="badge bg-light text-dark border" style="font-size: 10px;">{{ $m['timestamp'] ?? '' }}</span></div>
+                        <div class="wo-chat-date-divider" aria-label="{{ $m['dateLabel'] ?? '' }}">
+                          <time datetime="{{ $msgDay }}">{{ $m['dateLabel'] ?? $m['timestamp'] ?? '' }}</time>
+                        </div>
                       @endif
 
                       <div class="chat-list {{ $isOwn ? 'ms-auto' : 'mb-3' }}" id="msg-{{ $m['id'] }}">

@@ -86,6 +86,15 @@ class ConversationController extends Controller
     private function messageArray(\App\Models\Messaging\Message $m, $user): array
     {
         $myId = $user->employeeProfile?->id;
+        $createdAt = $m->created_at;
+        $recentDateStart = now()->startOfDay()->subDays(6);
+        $dateLabel = match (true) {
+            ! $createdAt => '',
+            $createdAt->isToday() => 'Today',
+            $createdAt->isYesterday() => 'Yesterday',
+            $createdAt->greaterThanOrEqualTo($recentDateStart) => $createdAt->format('l'),
+            default => $createdAt->format('j M Y'),
+        };
         $reactions = $m->reactions
             ->groupBy('emoji')
             ->map(fn ($group, $emoji) => [
@@ -100,7 +109,9 @@ class ConversationController extends Controller
             'text' => $m->deleted_at ? 'This message was deleted.' : $m->safeBody(),
             'deleted' => (bool) $m->deleted_at,
             'isEdited' => (bool) $m->is_edited,
-            'timestamp' => optional($m->created_at)->format('g:i A'),
+            'timestamp' => optional($createdAt)->format('g:i A'),
+            'dateKey' => optional($createdAt)->toDateString(),
+            'dateLabel' => $dateLabel,
             'readBy' => $m->reads->pluck('employee_id')->all(),
             'canEdit' => $m->sender_id === $myId && $user->can('messages.edit-own') && ! $m->deleted_at,
             'canDelete' => ($m->sender_id === $myId && $user->can('messages.delete-own'))

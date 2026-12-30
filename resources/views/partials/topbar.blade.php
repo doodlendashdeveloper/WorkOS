@@ -132,7 +132,7 @@
             </form>
           @endif
           <div class="dropdown-divider"></div>
-          <form method="POST" action="{{ route('logout') }}">
+          <form method="POST" action="{{ route('logout') }}" data-logout-form>
             @csrf
             <button type="submit" class="dropdown-item py-2 text-danger"><i class="ti ti-logout me-2"></i>Sign out</button>
           </form>

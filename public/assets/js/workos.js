@@ -200,6 +200,30 @@
     }).then((r) => r.isConfirmed);
   };
 
+  document.addEventListener('submit', function (event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-logout-form]')) return;
+    if (form.dataset.logoutPending === '1') {
+      event.preventDefault();
+      return;
+    }
+
+    event.preventDefault();
+    form.dataset.logoutPending = '1';
+    if (window.Swal) {
+      window.Swal.fire({
+        title: 'Logging out…',
+        text: 'Please don’t close this window while we sign you out.',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => window.Swal.showLoading(),
+      });
+    }
+
+    window.setTimeout(() => HTMLFormElement.prototype.submit.call(form), 300);
+  });
+
   // Intercept any <form data-confirm="..."> submission with a SweetAlert confirm.
   document.addEventListener('submit', function (e) {
     const form = e.target;

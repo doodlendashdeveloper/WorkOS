@@ -75,5 +75,6 @@
 <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
 <script src="{{ asset('assets/js/workos.js') }}?v={{ filemtime(public_path('assets/js/workos.js')) }}"></script>
 @stack('scripts')
+@include('partials.preloader')
 </body>
 </html>
