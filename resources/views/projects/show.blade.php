@@ -214,7 +214,7 @@
         @foreach($kanbanColumns as $col)
           @php($colTasks = $projectTasks->where('status_id', $col->id))
           @php($dot = $statusDot($col))
-          <div class="p-2 rounded bg-light border w-100 me-3 pboard-col" data-status="{{ $col->name }}" style="width: 280px; min-width: 240px;">
+          <div class="p-2 rounded bg-light border w-100 me-3 pboard-col" data-status="{{ $col->name }}">
             <div class="bg-white border p-3 rounded mb-2">
               <div class="d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center">
