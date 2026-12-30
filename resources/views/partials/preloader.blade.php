@@ -14,6 +14,22 @@
     preloader.classList.remove('is-hidden');
     preloader.removeAttribute('aria-hidden');
   };
+  const showSubmitSpinner = (form, submitter) => {
+    const button = submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement
+      ? submitter
+      : form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+    if (!(button instanceof HTMLButtonElement || button instanceof HTMLInputElement) || button.disabled || button.dataset.woLoading === '1') return;
+
+    button.dataset.woLoading = '1';
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+
+    const spinner = document.createElement('span');
+    spinner.className = `spinner-border spinner-border-sm ${button instanceof HTMLInputElement ? 'ms-2' : 'me-2'}`;
+    spinner.setAttribute('aria-hidden', 'true');
+    if (button instanceof HTMLButtonElement) button.prepend(spinner);
+    else button.insertAdjacentElement('afterend', spinner);
+  };
 
   if (document.readyState === 'complete') hidePreloader();
   else window.addEventListener('load', hidePreloader, { once: true });
@@ -39,7 +55,8 @@
     try { destination = new URL(form.action, window.location.href); } catch { return; }
     if (destination.origin !== window.location.origin) return;
     queueMicrotask(() => {
-      if (!event.defaultPrevented) showPreloader();
+      if (event.defaultPrevented) return;
+      showSubmitSpinner(form, event.submitter);
     });
   });
 })();

@@ -200,6 +200,22 @@
     }).then((r) => r.isConfirmed);
   };
 
+  function showFormSubmitLoading(form, submitter) {
+    const button = submitter instanceof HTMLButtonElement
+      ? submitter
+      : form.querySelector('button[type="submit"], button:not([type])');
+    if (!(button instanceof HTMLButtonElement) || button.disabled || button.dataset.woLoading === '1') return;
+
+    button.dataset.woLoading = '1';
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+
+    const spinner = document.createElement('span');
+    spinner.className = 'spinner-border spinner-border-sm me-2';
+    spinner.setAttribute('aria-hidden', 'true');
+    button.prepend(spinner);
+  }
+
   document.addEventListener('submit', function (event) {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches('[data-logout-form]')) return;
@@ -210,6 +226,7 @@
 
     event.preventDefault();
     form.dataset.logoutPending = '1';
+    showFormSubmitLoading(form, event.submitter);
     if (window.Swal) {
       window.Swal.fire({
         title: 'Logging out…',
