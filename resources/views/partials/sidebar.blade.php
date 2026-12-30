@@ -128,6 +128,11 @@
               @if($unreadMessagesCount > 0)<span class="count">{{ $unreadMessagesCount > 9 ? '9+' : $unreadMessagesCount }}</span>@endif
             </a>
           </li>
+          <li class="{{ $navStarts('/calls') ? 'active' : '' }}">
+            <a href="{{ route('calls.history') }}" class="{{ $navStarts('/calls') ? 'active' : '' }}">
+              <i class="ti ti-phone-call"></i><span>Call History</span>
+            </a>
+          </li>
           <li class="{{ $navStarts('/files') ? 'active' : '' }}">
             <a href="{{ url('/files') }}" class="{{ $navStarts('/files') ? 'active' : '' }}">
               <i class="ti ti-folders"></i><span>File Manager</span>

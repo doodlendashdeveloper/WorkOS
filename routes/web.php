@@ -20,6 +20,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimerController;
 use App\Http\Controllers\UtilityController;
+use App\Http\Controllers\VoiceCallController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
@@ -175,6 +176,7 @@ Route::delete('/notes/{note}/shares/{share}', [NoteController::class, 'unshare']
 Route::post('/notes/{note}/versions/{version}/restore', [NoteController::class, 'restoreVersion']);
 
 Route::get('/messages', [ConversationController::class, 'index']);
+Route::get('/calls/history', [VoiceCallController::class, 'history'])->name('calls.history');
 Route::post('/messages/conversations', [ConversationController::class, 'store']);
 Route::post('/api/messages', [MessageController::class, 'store']);
 Route::post('/api/messages/{message}/react', [MessageController::class, 'react']);
@@ -183,6 +185,12 @@ Route::post('/api/messages/{message}/update', [MessageController::class, 'update
 Route::delete('/api/messages/{message}', [MessageController::class, 'destroy']);
 Route::get('/api/messages/attachments/{attachment}', [MessageController::class, 'attachment']);
 Route::get('/api/messages/poll', [MessageController::class, 'poll']);
+Route::post('/api/conversations/{conversation}/voice-calls', [VoiceCallController::class, 'start'])->name('voice-calls.start');
+Route::get('/api/voice-calls/incoming', [VoiceCallController::class, 'incoming'])->name('voice-calls.incoming');
+Route::get('/api/voice-calls/{call}', [VoiceCallController::class, 'show'])->name('voice-calls.show');
+Route::post('/api/voice-calls/{call}/accept', [VoiceCallController::class, 'accept'])->name('voice-calls.accept');
+Route::post('/api/voice-calls/{call}/decline', [VoiceCallController::class, 'decline'])->name('voice-calls.decline');
+Route::post('/api/voice-calls/{call}/leave', [VoiceCallController::class, 'leave'])->name('voice-calls.leave');
 
 // ==================== Administration ====================
 Route::get('/admin/settings', [AdminController::class, 'settings']);

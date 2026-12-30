@@ -1,0 +1,510 @@
+const callButton = document.getElementById('voiceCallButton');
+const videoCallButton = document.getElementById('videoCallButton');
+const callModalElement = document.getElementById('voiceCallModal');
+const incomingModalElement = document.getElementById('incomingVoiceCallModal');
+const callStatus = document.getElementById('voiceCallStatus');
+const callParticipants = document.getElementById('voiceCallParticipants');
+const callClock = document.getElementById('voiceCallClock');
+const callMuteButton = document.getElementById('voiceCallMute');
+const callCameraButton = document.getElementById('voiceCallCamera');
+const callHangupButton = document.getElementById('voiceCallHangup');
+const callAudioStage = document.getElementById('voiceAudioStage');
+const callVideoStage = document.getElementById('voiceVideoStage');
+const callVideoGrid = document.getElementById('voiceVideoGrid');
+const callMainAvatar = document.getElementById('voiceCallMainAvatar');
+const callSpeakerName = document.getElementById('voiceCallSpeakerName');
+const callVideoSpeakerName = document.getElementById('voiceVideoSpeakerName');
+const callVideoParticipants = document.getElementById('voiceVideoParticipants');
+const callLiveIndicator = document.querySelector('.wo-call-live-indicator');
+const incomingTitle = document.getElementById('incomingVoiceCallTitle');
+const incomingConversation = document.getElementById('incomingVoiceCallConversation');
+const incomingTypeLabel = document.getElementById('incomingVoiceCallType');
+const incomingTypeIcon = document.getElementById('incomingVoiceCallIcon');
+
+const callModal = callModalElement && window.bootstrap?.Modal
+    ? window.bootstrap.Modal.getOrCreateInstance(callModalElement)
+    : null;
+const incomingModal = incomingModalElement && window.bootstrap?.Modal
+    ? window.bootstrap.Modal.getOrCreateInstance(incomingModalElement)
+    : null;
+const appUrl = document.querySelector('meta[name="app-url"]')?.content?.replace(/\/$/, '') || '';
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+let pendingInvite = null;
+let activeCallId = null;
+let activeCallIsCaller = false;
+let liveKitRoom = null;
+let localMicrophone = null;
+let localCamera = null;
+let microphoneMuted = false;
+let cameraEnabled = false;
+let activeCallType = 'audio';
+let activeConversationName = '';
+let callStateTimer = null;
+let inviteTimer = null;
+let callClockTimer = null;
+let callJoinedAt = null;
+let endingCall = false;
+let acceptingCall = false;
+let startingCall = false;
+
+async function callRequest(path, options = {}) {
+    const response = await fetch(`${appUrl}${path}`, {
+        credentials: 'same-origin',
+        ...options,
+        headers: {
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+            ...(options.headers || {}),
+        },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || `Voice call request failed (${response.status}).`);
+    return data;
+}
+
+async function requestCallMedia(callType = 'audio') {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('This browser cannot access a microphone. Open WorkOS over HTTPS and try again.');
+    }
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: callType === 'video' ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } : false,
+    });
+    const microphoneTrack = stream.getAudioTracks()[0];
+    const cameraTrack = stream.getVideoTracks()[0] || null;
+    if (!microphoneTrack || (callType === 'video' && !cameraTrack)) {
+        stream.getTracks().forEach((mediaTrack) => mediaTrack.stop());
+        throw new Error(callType === 'video' ? 'A microphone and camera are required for a video call.' : 'No microphone was found. Connect a microphone and try again.');
+    }
+
+    return { microphoneTrack, cameraTrack };
+}
+
+function showCallStatus(message) {
+    if (callStatus) callStatus.textContent = message;
+}
+
+function formatCallDuration(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+    const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+    return `${minutes}:${seconds}`;
+}
+
+function startCallClock() {
+    if (callJoinedAt) return;
+    callJoinedAt = Date.now();
+    if (callClock) callClock.textContent = '00:00';
+    const videoClock = document.getElementById('voiceVideoClock');
+    if (videoClock) videoClock.textContent = '00:00';
+    callClockTimer = window.setInterval(() => {
+        const duration = formatCallDuration(Math.floor((Date.now() - callJoinedAt) / 1000));
+        if (callClock) callClock.textContent = duration;
+        if (videoClock) videoClock.textContent = duration;
+    }, 1000);
+}
+
+function setCallAvatar(participant) {
+    if (!callMainAvatar) return;
+    callMainAvatar.replaceChildren();
+    if (participant?.avatar) {
+        const image = document.createElement('img');
+        image.src = participant.avatar;
+        image.alt = participant.name;
+        callMainAvatar.append(image);
+        return;
+    }
+    const initials = document.createElement('span');
+    initials.textContent = (participant?.name || '?').split(/\s+/).slice(0, 2).map((part) => part[0] || '').join('').toUpperCase();
+    callMainAvatar.append(initials);
+}
+
+function renderCallState(call) {
+    if (!call || call.id !== activeCallId) return;
+
+    const otherAccepted = call.participants.filter((participant) => !participant.self && participant.state === 'accepted');
+    const others = call.participants.filter((participant) => !participant.self);
+    const primaryParticipant = otherAccepted[0] || others[0];
+    const modeLabel = activeCallType === 'video' ? 'Video call' : 'Voice call';
+    const callTitle = document.getElementById('voiceCallTitle');
+    if (callTitle) callTitle.textContent = modeLabel;
+    if (callSpeakerName) callSpeakerName.textContent = primaryParticipant?.name || 'Waiting for participant';
+    if (callVideoSpeakerName) callVideoSpeakerName.textContent = call.conversationName || activeConversationName || primaryParticipant?.name || 'Video call';
+    if (callVideoParticipants) callVideoParticipants.textContent = others.map((participant) => `${participant.name} · ${participant.state}`).join('  •  ');
+    setCallAvatar(primaryParticipant);
+    callAudioStage?.classList.toggle('d-none', activeCallType === 'video');
+    callVideoStage?.classList.toggle('d-none', activeCallType !== 'video');
+    callCameraButton?.toggleAttribute('disabled', activeCallType !== 'video');
+    if (callParticipants) {
+        callParticipants.textContent = others.length
+            ? others.map((participant) => `${participant.name} · ${participant.state === 'accepted' ? 'in call' : participant.state}`).join('  •  ')
+            : 'Waiting for another participant';
+    }
+
+    if (otherAccepted.length) {
+        showCallStatus('In call');
+        callLiveIndicator?.classList.add('is-connected');
+        document.querySelector('.wo-call-audio-avatar-wrap')?.classList.add('is-connected');
+        startCallClock();
+    } else if (call.status === 'ringing') {
+        showCallStatus(activeCallIsCaller ? 'Calling…' : 'Connecting…');
+    } else if (call.status === 'active') {
+        showCallStatus('Waiting for another participant…');
+    }
+}
+
+function addRemoteVideoTrack(track, participant) {
+    if (!callVideoGrid) return;
+    const identityKey = `wo-call-video-${participant.identity.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+    let tile = document.getElementById(identityKey);
+    if (!tile) {
+        tile = document.createElement('div');
+        tile.className = 'wo-call-video-tile';
+        tile.id = identityKey;
+        const label = document.createElement('span');
+        label.className = 'wo-call-video-name';
+        label.textContent = participant.name || participant.identity;
+        tile.append(label);
+        callVideoGrid.append(tile);
+    }
+    const waiting = document.getElementById('voiceVideoWaiting');
+    waiting?.classList.add('d-none');
+    const video = track.attach();
+    video.autoplay = true;
+    video.playsInline = true;
+    tile.querySelector('video')?.remove();
+    tile.prepend(video);
+}
+
+async function connectToCall(credentials, media) {
+    const { Room, RoomEvent, Track } = await import('livekit-client');
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    liveKitRoom = room;
+    localMicrophone = media.microphoneTrack;
+    localCamera = media.cameraTrack;
+
+    room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+        if (track.kind === Track.Kind.Video) {
+            addRemoteVideoTrack(track, participant);
+            return;
+        }
+        const audioElement = track.attach();
+        audioElement.autoplay = true;
+        audioElement.setAttribute('playsinline', '');
+        audioElement.classList.add('wo-call-remote-audio');
+        document.body.append(audioElement);
+    });
+    room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
+        track.detach().forEach((element) => element.remove());
+        if (track.kind === Track.Kind.Video) {
+            document.getElementById(`wo-call-video-${participant.identity.replace(/[^a-zA-Z0-9_-]/g, '-')}`)?.remove();
+            const hasVideo = callVideoGrid?.querySelector('.wo-call-video-tile video');
+            document.getElementById('voiceVideoWaiting')?.classList.toggle('d-none', Boolean(hasVideo));
+        }
+    });
+    room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+        document.getElementById(`wo-call-video-${participant.identity.replace(/[^a-zA-Z0-9_-]/g, '-')}`)?.remove();
+        document.getElementById('voiceVideoWaiting')?.classList.toggle('d-none', Boolean(callVideoGrid?.querySelector('.wo-call-video-tile video')));
+    });
+    room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+        document.getElementById('voiceCallEnableAudio')?.classList.toggle('d-none', room.canPlaybackAudio);
+    });
+    room.on(RoomEvent.Disconnected, () => {
+        if (activeCallId && !endingCall) finishCall('Call disconnected.', true);
+    });
+
+    await room.connect(credentials.serverUrl, credentials.participantToken);
+    await room.localParticipant.publishTrack(media.microphoneTrack, {
+        name: 'workos-microphone',
+        source: Track.Source.Microphone,
+    });
+    if (media.cameraTrack) {
+        const publication = await room.localParticipant.publishTrack(media.cameraTrack, {
+            name: 'workos-camera',
+            source: Track.Source.Camera,
+        });
+        const localVideo = publication.track.attach();
+        localVideo.autoplay = true;
+        localVideo.playsInline = true;
+        document.getElementById('voiceLocalVideoTile')?.prepend(localVideo);
+        document.getElementById('voiceLocalVideoPlaceholder')?.classList.add('d-none');
+        cameraEnabled = true;
+        callCameraButton?.classList.add('is-active');
+        callCameraButton?.setAttribute('aria-label', 'Turn camera off');
+        callCameraButton.title = 'Turn camera off';
+        callCameraButton.innerHTML = '<i class="ti ti-video"></i><span>Camera on</span>';
+    }
+    callMuteButton?.removeAttribute('disabled');
+    callCameraButton?.toggleAttribute('disabled', activeCallType !== 'video');
+    document.getElementById('voiceCallEnableAudio')?.classList.toggle('d-none', room.canPlaybackAudio);
+    startCallStatePolling();
+}
+
+function startCallStatePolling() {
+    window.clearInterval(callStateTimer);
+    callStateTimer = window.setInterval(pollCallState, 1800);
+    pollCallState();
+}
+
+async function pollCallState() {
+    if (!activeCallId || endingCall) return;
+    try {
+        const data = await callRequest(`/api/voice-calls/${encodeURIComponent(activeCallId)}`);
+        const call = data.call;
+        if (call.status === 'ended') {
+            const endMessages = {
+                declined: 'The call was declined.',
+                no_answer: 'No answer.',
+                timeout: 'The call expired.',
+                remote_left: 'The other participants left the call.',
+            };
+            await finishCall(endMessages[call.endReason] || 'Call ended.', false);
+            return;
+        }
+        renderCallState(call);
+    } catch (error) {
+        await finishCall(error.message || 'The call connection was lost.', true);
+    }
+}
+
+async function finishCall(message = '', notifyServer = true) {
+    if (endingCall) return;
+    endingCall = true;
+    const callId = activeCallId;
+    window.clearInterval(callStateTimer);
+    window.clearInterval(callClockTimer);
+    callStateTimer = null;
+    callClockTimer = null;
+
+    if (notifyServer && callId) {
+        try {
+            await callRequest(`/api/voice-calls/${encodeURIComponent(callId)}/leave`, { method: 'POST' });
+        } catch { /* the call still closes locally if the server is unreachable */ }
+    }
+
+    if (liveKitRoom) {
+        const room = liveKitRoom;
+        liveKitRoom = null;
+        room.disconnect();
+    }
+    localMicrophone?.stop();
+    localMicrophone = null;
+    localCamera?.stop();
+    localCamera = null;
+    document.querySelectorAll('.wo-call-remote-audio').forEach((element) => element.remove());
+    document.querySelectorAll('.wo-call-video-tile').forEach((element) => element.remove());
+    document.querySelector('#voiceLocalVideoTile video')?.remove();
+    document.getElementById('voiceLocalVideoPlaceholder')?.classList.remove('d-none');
+    document.getElementById('voiceVideoWaiting')?.classList.remove('d-none');
+    activeCallId = null;
+    activeCallIsCaller = false;
+    pendingInvite = null;
+    callJoinedAt = null;
+    microphoneMuted = false;
+    cameraEnabled = false;
+    activeCallType = 'audio';
+    activeConversationName = '';
+    callLiveIndicator?.classList.remove('is-connected');
+    document.querySelector('.wo-call-audio-avatar-wrap')?.classList.remove('is-connected');
+    if (callClock) callClock.textContent = '00:00';
+    if (callMuteButton) {
+        callMuteButton.classList.remove('btn-primary');
+        callMuteButton.classList.add('btn-light');
+        callMuteButton.innerHTML = '<i class="ti ti-microphone" aria-hidden="true"></i>';
+        callMuteButton.setAttribute('aria-label', 'Mute microphone');
+        callMuteButton.title = 'Mute microphone';
+        callMuteButton.disabled = true;
+    }
+    if (callCameraButton) {
+        callCameraButton.classList.remove('is-active');
+        callCameraButton.innerHTML = '<i class="ti ti-video-off"></i><span>Camera</span>';
+        callCameraButton.setAttribute('aria-label', 'Turn camera on');
+        callCameraButton.title = 'Turn camera on';
+        callCameraButton.disabled = true;
+    }
+
+    if (message) {
+        showCallStatus(message);
+        window.setTimeout(() => callModal?.hide(), 1300);
+    } else {
+        callModal?.hide();
+    }
+    endingCall = false;
+}
+
+function displayCallError(error) {
+    if (typeof window.woToast === 'function') window.woToast(error.message || 'Could not start the voice call.', 'error');
+    else window.alert(error.message || 'Could not start the voice call.');
+}
+
+async function startCall(callType, sourceButton) {
+    if (!sourceButton || activeCallId || startingCall || acceptingCall || pendingInvite || endingCall) return;
+    startingCall = true;
+    sourceButton.disabled = true;
+    activeCallType = callType;
+    showCallStatus(callType === 'video' ? 'Requesting camera and microphone…' : 'Requesting microphone…');
+    callModal?.show();
+    if (callHangupButton) callHangupButton.disabled = true;
+    let media = null;
+
+    try {
+        media = await requestCallMedia(callType);
+        showCallStatus('Calling…');
+        const data = await callRequest(`/api/conversations/${encodeURIComponent(sourceButton.dataset.conversationId)}/voice-calls`, {
+            method: 'POST',
+            body: JSON.stringify({ call_type: callType }),
+        });
+        activeCallId = data.call.id;
+        if (callHangupButton) callHangupButton.disabled = false;
+        activeCallIsCaller = true;
+        activeCallType = data.call.callType || callType;
+        activeConversationName = document.querySelector('#chatMain .card-header h6')?.textContent?.trim() || 'Conversation';
+        if (document.getElementById('voiceCallConversationName')) {
+            document.getElementById('voiceCallConversationName').textContent = activeConversationName;
+        }
+        data.call.conversationName = activeConversationName;
+        renderCallState(data.call);
+        await connectToCall(data, media);
+    } catch (error) {
+        media?.microphoneTrack?.stop();
+        media?.cameraTrack?.stop();
+        localMicrophone?.stop();
+        localCamera?.stop();
+        localMicrophone = null;
+        localCamera = null;
+        if (!activeCallId) callModal?.hide();
+        else await finishCall('', true);
+        displayCallError(error);
+    } finally {
+        sourceButton.disabled = false;
+        if (!activeCallId && callHangupButton) callHangupButton.disabled = false;
+        startingCall = false;
+    }
+}
+
+async function pollIncomingCall() {
+    if (!incomingModal || activeCallId || pendingInvite || acceptingCall || endingCall) return;
+    try {
+        const data = await callRequest('/api/voice-calls/incoming');
+        if (!data.call) return;
+        pendingInvite = data.call;
+        if (incomingTitle) incomingTitle.textContent = `${data.call.callerName} is calling`;
+        if (incomingConversation) incomingConversation.textContent = data.call.conversationName;
+        if (incomingTypeLabel) incomingTypeLabel.textContent = `Incoming ${data.call.callType === 'video' ? 'video' : 'voice'} call`;
+        if (incomingTypeIcon) incomingTypeIcon.className = data.call.callType === 'video' ? 'ti ti-video' : 'ti ti-phone-incoming';
+        incomingModal?.show();
+    } catch { /* incoming-call polling retries on the next interval */ }
+}
+
+async function acceptIncomingCall() {
+    if (!pendingInvite || acceptingCall) return;
+    acceptingCall = true;
+    let media = null;
+    if (callHangupButton) callHangupButton.disabled = true;
+
+    try {
+        media = await requestCallMedia(pendingInvite.callType || 'audio');
+        const invite = pendingInvite;
+        incomingModal?.hide();
+        callModal?.show();
+        showCallStatus('Joining call…');
+        const data = await callRequest(`/api/voice-calls/${encodeURIComponent(invite.id)}/accept`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+        });
+        pendingInvite = null;
+        activeCallId = data.call.id;
+        if (callHangupButton) callHangupButton.disabled = false;
+        activeCallIsCaller = false;
+        activeCallType = data.call.callType || invite.callType || 'audio';
+        const conversationLabel = document.getElementById('voiceCallConversationName');
+        if (conversationLabel) conversationLabel.textContent = invite.conversationName;
+        activeConversationName = invite.conversationName;
+        data.call.conversationName = invite.conversationName;
+        renderCallState(data.call);
+        await connectToCall(data, media);
+    } catch (error) {
+        media?.microphoneTrack?.stop();
+        media?.cameraTrack?.stop();
+        localMicrophone?.stop();
+        localCamera?.stop();
+        localMicrophone = null;
+        callModal?.hide();
+        if (pendingInvite) {
+            incomingModal?.show();
+            displayCallError(error);
+        } else if (activeCallId) {
+            await finishCall('', true);
+        }
+    } finally {
+        if (!activeCallId && callHangupButton) callHangupButton.disabled = false;
+        acceptingCall = false;
+    }
+}
+
+async function declineIncomingCall() {
+    if (!pendingInvite) return;
+    const invite = pendingInvite;
+    pendingInvite = null;
+    incomingModal?.hide();
+    try {
+        await callRequest(`/api/voice-calls/${encodeURIComponent(invite.id)}/decline`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+        });
+    } catch { /* the incoming prompt is dismissed locally */ }
+}
+
+callButton?.addEventListener('click', () => startCall('audio', callButton));
+videoCallButton?.addEventListener('click', () => startCall('video', videoCallButton));
+document.getElementById('acceptVoiceCall')?.addEventListener('click', acceptIncomingCall);
+document.getElementById('declineVoiceCall')?.addEventListener('click', declineIncomingCall);
+callHangupButton?.addEventListener('click', () => finishCall('', true));
+callMuteButton?.addEventListener('click', () => {
+    if (!localMicrophone) return;
+    microphoneMuted = !microphoneMuted;
+    localMicrophone.enabled = !microphoneMuted;
+    callMuteButton.classList.toggle('btn-primary', microphoneMuted);
+    callMuteButton.classList.toggle('btn-light', !microphoneMuted);
+    callMuteButton.innerHTML = microphoneMuted
+        ? '<i class="ti ti-microphone-off" aria-hidden="true"></i>'
+        : '<i class="ti ti-microphone" aria-hidden="true"></i>';
+    callMuteButton.setAttribute('aria-label', microphoneMuted ? 'Unmute microphone' : 'Mute microphone');
+    callMuteButton.title = microphoneMuted ? 'Unmute microphone' : 'Mute microphone';
+});
+document.getElementById('voiceCallEnableAudio')?.addEventListener('click', async () => {
+    try { await liveKitRoom?.startAudio(); } catch { /* the UI remains available for another tap */ }
+});
+callCameraButton?.addEventListener('click', () => {
+    if (!localCamera || activeCallType !== 'video') return;
+    cameraEnabled = !cameraEnabled;
+    localCamera.enabled = cameraEnabled;
+    callCameraButton.classList.toggle('is-active', cameraEnabled);
+    callCameraButton.setAttribute('aria-label', cameraEnabled ? 'Turn camera off' : 'Turn camera on');
+    callCameraButton.title = cameraEnabled ? 'Turn camera off' : 'Turn camera on';
+    callCameraButton.innerHTML = cameraEnabled
+        ? '<i class="ti ti-video"></i><span>Camera on</span>'
+        : '<i class="ti ti-video-off"></i><span>Camera off</span>';
+});
+
+window.addEventListener('pagehide', () => {
+    if (!activeCallId) return;
+    fetch(`${appUrl}/api/voice-calls/${encodeURIComponent(activeCallId)}/leave`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+        },
+        body: JSON.stringify({}),
+    }).catch(() => {});
+});
+
+if (incomingModal) {
+    pollIncomingCall();
+    inviteTimer = window.setInterval(pollIncomingCall, 2500);
+}

@@ -124,8 +124,8 @@
                   </div>
                 </div>
                 <div class="gap-2 d-flex align-items-center flex-wrap">
-                  <button type="button" class="btn btn-icon btn-light" data-bs-toggle="tooltip" data-bs-placement="top" title="Voice Call"><i class="ti ti-phone"></i></button>
-                  <button type="button" class="btn btn-icon btn-light" data-bs-toggle="tooltip" data-bs-placement="top" title="Video Call"><i class="ti ti-video"></i></button>
+                  <button type="button" class="btn btn-icon btn-light" id="voiceCallButton" data-conversation-id="{{ $activeChannel['id'] }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Start voice call" aria-label="Start voice call"><i class="ti ti-phone"></i></button>
+                  <button type="button" class="btn btn-icon btn-light" id="videoCallButton" data-conversation-id="{{ $activeChannel['id'] }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Start video call" aria-label="Start video call"><i class="ti ti-video"></i></button>
                   <div class="dropdown">
                     <button type="button" class="btn btn-icon btn-light" data-bs-toggle="dropdown" data-bs-toggle="tooltip" data-bs-placement="top" title="Info"><i class="ti ti-info-circle"></i></button>
                     <ul class="dropdown-menu p-2">
@@ -481,5 +481,4 @@ if (thread) thread.scrollTop = thread.scrollHeight;
   }, 15000);
 })();
 </script>
-@vite('resources/js/app.js')
 @endpush

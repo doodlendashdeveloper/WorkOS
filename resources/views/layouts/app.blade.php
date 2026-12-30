@@ -56,6 +56,7 @@
 </div>
 
 @include('partials.modals')
+@include('partials.voice-calls')
 
 <script src="{{ asset('assets/theme/js/jquery-3.7.1.min.js') }}"></script>
 <script src="{{ asset('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
@@ -74,6 +75,7 @@
 <script>window.WORKOS_FLASH = {!! json_encode($woFlash) !!};</script>
 <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
 <script src="{{ asset('assets/js/workos.js') }}?v={{ filemtime(public_path('assets/js/workos.js')) }}"></script>
+@vite('resources/js/app.js')
 @stack('scripts')
 @include('partials.preloader')
 </body>

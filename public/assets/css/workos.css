@@ -113,6 +113,161 @@ body {
   .wo-page-preloader-spinner { animation-duration: 1.5s; }
   .wo-page-preloader { transition-duration: .01ms; }
 }
+.wo-voice-call-modal .modal-content,
+.wo-incoming-call-modal .modal-content {
+  overflow: hidden;
+  border: 1px solid var(--wo-border);
+  border-radius: 18px;
+  background: var(--wo-surface);
+  color: var(--wo-text);
+  box-shadow: var(--wo-shadow-lg);
+}
+.wo-voice-call-modal .modal-dialog { width: min(760px, calc(100vw - 2rem)); max-width: none; }
+.wo-incoming-call-modal .modal-dialog { max-width: 390px; }
+.wo-call-screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.35rem;
+  border-bottom: 1px solid var(--wo-border);
+}
+.wo-call-screen-header-icon,
+.wo-incoming-call-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--wo-primary-soft);
+  color: var(--wo-primary);
+  font-size: 21px;
+}
+.wo-call-live-indicator { display: inline-flex; align-items: center; gap: .4rem; color: var(--wo-text-muted); font-size: .75rem; font-weight: 500; }
+.wo-call-live-indicator > span:first-child { width: 7px; height: 7px; border-radius: 50%; background: #9aa3b2; }
+.wo-call-live-indicator.is-connected > span:first-child { background: #22a06b; box-shadow: 0 0 0 3px rgba(34, 160, 107, .13); }
+.wo-call-screen-body { padding: 1.25rem; }
+.wo-call-audio-stage {
+  min-height: 390px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1rem;
+}
+.wo-call-audio-avatar-wrap { position: relative; display: grid; place-items: center; width: 174px; height: 174px; margin-bottom: 1.5rem; }
+.wo-call-audio-ring { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--wo-primary) 16%, transparent); border-radius: 50%; }
+.wo-call-audio-ring--inner { inset: 14px; background: color-mix(in srgb, var(--wo-primary-soft) 72%, transparent); }
+.wo-call-audio-avatar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  border: 5px solid var(--wo-surface);
+  border-radius: 50%;
+  background: var(--wo-primary-soft);
+  color: var(--wo-primary);
+  box-shadow: 0 8px 30px rgba(25, 35, 55, .12);
+  font-size: 42px;
+}
+.wo-call-audio-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.wo-call-audio-avatar-wrap.is-connected .wo-call-audio-ring--outer { animation: wo-call-ring 2.2s ease-out infinite; }
+.wo-call-audio-avatar-wrap.is-connected .wo-call-audio-ring--inner { animation: wo-call-ring 2.2s ease-out infinite .55s; }
+.wo-call-main-name { margin: 0 0 .35rem; font-size: 1.3rem; font-weight: 600; color: var(--wo-text); }
+.wo-call-participants { max-width: 520px; color: var(--wo-text-muted); font-size: .875rem; }
+.wo-call-clock { margin-top: 1.15rem; color: var(--wo-text-muted); font-size: 1rem; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.wo-call-video-stage {
+  position: relative;
+  min-height: min(56vw, 470px);
+  height: min(56vw, 470px);
+  overflow: hidden;
+  border-radius: 15px;
+  background: #141923;
+}
+.wo-call-video-grid { display: grid; width: 100%; height: 100%; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2px; }
+.wo-call-video-tile { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #222a36; }
+.wo-call-video-tile video,
+.wo-call-local-video video { width: 100%; height: 100%; object-fit: cover; }
+.wo-call-video-tile video { position: absolute; inset: 0; }
+.wo-call-video-placeholder { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: .65rem; color: rgba(255,255,255,.74); font-size: .85rem; }
+.wo-call-video-placeholder .wo-call-audio-avatar { width: 76px; height: 76px; border: 0; font-size: 29px; }
+.wo-call-video-name { position: absolute; z-index: 2; left: .75rem; bottom: .65rem; padding: .3rem .55rem; border-radius: 7px; background: rgba(10,14,20,.55); color: #fff; font-size: .75rem; }
+.wo-call-local-video { position: absolute; z-index: 3; right: 1rem; top: 1rem; width: 142px; height: 96px; overflow: hidden; border: 2px solid rgba(255,255,255,.86); border-radius: 12px; background: #29313e; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.wo-call-video-placeholder--local { font-size: 27px; }
+.wo-call-video-overlay { position: absolute; inset: auto 0 0; display: flex; align-items: end; justify-content: space-between; gap: 1rem; padding: 2.8rem 1rem 1rem; background: linear-gradient(transparent, rgba(9,13,20,.76)); color: #fff; pointer-events: none; }
+.wo-call-clock--video { margin: 0; color: #fff; }
+.wo-call-screen-footer { display: flex; align-items: center; justify-content: center; position: relative; min-height: 92px; padding: 1rem 1.35rem 1.15rem; border-top: 1px solid var(--wo-border); }
+.wo-call-controls { display: flex; align-items: center; justify-content: center; gap: .7rem; }
+.wo-call-control { display: inline-flex; min-width: 72px; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; padding: .55rem .8rem; border: 1px solid var(--wo-border); border-radius: 12px; background: var(--wo-surface); color: var(--wo-text); font-size: 1.05rem; }
+.wo-call-control span { font-size: .68rem; line-height: 1; }
+.wo-call-control:not(:disabled):hover { border-color: var(--wo-primary); color: var(--wo-primary); }
+.wo-call-control--hangup,
+.wo-call-control--hangup:not(:disabled):hover { border-color: #e5484d; background: #e5484d; color: #fff; }
+.wo-call-control.is-active { border-color: var(--wo-primary); background: var(--wo-primary-soft); color: var(--wo-primary); }
+.wo-call-secure-note { position: absolute; right: 1.35rem; color: var(--wo-text-muted); font-size: .72rem; }
+.wo-incoming-call-avatar { width: 82px; height: 82px; border-radius: 50%; font-size: 34px; animation: wo-call-ring 1.7s ease-out infinite; }
+.wo-voice-call-avatar {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border: 1px solid var(--wo-primary-soft);
+  border-radius: 50%;
+  background: var(--wo-primary-soft);
+  color: var(--wo-primary);
+  font-size: 30px;
+}
+.wo-voice-call-avatar--ringing { animation: wo-call-ring 1.7s ease-out infinite; }
+.wo-voice-call-clock { color: var(--wo-text-muted); font-variant-numeric: tabular-nums; font-size: 14px; }
+.wo-voice-call-control { display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0; font-size: 18px; }
+.wo-call-remote-audio { position: fixed; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+@keyframes wo-call-ring {
+  0% { box-shadow: 0 0 0 0 var(--wo-primary-soft); }
+  70% { box-shadow: 0 0 0 14px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wo-voice-call-avatar--ringing,
+  .wo-incoming-call-avatar,
+  .wo-call-audio-avatar-wrap.is-connected .wo-call-audio-ring { animation: none; }
+}
+@media (max-width: 575.98px) {
+  .wo-voice-call-modal .modal-dialog { width: calc(100vw - 1rem); margin: .5rem auto; }
+  .wo-call-screen-header { padding: .9rem 1rem; }
+  .wo-call-screen-body { padding: .75rem; }
+  .wo-call-audio-stage { min-height: 330px; }
+  .wo-call-video-stage { min-height: 58vh; height: 58vh; }
+  .wo-call-local-video { top: .65rem; right: .65rem; width: 104px; height: 76px; }
+  .wo-call-screen-footer { min-height: 82px; padding: .7rem .5rem; }
+  .wo-call-controls { gap: .4rem; }
+  .wo-call-control { min-width: 66px; padding: .5rem .55rem; }
+  .wo-call-secure-note { display: none; }
+}
+.wo-call-history-search { min-width: min(310px, 68vw); }
+.wo-call-history-type-icon,
+.wo-call-history-empty-icon,
+.wo-call-history-avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--wo-primary-soft);
+  color: var(--wo-primary);
+  font-size: 18px;
+}
+.wo-call-history-avatar { width: 42px; height: 42px; object-fit: cover; border: 0; border-radius: 50%; background: var(--wo-primary-soft); color: var(--wo-primary); font-size: .9rem; font-weight: 600; }
+.wo-call-history-type-icon--video { background: rgba(91, 81, 221, .1); color: #5b51dd; }
+.wo-call-history-empty-icon { width: 52px; height: 52px; font-size: 22px; }
+@media (max-width: 575.98px) {
+  .wo-call-history-search { min-width: 0; width: 100%; }
+}
 
 ::selection {
   background: rgba(var(--wo-primary-rgb), 0.18);

@@ -1,6 +1,12 @@
 {
+  "node_modules/livekit-client/dist/livekit-client.esm.mjs": {
+    "file": "assets/livekit-client.esm-BSPuHlto.js",
+    "name": "livekit-client.esm",
+    "src": "node_modules/livekit-client/dist/livekit-client.esm.mjs",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-CSBgM6WA.css",
+    "file": "assets/app-BJS0RxzE.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -9,10 +15,13 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-CAEmrdFp.js",
+    "file": "assets/app-gddOk4_y.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
+    "dynamicImports": [
+      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
+    ],
     "css": [
       "assets/app-Bf4bJ6eu.css"
     ]
