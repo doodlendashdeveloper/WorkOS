@@ -10,6 +10,16 @@ class MessageAttachment extends Model
 {
     protected $fillable = ['message_id', 'uploaded_by', 'file_name', 'disk', 'path', 'mime_type', 'size_bytes'];
 
+    public function isInlineImage(): bool
+    {
+        return in_array(strtolower((string) $this->mime_type), [
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+        ], true);
+    }
+
     protected function casts(): array
     {
         return ['size_bytes' => 'integer'];

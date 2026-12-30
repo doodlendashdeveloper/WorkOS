@@ -21,10 +21,18 @@ class MessageController extends Controller
 
     public function store(Request $request)
     {
+        $fileRules = [
+            'file',
+            'max:10240',
+            'mimes:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip',
+            'extensions:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip',
+        ];
         $data = $request->validate([
             'channelId' => ['required', 'integer', 'exists:conversations,id'],
             'text' => ['nullable', 'string', 'max:50000'],
-            'attachment' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,gif,webp,pdf,txt,csv,doc,docx,xls,xlsx,zip'],
+            'attachment' => ['nullable', ...$fileRules],
+            'attachments' => ['nullable', 'array', 'max:10'],
+            'attachments.*' => ['bail', 'required', ...$fileRules],
         ]);
 
         $conversation = Conversation::findOrFail($data['channelId']);
@@ -33,7 +41,11 @@ class MessageController extends Controller
 
         $content = app(MessageContent::class);
         $body = $content->sanitize((string) ($data['text'] ?? ''));
-        $files = $request->hasFile('attachment') ? [$request->file('attachment')] : [];
+        $files = array_values($data['attachments'] ?? []);
+        if (! empty($data['attachment'])) {
+            $files[] = $data['attachment'];
+        }
+        abort_if(count($files) > 10, 422, 'You can attach up to 10 files.');
         abort_if($content->isEmpty($body) && $files === [], 422, 'Message text or an attachment is required.');
         abort_if($content->exceedsLength($body), 422, 'Messages may not exceed 5000 characters.');
 
@@ -113,7 +125,14 @@ class MessageController extends Controller
         $path = $this->messages->attachmentFile($attachment);
         abort_unless($path && is_file($path), 404);
 
-        return response()->download($path, $attachment->file_name);
+        $headers = ['X-Content-Type-Options' => 'nosniff'];
+        if ($attachment->isInlineImage()) {
+            $headers['Content-Type'] = $attachment->mime_type;
+
+            return response()->file($path, $headers);
+        }
+
+        return response()->download($path, $attachment->file_name, $headers);
     }
 
     /** Lightweight poll endpoint for live-ish updates. */
@@ -138,6 +157,7 @@ class MessageController extends Controller
                 'name' => $a->file_name,
                 'size' => $this->humanSize($a->size_bytes),
                 'url' => url('/api/messages/attachments/'.$a->id),
+                'isImage' => $a->isInlineImage(),
             ])->all(),
         ];
     }

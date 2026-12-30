@@ -183,9 +183,19 @@
                                 </form>
 
                                 @if(count($m['attachments'] ?? []) > 0)
-                                  <div class="mt-2">
+                                  <div class="wo-chat-attachments mt-2">
                                     @foreach($m['attachments'] as $att)
-                                      <a href="{{ $att['url'] ?? '#' }}" class="badge bg-light text-dark text-decoration-none border me-1"><i class="ti ti-paperclip"></i> {{ $att['name'] }} ({{ $att['size'] }})</a>
+                                      @if($att['isImage'] ?? false)
+                                        <a href="{{ $att['url'] ?? '#' }}" class="wo-chat-attachment-image" target="_blank" rel="noopener" aria-label="Open image: {{ $att['name'] }}">
+                                          <img src="{{ $att['url'] ?? '#' }}" alt="{{ $att['name'] }}" loading="lazy">
+                                        </a>
+                                      @else
+                                        <a href="{{ $att['url'] ?? '#' }}" class="wo-chat-attachment-file" aria-label="Download {{ $att['name'] }} ({{ $att['size'] }})">
+                                          <i class="ti ti-paperclip" aria-hidden="true"></i>
+                                          <span class="wo-chat-attachment-file-name">{{ $att['name'] }}</span>
+                                          <small>{{ $att['size'] }}</small>
+                                        </a>
+                                      @endif
                                     @endforeach
                                   </div>
                                 @endif
@@ -264,13 +274,14 @@
                       <textarea name="text" id="msgText" class="d-none" tabindex="-1" aria-hidden="true"></textarea>
                       <textarea id="corepineEmojiTarget" class="wo-chat-picker-target" tabindex="-1" aria-hidden="true"></textarea>
                     </div>
+                    <div class="wo-chat-draft-attachments d-none" id="messageAttachmentPreview" aria-live="polite"></div>
                     <div class="wo-chat-composer-footer">
                       <div id="messageFormattingToolbar" class="wo-chat-formatting-toolbar wo-chat-composer-formatting"></div>
                       <div class="wo-chat-composer-actions">
                         <div class="d-flex align-items-center gap-2">
                           <label class="btn btn-icon btn-light mb-0 flex-shrink-0" title="Attach file" data-bs-toggle="tooltip">
                             <i class="ti ti-photo-plus"></i>
-                            <input type="file" name="attachment" class="d-none" id="msgAttachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip">
+                            <input type="file" name="attachments[]" class="d-none" id="msgAttachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip" multiple>
                           </label>
                           <x-corepine.emoji target="corepineEmojiTarget" wrapper-class="wo-chat-emoji-picker" class="wo-chat-picker-panel">
                             <button type="button" class="btn btn-icon btn-light mb-0 wo-chat-emoji-trigger" title="Insert emoji" aria-label="Insert emoji" aria-haspopup="dialog" data-bs-toggle="tooltip">
@@ -302,6 +313,25 @@
     </div>
   </div>
 </div>
+
+<dialog class="wo-chat-lightbox" id="messageImageLightbox" aria-label="Image viewer">
+  <button type="button" class="wo-chat-lightbox-close" id="messageLightboxClose" aria-label="Close image viewer">
+    <i class="ti ti-x" aria-hidden="true"></i>
+  </button>
+  <button type="button" class="wo-chat-lightbox-nav wo-chat-lightbox-previous" id="messageLightboxPrevious" aria-label="Previous image">
+    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+  </button>
+  <figure class="wo-chat-lightbox-figure">
+    <img id="messageLightboxImage" alt="">
+    <figcaption class="wo-chat-lightbox-caption">
+      <span id="messageLightboxName"></span>
+      <span id="messageLightboxPosition" aria-live="polite"></span>
+    </figcaption>
+  </figure>
+  <button type="button" class="wo-chat-lightbox-nav wo-chat-lightbox-next" id="messageLightboxNext" aria-label="Next image">
+    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+  </button>
+</dialog>
 
 {{-- New conversation modal --}}
 <div class="modal fade" id="newConversationModal" tabindex="-1" aria-hidden="true">

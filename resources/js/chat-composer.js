@@ -125,9 +125,118 @@ const messageText = document.getElementById('msgText');
 const attachmentInput = document.getElementById('msgAttachment');
 const sendButton = document.getElementById('sendMessageButton');
 const sendingState = document.getElementById('messageSendingState');
+const attachmentPreview = document.getElementById('messageAttachmentPreview');
 const mainEditor = editorElement ? createEditor(editorElement, true) : null;
 let savedRange = null;
 let sending = false;
+
+const maxAttachmentCount = 10;
+const maxAttachmentBytes = 10 * 1024 * 1024;
+const allowedAttachmentExtensions = new Set([
+    'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'csv',
+    'doc', 'docx', 'xls', 'xlsx', 'zip',
+]);
+
+function attachmentExtension(file) {
+    return file.name.split('.').pop()?.toLowerCase() || '';
+}
+
+function formatAttachmentSize(bytes) {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function renderAttachmentPreview(files, feedback = '') {
+    if (!attachmentPreview) return;
+
+    attachmentPreview.querySelectorAll('img[data-preview-url]').forEach((image) => {
+        URL.revokeObjectURL(image.dataset.previewUrl);
+    });
+    attachmentPreview.replaceChildren();
+
+    files.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'wo-chat-draft-attachment';
+
+        const extension = attachmentExtension(file);
+        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
+            const image = document.createElement('img');
+            image.className = 'wo-chat-draft-attachment-image';
+            image.alt = '';
+            image.dataset.previewUrl = URL.createObjectURL(file);
+            image.src = image.dataset.previewUrl;
+            item.append(image);
+        } else {
+            const icon = document.createElement('i');
+            icon.className = 'ti ti-file-description wo-chat-draft-attachment-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            item.append(icon);
+        }
+
+        const details = document.createElement('div');
+        details.className = 'wo-chat-draft-attachment-details';
+        const name = document.createElement('span');
+        name.className = 'wo-chat-draft-attachment-name';
+        name.textContent = file.name;
+        name.title = file.name;
+        const size = document.createElement('small');
+        size.textContent = formatAttachmentSize(file.size);
+        details.append(name, size);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'wo-chat-draft-attachment-remove';
+        remove.setAttribute('aria-label', `Remove ${file.name}`);
+        remove.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i>';
+        remove.addEventListener('click', () => {
+            const remaining = Array.from(attachmentInput?.files || []).filter((_, fileIndex) => fileIndex !== index);
+            setAttachmentFiles(remaining);
+        });
+
+        item.append(details, remove);
+        attachmentPreview.append(item);
+    });
+
+    if (feedback) {
+        const message = document.createElement('div');
+        message.className = 'wo-chat-attachment-feedback';
+        message.setAttribute('role', 'status');
+        message.textContent = feedback;
+        attachmentPreview.append(message);
+    }
+
+    attachmentPreview.classList.toggle('d-none', files.length === 0 && !feedback);
+}
+
+function setAttachmentFiles(incomingFiles, append = false) {
+    if (!attachmentInput) return;
+
+    const nextFiles = append ? Array.from(attachmentInput.files) : [];
+    const seen = new Set(nextFiles.map((file) => `${file.name}:${file.size}:${file.lastModified}`));
+    const issues = [];
+
+    Array.from(incomingFiles).forEach((file) => {
+        const key = `${file.name}:${file.size}:${file.lastModified}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        if (!allowedAttachmentExtensions.has(attachmentExtension(file))) {
+            issues.push(`${file.name} is not a supported file type.`);
+        } else if (file.size > maxAttachmentBytes) {
+            issues.push(`${file.name} is larger than 10 MB.`);
+        } else if (nextFiles.length >= maxAttachmentCount) {
+            issues.push(`You can attach up to ${maxAttachmentCount} files.`);
+        } else {
+            nextFiles.push(file);
+        }
+    });
+
+    const transfer = new DataTransfer();
+    nextFiles.forEach((file) => transfer.items.add(file));
+    attachmentInput.files = transfer.files;
+    renderAttachmentPreview(nextFiles, issues.join(' '));
+    updateSendState();
+}
 
 function saveSelection(editor, range) {
     if (editor === mainEditor && range) savedRange = { index: range.index, length: range.length };
@@ -147,7 +256,7 @@ function restoreMainSelection() {
 
 function updateSendState() {
     if (!sendButton || !mainEditor || sending) return;
-    sendButton.disabled = !meaningfulText(mainEditor) && !(attachmentInput?.files.length);
+    sendButton.disabled = !meaningfulText(mainEditor) && !(attachmentInput?.files.length > 0);
 }
 
 function applyFormat(command) {
@@ -263,7 +372,6 @@ if (mainEditor) {
         document.querySelectorAll('.ql-toolbar button, .ql-toolbar select, .wo-chat-emoji-trigger').forEach((control) => {
             control.disabled = true;
         });
-        if (attachmentInput) attachmentInput.disabled = true;
         if (sendButton) {
             sendButton.disabled = true;
             sendButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Sending</span>';
@@ -271,9 +379,39 @@ if (mainEditor) {
         if (sendingState) sendingState.textContent = 'Sending message…';
     });
 
-    attachmentInput?.addEventListener('change', updateSendState);
+    attachmentInput?.addEventListener('change', () => {
+        setAttachmentFiles(attachmentInput.files);
+    });
     updateSendState();
     updateToolbarAccessibility(mainEditor);
+
+    const composerDropTarget = composerForm?.querySelector('.wo-chat-composer');
+    if (composerDropTarget) {
+        const hasDraggedFiles = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
+        composerDropTarget.addEventListener('dragenter', (event) => {
+            if (!hasDraggedFiles(event)) return;
+            event.preventDefault();
+            composerDropTarget.classList.add('is-dragover');
+        });
+        composerDropTarget.addEventListener('dragover', (event) => {
+            if (!hasDraggedFiles(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+            composerDropTarget.classList.add('is-dragover');
+        });
+        composerDropTarget.addEventListener('dragleave', (event) => {
+            if (!hasDraggedFiles(event)) return;
+            if (!event.relatedTarget || !composerDropTarget.contains(event.relatedTarget)) {
+                composerDropTarget.classList.remove('is-dragover');
+            }
+        });
+        composerDropTarget.addEventListener('drop', (event) => {
+            if (!event.dataTransfer?.files?.length) return;
+            event.preventDefault();
+            composerDropTarget.classList.remove('is-dragover');
+            setAttachmentFiles(event.dataTransfer.files, true);
+        });
+    }
 
     const pickerRoot = document.querySelector('[data-corepine-emoji]');
     document.addEventListener('emoji.selected', (event) => {
@@ -303,4 +441,85 @@ document.querySelectorAll('[data-edit-message]').forEach((element) => {
             editor.focus();
         }
     });
+});
+
+const messageLightbox = document.getElementById('messageImageLightbox');
+const messageLightboxImage = document.getElementById('messageLightboxImage');
+const messageLightboxName = document.getElementById('messageLightboxName');
+const messageLightboxPosition = document.getElementById('messageLightboxPosition');
+const messageLightboxPrevious = document.getElementById('messageLightboxPrevious');
+const messageLightboxNext = document.getElementById('messageLightboxNext');
+let activeLightboxIndex = -1;
+let lightboxTrigger = null;
+
+function lightboxImages() {
+    return Array.from(document.querySelectorAll('.wo-chat-attachment-image'));
+}
+
+function showLightboxImage(index) {
+    const images = lightboxImages();
+    if (!images.length || !messageLightboxImage) return;
+
+    activeLightboxIndex = (index + images.length) % images.length;
+    const link = images[activeLightboxIndex];
+    const thumbnail = link.querySelector('img');
+    messageLightboxImage.src = link.href;
+    messageLightboxImage.alt = thumbnail?.alt || link.getAttribute('aria-label') || 'Message attachment';
+    if (messageLightboxName) messageLightboxName.textContent = thumbnail?.alt || '';
+    if (messageLightboxPosition) {
+        messageLightboxPosition.textContent = images.length > 1 ? `${activeLightboxIndex + 1} of ${images.length}` : '';
+        messageLightboxPosition.hidden = images.length < 2;
+    }
+    if (messageLightboxPrevious) messageLightboxPrevious.hidden = images.length < 2;
+    if (messageLightboxNext) messageLightboxNext.hidden = images.length < 2;
+}
+
+document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('.wo-chat-attachment-image');
+    if (!link || !messageLightbox?.showModal) return;
+
+    event.preventDefault();
+    lightboxTrigger = link;
+    showLightboxImage(lightboxImages().indexOf(link));
+    if (!messageLightbox.open) messageLightbox.showModal();
+});
+
+document.getElementById('messageLightboxClose')?.addEventListener('click', () => {
+    if (messageLightbox?.open) messageLightbox.close();
+});
+messageLightboxPrevious?.addEventListener('click', () => showLightboxImage(activeLightboxIndex - 1));
+messageLightboxNext?.addEventListener('click', () => showLightboxImage(activeLightboxIndex + 1));
+messageLightbox?.addEventListener('click', (event) => {
+    if (event.target === messageLightbox) messageLightbox.close();
+});
+messageLightbox?.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft' && lightboxImages().length > 1) {
+        event.preventDefault();
+        showLightboxImage(activeLightboxIndex - 1);
+    } else if (event.key === 'ArrowRight' && lightboxImages().length > 1) {
+        event.preventDefault();
+        showLightboxImage(activeLightboxIndex + 1);
+    }
+});
+messageLightbox?.addEventListener('close', () => {
+    if (messageLightboxImage) {
+        messageLightboxImage.removeAttribute('src');
+        messageLightboxImage.alt = '';
+    }
+    lightboxTrigger?.focus();
+});
+
+let lightboxPointerStart = null;
+messageLightboxImage?.addEventListener('pointerdown', (event) => {
+    lightboxPointerStart = { x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+});
+messageLightboxImage?.addEventListener('pointerup', (event) => {
+    if (lightboxPointerStart?.pointerType === 'touch') {
+        const deltaX = event.clientX - lightboxPointerStart.x;
+        const deltaY = event.clientY - lightboxPointerStart.y;
+        if (Math.abs(deltaX) > 55 && Math.abs(deltaX) > Math.abs(deltaY) && lightboxImages().length > 1) {
+            showLightboxImage(activeLightboxIndex + (deltaX < 0 ? 1 : -1));
+        }
+    }
+    lightboxPointerStart = null;
 });

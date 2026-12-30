@@ -111,6 +111,7 @@ class ConversationController extends Controller
                     ? round($a->size_bytes / 1048576, 1).' MB'
                     : round($a->size_bytes / 1024, 1).' KB',
                 'url' => url('/api/messages/attachments/'.$a->id),
+                'isImage' => $a->isInlineImage(),
             ])->all(),
             'reactions' => $reactions->all(),
             'replies' => $m->replies->map(fn ($r) => [
