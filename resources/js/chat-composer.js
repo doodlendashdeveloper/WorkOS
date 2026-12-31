@@ -124,6 +124,7 @@ const editorElement = document.getElementById('snow-editor');
 const messageText = document.getElementById('msgText');
 const attachmentInput = document.getElementById('msgAttachment');
 const sendButton = document.getElementById('sendMessageButton');
+const sendButtonMarkup = sendButton?.innerHTML || '';
 const sendingState = document.getElementById('messageSendingState');
 const attachmentPreview = document.getElementById('messageAttachmentPreview');
 const voiceRecordButton = document.getElementById('voiceMessageRecord');
@@ -490,10 +491,11 @@ if (mainEditor) {
         updateSendState();
         updateToolbarAccessibility(mainEditor);
     });
+    mainEditor.root.addEventListener('input', () => window.dispatchEvent(new CustomEvent('workos:chat-typing')));
 
     installKeyboardHandlers(mainEditor, composerForm, true);
 
-    composerForm?.addEventListener('submit', (event) => {
+    composerForm?.addEventListener('submit', async (event) => {
         if (voiceRecorder?.state === 'recording') {
             event.preventDefault();
             return;
@@ -510,6 +512,7 @@ if (mainEditor) {
             return;
         }
 
+        event.preventDefault();
         sending = true;
         mainEditor.disable();
         mainEditor.getModule('toolbar')?.container.setAttribute('aria-disabled', 'true');
@@ -522,6 +525,43 @@ if (mainEditor) {
         }
         if (voiceRecordButton) voiceRecordButton.disabled = true;
         if (sendingState) sendingState.textContent = 'Sending message…';
+
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const response = await fetch(composerForm.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: new FormData(composerForm),
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Could not send the message.');
+
+            mainEditor.setText('');
+            if (messageText) messageText.value = '';
+            if (attachmentInput) attachmentInput.value = '';
+            setAttachmentFiles([]);
+            savedRange = null;
+            window.refreshWorkOSChat?.();
+        } catch (error) {
+            if (typeof window.woToast === 'function') window.woToast(error.message || 'Could not send the message.', 'error');
+            else window.alert(error.message || 'Could not send the message.');
+        } finally {
+            sending = false;
+            mainEditor.enable();
+            mainEditor.getModule('toolbar')?.container.removeAttribute('aria-disabled');
+            document.querySelectorAll('.ql-toolbar button, .ql-toolbar select, .wo-chat-emoji-trigger').forEach((control) => {
+                control.disabled = false;
+            });
+            if (sendButton) sendButton.innerHTML = sendButtonMarkup;
+            if (voiceRecordButton) voiceRecordButton.disabled = false;
+            if (sendingState) sendingState.textContent = '';
+            updateSendState();
+        }
     });
 
     attachmentInput?.addEventListener('change', () => {
@@ -757,4 +797,7 @@ function bindVoicePlayer(player) {
     renderVoiceProgress(player);
 }
 
-document.querySelectorAll('[data-voice-note]').forEach(bindVoicePlayer);
+window.refreshWorkOSVoicePlayers = () => {
+    document.querySelectorAll('[data-voice-note]').forEach(bindVoicePlayer);
+};
+window.refreshWorkOSVoicePlayers();

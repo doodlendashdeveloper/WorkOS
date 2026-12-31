@@ -125,7 +125,7 @@
           <li class="{{ $navStarts('/messages') ? 'active' : '' }}">
             <a href="{{ url('/messages') }}" class="{{ $navStarts('/messages') ? 'active' : '' }}">
               <i class="ti ti-messages"></i><span>Messages</span>
-              @if($unreadMessagesCount > 0)<span class="count">{{ $unreadMessagesCount > 9 ? '9+' : $unreadMessagesCount }}</span>@endif
+              <span class="count {{ $unreadMessagesCount > 0 ? '' : 'd-none' }}" id="sidebarUnreadMessagesCount">{{ $unreadMessagesCount > 9 ? '9+' : $unreadMessagesCount }}</span>
             </a>
           </li>
           <li class="{{ $navStarts('/calls') ? 'active' : '' }}">

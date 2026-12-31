@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\ConversationChanged;
 use App\Models\Messaging\Conversation;
 use App\Models\Messaging\ConversationMember;
 use App\Models\Messaging\CallSession;
@@ -62,7 +63,7 @@ class MessageService
     {
         $employee = app(EmployeeService::class)->ensureProfileForUser($user);
 
-        return DB::transaction(function () use ($conversation, $employee, $body, $files) {
+        $message = DB::transaction(function () use ($conversation, $employee, $body, $files) {
             $message = Message::create([
                 'conversation_id' => $conversation->id,
                 'sender_id' => $employee->id,
@@ -79,6 +80,10 @@ class MessageService
 
             return $message->load('attachments');
         });
+
+        ConversationChanged::dispatch($conversation->id, 'message.created', $employee->id, $message->id);
+
+        return $message;
     }
 
     public function reply(Message $parent, User $user, string $body): Message
@@ -86,7 +91,7 @@ class MessageService
         $conversation = $parent->conversation;
         $employee = app(EmployeeService::class)->ensureProfileForUser($user);
 
-        return DB::transaction(function () use ($parent, $conversation, $employee, $body) {
+        $reply = DB::transaction(function () use ($parent, $conversation, $employee, $body) {
             $message = Message::create([
                 'conversation_id' => $conversation->id,
                 'sender_id' => $employee->id,
@@ -99,6 +104,10 @@ class MessageService
 
             return $message;
         });
+
+        ConversationChanged::dispatch($conversation->id, 'reply.created', $employee->id, $reply->id);
+
+        return $reply;
     }
 
     /** Toggle an emoji reaction (unique per user+message+emoji). */
@@ -139,11 +148,11 @@ class MessageService
             return;
         }
 
-        DB::transaction(function () use ($conversation, $employee) {
+        $hasNewReads = DB::transaction(function () use ($conversation, $employee) {
             $member = ConversationMember::where('conversation_id', $conversation->id)
                 ->where('employee_id', $employee->id)->first();
             if (! $member) {
-                return;
+                return false;
             }
 
             $messageIds = Message::where('conversation_id', $conversation->id)
@@ -152,12 +161,19 @@ class MessageService
 
             $existing = MessageRead::where('employee_id', $employee->id)
                 ->whereIn('message_id', $messageIds)->pluck('message_id');
+            $newMessageIds = $messageIds->diff($existing);
             $now = now();
-            foreach ($messageIds->diff($existing) as $messageId) {
+            foreach ($newMessageIds as $messageId) {
                 MessageRead::create(['message_id' => $messageId, 'employee_id' => $employee->id, 'read_at' => $now]);
             }
             $member->update(['last_read_at' => $now]);
+
+            return $newMessageIds->isNotEmpty();
         });
+
+        if ($hasNewReads) {
+            ConversationChanged::dispatch($conversation->id, 'messages.read', $employee->id);
+        }
     }
 
     public function unreadCount(Conversation $conversation, EmployeeProfile $employee): int

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Agence104\LiveKit\AccessToken;
 use Agence104\LiveKit\AccessTokenOptions;
 use Agence104\LiveKit\VideoGrant;
+use App\Events\ConversationChanged;
 use App\Models\Messaging\CallSession;
 use App\Models\Messaging\CallSessionParticipant;
 use App\Models\Messaging\Conversation;
@@ -62,6 +63,8 @@ class VoiceCallController extends Controller
 
             return $call;
         });
+
+        ConversationChanged::dispatch($conversation->id, 'call.started', $employee->id);
 
         return response()->json([
             'call' => $this->callPayload($call->load('participants.employee.user'), $employee->id),
@@ -164,6 +167,10 @@ class VoiceCallController extends Controller
             }
         });
 
+        if ($call->fresh()->status === 'ended') {
+            ConversationChanged::dispatch($call->conversation_id, 'call.ended', $employee->id);
+        }
+
         return response()->json(['ok' => true]);
     }
 
@@ -191,6 +198,10 @@ class VoiceCallController extends Controller
                 }
             }
         });
+
+        if ($call->fresh()->status === 'ended') {
+            ConversationChanged::dispatch($call->conversation_id, 'call.ended', $employee->id);
+        }
 
         return response()->json(['ok' => true]);
     }

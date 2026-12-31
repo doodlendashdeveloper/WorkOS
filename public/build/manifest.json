@@ -15,15 +15,22 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-ZqbE7RRp.js",
+    "file": "assets/app-DM6v1wUv.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
-      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "node_modules/livekit-client/dist/livekit-client.esm.mjs",
+      "resources/js/chat-realtime.js"
     ],
     "css": [
       "assets/app-Bf4bJ6eu.css"
     ]
+  },
+  "resources/js/chat-realtime.js": {
+    "file": "assets/chat-realtime-CtnISlwb.js",
+    "name": "chat-realtime",
+    "src": "resources/js/chat-realtime.js",
+    "isDynamicEntry": true
   }
 }

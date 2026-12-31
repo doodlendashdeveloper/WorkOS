@@ -67,7 +67,7 @@
       <li class="header-item">
         <a href="{{ url('/messages') }}" class="topbar-link position-relative" title="Internal Messages">
           <i class="ti ti-messages"></i>
-          @if($unreadMessagesCount > 0)<span class="notification-badge"></span>@endif
+          <span class="notification-badge {{ $unreadMessagesCount > 0 ? '' : 'd-none' }}" id="topbarUnreadMessagesIndicator"></span>
         </a>
       </li>
 

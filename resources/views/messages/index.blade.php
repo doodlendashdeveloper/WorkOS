@@ -22,7 +22,7 @@
 <x-corepine.emoji.styles />
 @endpush
 
-<div class="chat-wrapper">
+<div class="chat-wrapper" data-chat-active-channel="{{ $activeChannel['id'] ?? '' }}" data-chat-employee-id="{{ $myEmployeeId ?? '' }}" data-chat-employee-name="{{ $me?->name ?? 'A teammate' }}">
   <div class="card shadow-none mb-0">
     <div class="card-body p-0">
       <div class="d-lg-flex">
@@ -124,6 +124,7 @@
                   <div>
                     <h6 class="fs-14 fw-semibold mb-1">{{ $chatName }}</h6>
                     <p class="mb-0 d-inline-flex align-items-center custom-dot"><i class="ti ti-point-filled {{ $activeType === 'Direct' ? 'text-success' : 'text-muted' }}"></i>{{ $activeType === 'Direct' ? 'Online' : $activeType }}</p>
+                    <span class="d-none small text-muted ms-1" id="chatTypingIndicator" aria-live="polite"></span>
                   </div>
                 </div>
                 <div class="gap-2 d-flex align-items-center flex-wrap">
@@ -142,7 +143,7 @@
 
               <div class="card-body p-0">
                 {{-- Messages --}}
-                <div class="message-body p-4" id="messageThread">
+                <div class="message-body p-4" id="messageThread" data-latest-id="{{ $messageState['latestId'] ?? '' }}" data-latest-changed-at="{{ $messageState['latestChangedAt'] ?? '' }}" data-latest-call-id="{{ $messageState['latestCallId'] ?? '' }}">
                   @if(count($messages) === 0)
                     <div class="text-center text-muted py-5">
                       <i class="ti ti-messages d-block mb-2" style="font-size: 2rem; opacity: .4;"></i>
@@ -489,7 +490,10 @@ async function reactMsg(id, emoji) {
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
     body: JSON.stringify({ emoji })
   });
-  if (res.ok) window.location.reload();
+  if (res.ok) {
+    if (window.refreshWorkOSChat) window.refreshWorkOSChat();
+    else window.location.reload();
+  }
 }
 
 function copyMsg(id) {
@@ -517,28 +521,5 @@ function cancelEdit(id) {
 const thread = document.getElementById('messageThread');
 if (thread) thread.scrollTop = thread.scrollHeight;
 
-// Lightweight polling: reload the thread when a newer message arrives.
-(function () {
-  const channelId = {{ $activeChannel['id'] ?? 'null' }};
-  if (!channelId) return;
-  let lastId = @json($messageState['latestId'] ?? null);
-  let lastChangedAt = @json($messageState['latestChangedAt'] ?? null);
-  let lastCallId = @json($messageState['latestCallId'] ?? null);
-  setInterval(async () => {
-    try {
-      const res = await fetch(`{{ url('/api/messages/poll') }}?channel=${channelId}`, { headers: { 'Accept': 'application/json' } });
-      if (!res.ok) return;
-      const data = await res.json();
-      const newMessage = data.latestId && lastId && data.latestId > lastId;
-      const changedMessage = data.latestChangedAt && lastChangedAt
-        && Date.parse(data.latestChangedAt) > Date.parse(lastChangedAt);
-      const newCallLog = data.latestCallId && data.latestCallId !== lastCallId;
-      if (newMessage || changedMessage || newCallLog) { window.location.reload(); }
-      if (data.latestId) lastId = data.latestId;
-      if (data.latestChangedAt) lastChangedAt = data.latestChangedAt;
-      if (data.latestCallId) lastCallId = data.latestCallId;
-    } catch (e) { /* offline — retry next tick */ }
-  }, 15000);
-})();
 </script>
 @endpush

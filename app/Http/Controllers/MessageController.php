@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ConversationChanged;
 use App\Models\Messaging\Conversation;
 use App\Models\Messaging\Message;
 use App\Models\Messaging\MessageAttachment;
@@ -62,8 +63,15 @@ class MessageController extends Controller
     {
         $this->authorize('react', $message);
         $data = $request->validate(['emoji' => ['required', 'string', 'max:16']]);
+        $reactions = $this->messages->toggleReaction($message, $request->user(), $data['emoji']);
+        ConversationChanged::dispatch(
+            $message->conversation_id,
+            'reaction.updated',
+            $request->user()->employeeProfile?->id,
+            $message->id
+        );
 
-        return response()->json(['ok' => true, 'reactions' => $this->messages->toggleReaction($message, $request->user(), $data['emoji'])]);
+        return response()->json(['ok' => true, 'reactions' => $reactions]);
     }
 
     public function reply(Request $request, Message $message)
@@ -99,6 +107,12 @@ class MessageController extends Controller
             'is_edited' => true,
             'edited_at' => now(),
         ]);
+        ConversationChanged::dispatch(
+            $message->conversation_id,
+            'message.updated',
+            $request->user()->employeeProfile?->id,
+            $message->id
+        );
 
         return $request->expectsJson()
             ? response()->json(['ok' => true])
@@ -110,6 +124,12 @@ class MessageController extends Controller
         $this->authorize('delete', $message);
         $conversationId = $message->conversation_id;
         $message->delete(); // soft delete — history and replies stay intact
+        ConversationChanged::dispatch(
+            $conversationId,
+            'message.deleted',
+            $request->user()->employeeProfile?->id,
+            $message->id
+        );
 
         return $request->expectsJson()
             ? response()->json(['ok' => true])
