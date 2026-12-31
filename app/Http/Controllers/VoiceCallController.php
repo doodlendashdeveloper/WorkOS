@@ -276,7 +276,9 @@ class VoiceCallController extends Controller
             ->setRoomName($call->room_name)
             ->setCanPublish()
             ->setCanSubscribe()
-            ->setCanPublishSources($call->call_type === 'video' ? ['microphone', 'camera'] : ['microphone']);
+            ->setCanPublishSources($call->call_type === 'video'
+                ? ['microphone', 'camera', 'screen_share']
+                : ['microphone', 'screen_share']);
         $token = (new AccessToken(config('services.livekit.api_key'), config('services.livekit.api_secret')))
             ->init($tokenOptions)
             ->setGrant($grant)

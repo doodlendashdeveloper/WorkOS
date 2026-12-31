@@ -55,6 +55,7 @@
         <div class="wo-call-controls" aria-label="Call controls">
           <button type="button" class="btn wo-call-control" id="voiceCallMute" aria-label="Mute microphone" title="Mute microphone" disabled><i class="ti ti-microphone"></i><span>Mute</span></button>
           <button type="button" class="btn wo-call-control" id="voiceCallCamera" aria-label="Turn camera on" title="Turn camera on" disabled><i class="ti ti-video-off"></i><span>Camera</span></button>
+          <button type="button" class="btn wo-call-control" id="voiceCallShareScreen" aria-label="Share screen" title="Share screen" disabled><i class="ti ti-screen-share"></i><span>Share screen</span></button>
           <button type="button" class="btn wo-call-control wo-call-control--hangup" id="voiceCallHangup" aria-label="End call" title="End call"><i class="ti ti-phone-off"></i><span>End call</span></button>
         </div>
         <div class="wo-call-secure-note"><i class="ti ti-lock-check me-1" aria-hidden="true"></i>Private call</div>

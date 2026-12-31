@@ -11,6 +11,7 @@ const callParticipants = document.getElementById('voiceCallParticipants');
 const callClock = document.getElementById('voiceCallClock');
 const callMuteButton = document.getElementById('voiceCallMute');
 const callCameraButton = document.getElementById('voiceCallCamera');
+const callShareScreenButton = document.getElementById('voiceCallShareScreen');
 const callHangupButton = document.getElementById('voiceCallHangup');
 const callMinimizeButton = document.getElementById('voiceCallMinimize');
 const callAudioStage = document.getElementById('voiceAudioStage');
@@ -44,6 +45,8 @@ let liveKitRoom = null;
 let localMicrophone = null;
 let localCamera = null;
 let localVideoElement = null;
+let localScreenShareTrack = null;
+let screenShareActive = false;
 let microphoneMuted = false;
 let cameraEnabled = false;
 let activeCallType = 'audio';
@@ -148,8 +151,7 @@ function renderCallState(call) {
     if (callVideoSpeakerName) callVideoSpeakerName.textContent = call.conversationName || activeConversationName || primaryParticipant?.name || 'Video call';
     if (callVideoParticipants) callVideoParticipants.textContent = others.map((participant) => `${participant.name} · ${participant.state}`).join('  •  ');
     setCallAvatar(primaryParticipant);
-    callAudioStage?.classList.toggle('d-none', activeCallType === 'video');
-    callVideoStage?.classList.toggle('d-none', activeCallType !== 'video');
+    updateVideoStageVisibility();
     callCameraButton?.toggleAttribute('disabled', activeCallType !== 'video');
     if (callParticipants) {
         callParticipants.textContent = others.length
@@ -170,17 +172,35 @@ function renderCallState(call) {
     }
 }
 
-function addRemoteVideoTrack(track, participant) {
+function videoTileId(participant, source) {
+    const identity = participant.identity.replace(/[^a-zA-Z0-9_-]/g, '-');
+    return `wo-call-video-${identity}-${source === 'screen_share' ? 'screen' : 'camera'}`;
+}
+
+function updateVideoStageVisibility() {
+    const remoteScreenShareVisible = Boolean(callVideoGrid?.querySelector('.wo-call-video-tile.is-screen-share video'));
+    const showVideo = activeCallType === 'video' || screenShareActive || remoteScreenShareVisible;
+    callAudioStage?.classList.toggle('d-none', showVideo);
+    callVideoStage?.classList.toggle('d-none', !showVideo);
+}
+
+function updateVideoWaitingState() {
+    const hasVideo = Boolean(callVideoGrid?.querySelector('.wo-call-video-tile video'));
+    document.getElementById('voiceVideoWaiting')?.classList.toggle('d-none', hasVideo);
+}
+
+function addVideoTrack(track, publication, participant, isLocal = false) {
     if (!callVideoGrid) return;
-    const identityKey = `wo-call-video-${participant.identity.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+    const isScreenShare = publication.source === 'screen_share';
+    const identityKey = videoTileId(participant, publication.source);
     let tile = document.getElementById(identityKey);
     if (!tile) {
         tile = document.createElement('div');
-        tile.className = 'wo-call-video-tile';
+        tile.className = `wo-call-video-tile${isScreenShare ? ' is-screen-share' : ''}`;
         tile.id = identityKey;
         const label = document.createElement('span');
         label.className = 'wo-call-video-name';
-        label.textContent = participant.name || participant.identity;
+        label.textContent = `${isLocal ? 'You' : participant.name || participant.identity}${isScreenShare ? ' · Screen' : ''}`;
         tile.append(label);
         callVideoGrid.append(tile);
     }
@@ -191,6 +211,82 @@ function addRemoteVideoTrack(track, participant) {
     video.playsInline = true;
     tile.querySelector('video')?.remove();
     tile.prepend(video);
+    updateVideoStageVisibility();
+}
+
+async function stopScreenSharing(stopTrack = true) {
+    const track = localScreenShareTrack;
+    localScreenShareTrack = null;
+    screenShareActive = false;
+    if (stopTrack && liveKitRoom) {
+        try {
+            await liveKitRoom.localParticipant.setScreenShareEnabled(false);
+        } catch { /* Local share still clears if the room has already disconnected. */ }
+    }
+    track?.detach().forEach((element) => element.remove());
+    if (track && stopTrack) track.stop();
+    document.getElementById('wo-call-video-local-screen')?.remove();
+    updateVideoWaitingState();
+    if (callShareScreenButton) {
+        callShareScreenButton.classList.remove('is-active');
+        callShareScreenButton.innerHTML = '<i class="ti ti-screen-share"></i><span>Share screen</span>';
+        callShareScreenButton.setAttribute('aria-label', 'Share screen');
+        callShareScreenButton.title = 'Share screen';
+    }
+    updateVideoStageVisibility();
+}
+
+async function toggleScreenSharing() {
+    if (!liveKitRoom || !activeCallId || !callShareScreenButton) return;
+    if (screenShareActive) {
+        callShareScreenButton.disabled = true;
+        try {
+            await stopScreenSharing(true);
+        } finally {
+            callShareScreenButton.disabled = false;
+        }
+        return;
+    }
+
+    callShareScreenButton.disabled = true;
+    try {
+        const publication = await liveKitRoom.localParticipant.setScreenShareEnabled(true, {
+            audio: false,
+            selfBrowserSurface: 'exclude',
+            surfaceSwitching: 'include',
+        });
+        const track = publication?.track;
+        if (!track) return;
+
+        localScreenShareTrack = track;
+        screenShareActive = true;
+        updateVideoStageVisibility();
+        const tile = document.createElement('div');
+        tile.className = 'wo-call-video-tile is-screen-share';
+        tile.id = 'wo-call-video-local-screen';
+        const label = document.createElement('span');
+        label.className = 'wo-call-video-name';
+        label.textContent = 'You · Screen';
+        tile.append(label);
+        const video = track.attach();
+        video.autoplay = true;
+        video.playsInline = true;
+        video.muted = true;
+        tile.prepend(video);
+        callVideoGrid?.append(tile);
+        document.getElementById('voiceVideoWaiting')?.classList.add('d-none');
+        callShareScreenButton.classList.add('is-active');
+        callShareScreenButton.innerHTML = '<i class="ti ti-screen-share-off"></i><span>Stop sharing</span>';
+        callShareScreenButton.setAttribute('aria-label', 'Stop screen sharing');
+        callShareScreenButton.title = 'Stop screen sharing';
+        track.mediaStreamTrack.addEventListener('ended', () => {
+            if (localScreenShareTrack === track) stopScreenSharing(true);
+        }, { once: true });
+    } catch (error) {
+        if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') displayCallError(error);
+    } finally {
+        if (activeCallId) callShareScreenButton.disabled = false;
+    }
 }
 
 async function connectToCall(credentials, media) {
@@ -202,7 +298,7 @@ async function connectToCall(credentials, media) {
 
     room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
         if (track.kind === Track.Kind.Video) {
-            addRemoteVideoTrack(track, participant);
+            addVideoTrack(track, publication, participant);
             return;
         }
         const audioElement = track.attach();
@@ -214,14 +310,16 @@ async function connectToCall(credentials, media) {
     room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
         track.detach().forEach((element) => element.remove());
         if (track.kind === Track.Kind.Video) {
-            document.getElementById(`wo-call-video-${participant.identity.replace(/[^a-zA-Z0-9_-]/g, '-')}`)?.remove();
-            const hasVideo = callVideoGrid?.querySelector('.wo-call-video-tile video');
-            document.getElementById('voiceVideoWaiting')?.classList.toggle('d-none', Boolean(hasVideo));
+            document.getElementById(videoTileId(participant, publication.source))?.remove();
+            updateVideoWaitingState();
+            updateVideoStageVisibility();
         }
     });
     room.on(RoomEvent.ParticipantDisconnected, (participant) => {
-        document.getElementById(`wo-call-video-${participant.identity.replace(/[^a-zA-Z0-9_-]/g, '-')}`)?.remove();
-        document.getElementById('voiceVideoWaiting')?.classList.toggle('d-none', Boolean(callVideoGrid?.querySelector('.wo-call-video-tile video')));
+        document.getElementById(videoTileId(participant, Track.Source.Camera))?.remove();
+        document.getElementById(videoTileId(participant, Track.Source.ScreenShare))?.remove();
+        updateVideoWaitingState();
+        updateVideoStageVisibility();
     });
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
         document.getElementById('voiceCallEnableAudio')?.classList.toggle('d-none', room.canPlaybackAudio);
@@ -256,6 +354,7 @@ async function connectToCall(credentials, media) {
     }
     callMuteButton?.removeAttribute('disabled');
     callCameraButton?.toggleAttribute('disabled', activeCallType !== 'video');
+    callShareScreenButton?.removeAttribute('disabled');
     document.getElementById('voiceCallEnableAudio')?.classList.toggle('d-none', room.canPlaybackAudio);
     startCallStatePolling();
 }
@@ -307,12 +406,16 @@ async function finishCall(message = '', notifyServer = true) {
         liveKitRoom = null;
         room.disconnect();
     }
+    localScreenShareTrack?.detach().forEach((element) => element.remove());
+    localScreenShareTrack = null;
+    screenShareActive = false;
     localMicrophone?.stop();
     localMicrophone = null;
     localCamera?.stop();
     localCamera = null;
     document.querySelectorAll('.wo-call-remote-audio').forEach((element) => element.remove());
     document.querySelectorAll('.wo-call-video-tile').forEach((element) => element.remove());
+    document.getElementById('wo-call-video-local-screen')?.remove();
     document.querySelector('#voiceLocalVideoTile video')?.remove();
     localVideoElement = null;
     document.getElementById('voiceLocalVideoPlaceholder')?.classList.remove('d-none');
@@ -346,6 +449,13 @@ async function finishCall(message = '', notifyServer = true) {
         callCameraButton.setAttribute('aria-label', 'Turn camera on');
         callCameraButton.title = 'Turn camera on';
         callCameraButton.disabled = true;
+    }
+    if (callShareScreenButton) {
+        callShareScreenButton.classList.remove('is-active');
+        callShareScreenButton.innerHTML = '<i class="ti ti-screen-share"></i><span>Share screen</span>';
+        callShareScreenButton.setAttribute('aria-label', 'Share screen');
+        callShareScreenButton.title = 'Share screen';
+        callShareScreenButton.disabled = true;
     }
 
     if (message) {
@@ -533,6 +643,7 @@ callCameraButton?.addEventListener('click', () => {
         ? '<i class="ti ti-video"></i><span>Camera on</span>'
         : '<i class="ti ti-video-off"></i><span>Camera off</span>';
 });
+callShareScreenButton?.addEventListener('click', toggleScreenSharing);
 
 window.addEventListener('pagehide', () => {
     if (!activeCallId) return;

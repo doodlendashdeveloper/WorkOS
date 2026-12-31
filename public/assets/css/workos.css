@@ -194,6 +194,9 @@ body {
 .wo-call-video-tile video,
 .wo-call-local-video video { width: 100%; height: 100%; object-fit: cover; }
 .wo-call-video-tile video { position: absolute; inset: 0; }
+.wo-call-video-tile.is-screen-share,
+.wo-call-video-tile.is-screen-share video { background: #10141b; }
+.wo-call-video-tile.is-screen-share video { object-fit: contain; }
 .wo-call-local-video video { display: block; transform: scaleX(-1); }
 .wo-call-video-placeholder { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: .65rem; color: rgba(255,255,255,.74); font-size: .85rem; }
 .wo-call-video-placeholder .wo-call-audio-avatar { width: 76px; height: 76px; border: 0; font-size: 29px; }
