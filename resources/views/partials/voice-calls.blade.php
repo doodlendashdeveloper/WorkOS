@@ -64,7 +64,7 @@
 </div>
 
 <aside class="wo-call-mini d-none" id="voiceCallMini" aria-label="Ongoing call">
-  <span class="wo-call-mini-icon"><i class="ti ti-phone-call" aria-hidden="true"></i></span>
+  <span class="wo-call-mini-icon" id="voiceCallMiniIcon"><i class="ti ti-phone-call" aria-hidden="true"></i></span>
   <button type="button" class="wo-call-mini-main" id="voiceCallRestore" aria-label="Return to call">
     <span class="wo-call-mini-title" id="voiceCallMiniTitle">Voice call</span>
     <span class="wo-call-mini-status"><span class="wo-call-mini-dot"></span><span id="voiceCallMiniStatus">Connecting…</span></span>

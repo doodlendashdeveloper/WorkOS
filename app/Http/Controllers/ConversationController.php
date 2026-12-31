@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Messaging\Conversation;
+use App\Models\Messaging\CallSession;
 use App\Models\Organization\EmployeeProfile;
 use App\Services\ConversationService;
 use Illuminate\Http\Request;
@@ -33,6 +34,15 @@ class ConversationController extends Controller
                 $messages = app(\App\Services\MessageService::class)->thread($activeModel)
                     ->getCollection()->reverse()->values()
                     ->map(fn ($m) => $this->messageArray($m, $request->user()));
+                $callLogs = CallSession::with(['participants.employee.user'])
+                    ->where('conversation_id', $activeModel->id)
+                    ->where('status', 'ended')
+                    ->latest('ended_at')
+                    ->limit(50)
+                    ->get()
+                    ->map(fn (CallSession $call) => $this->callLogArray($call, $request->user()->employeeProfile?->id))
+                    ->filter();
+                $messages = $messages->concat($callLogs)->sortBy('sortAt')->values();
                 $messageState = app(\App\Services\MessageService::class)->latestState($activeModel);
                 // Refresh unread badge after marking read.
                 $channels = $this->conversations->inbox($request->user());
@@ -110,6 +120,7 @@ class ConversationController extends Controller
             'deleted' => (bool) $m->deleted_at,
             'isEdited' => (bool) $m->is_edited,
             'timestamp' => optional($createdAt)->format('g:i A'),
+            'sortAt' => $createdAt?->timestamp ?? 0,
             'dateKey' => optional($createdAt)->toDateString(),
             'dateLabel' => $dateLabel,
             'readBy' => $m->reads->pluck('employee_id')->all(),
@@ -133,6 +144,45 @@ class ConversationController extends Controller
                 'text' => $r->deleted_at ? 'This message was deleted.' : $r->safeBody(),
                 'timestamp' => optional($r->created_at)->format('g:i A'),
             ])->all(),
+        ];
+    }
+
+    private function callLogArray(CallSession $call, ?int $employeeId): ?array
+    {
+        if (! $employeeId || ! $call->ended_at) {
+            return null;
+        }
+
+        $isOutgoing = $call->caller_employee_id === $employeeId;
+        $isMissed = ! $call->connected_at && in_array($call->end_reason, ['caller_left', 'declined', 'no_answer'], true);
+        $seconds = $call->connected_at ? max(0, (int) $call->connected_at->diffInSeconds($call->ended_at)) : 0;
+        $date = $call->ended_at;
+        $recentDateStart = now()->startOfDay()->subDays(6);
+        $dateLabel = match (true) {
+            $date->isToday() => 'Today',
+            $date->isYesterday() => 'Yesterday',
+            $date->greaterThanOrEqualTo($recentDateStart) => $date->format('l'),
+            default => $date->format('j M Y'),
+        };
+        $participants = $call->participants
+            ->where('employee_id', '!=', $employeeId)
+            ->pluck('employee.name')
+            ->filter()
+            ->values();
+
+        return [
+            'type' => 'call_log',
+            'id' => 'call-'.$call->id,
+            'dateKey' => $date->toDateString(),
+            'dateLabel' => $dateLabel,
+            'timestamp' => $date->format('g:i A'),
+            'datetime' => $date->toIso8601String(),
+            'sortAt' => $date->timestamp,
+            'callType' => $call->call_type,
+            'direction' => $isOutgoing ? 'outgoing' : 'incoming',
+            'missed' => $isMissed,
+            'duration' => sprintf('%02d:%02d', intdiv($seconds, 60), $seconds % 60),
+            'participants' => $participants->all(),
         ];
     }
 }

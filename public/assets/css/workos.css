@@ -194,6 +194,7 @@ body {
 .wo-call-video-tile video,
 .wo-call-local-video video { width: 100%; height: 100%; object-fit: cover; }
 .wo-call-video-tile video { position: absolute; inset: 0; }
+.wo-call-local-video video { display: block; transform: scaleX(-1); }
 .wo-call-video-placeholder { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: .65rem; color: rgba(255,255,255,.74); font-size: .85rem; }
 .wo-call-video-placeholder .wo-call-audio-avatar { width: 76px; height: 76px; border: 0; font-size: 29px; }
 .wo-call-video-name { position: absolute; z-index: 2; left: .75rem; bottom: .65rem; padding: .3rem .55rem; border-radius: 7px; background: rgba(10,14,20,.55); color: #fff; font-size: .75rem; }
@@ -2353,6 +2354,14 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 .wo-chat-voice-mic { flex: 0 0 auto; color: var(--wo-primary); font-size: 17px; opacity: .75; }
 .sent-message .wo-chat-voice-note { background: color-mix(in srgb, var(--wo-primary) 6%, var(--wo-surface)); }
 .sent-message .wo-chat-voice-play { box-shadow: 0 2px 5px rgba(0,0,0,.12); }
+.wo-chat-call-log { display: flex; align-items: center; gap: 11px; width: fit-content; max-width: min(100%, 440px); margin: 14px auto; padding: 10px 14px 10px 10px; border: 1px solid var(--wo-border); border-radius: 13px; background: var(--wo-surface); box-shadow: 0 2px 8px rgba(23, 35, 55, .04); }
+.wo-chat-call-log-icon { display: grid; flex: 0 0 38px; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--wo-primary-soft); color: var(--wo-primary); font-size: 17px; }
+.wo-chat-call-log-copy { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
+.wo-chat-call-log-copy strong { color: var(--wo-text); font-size: .8rem; font-weight: 600; }
+.wo-chat-call-log-copy small { overflow: hidden; color: var(--wo-text-muted); font-size: .69rem; text-overflow: ellipsis; white-space: nowrap; }
+.wo-chat-call-log > time { flex: 0 0 auto; align-self: flex-start; color: var(--wo-text-muted); font-size: .66rem; }
+.wo-chat-call-log.is-missed .wo-chat-call-log-icon { background: color-mix(in srgb, var(--wo-danger, #d64545) 11%, var(--wo-surface)); color: var(--wo-danger, #d64545); }
+.wo-chat-call-log.is-missed .wo-chat-call-log-copy strong { color: var(--wo-danger, #d64545); }
 @media (max-width: 575.98px) { .wo-chat-voice-note { width: min(300px, 70vw); min-width: 220px; } }
 .wo-chat-lightbox {
   position: fixed;

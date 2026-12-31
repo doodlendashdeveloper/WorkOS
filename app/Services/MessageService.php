@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Messaging\Conversation;
 use App\Models\Messaging\ConversationMember;
+use App\Models\Messaging\CallSession;
 use App\Models\Messaging\Message;
 use App\Models\Messaging\MessageAttachment;
 use App\Models\Messaging\MessageReaction;
@@ -44,11 +45,16 @@ class MessageService
         $latestChanged = Message::withTrashed()
             ->where('conversation_id', $conversation->id)
             ->latest('updated_at')->first(['updated_at']);
+        $latestCall = CallSession::where('conversation_id', $conversation->id)
+            ->where('status', 'ended')
+            ->latest('ended_at')
+            ->first(['id']);
 
         return [
             'latestId' => $latest?->id,
             'latestAt' => optional($latest?->created_at)->toIso8601String(),
             'latestChangedAt' => optional($latestChanged?->updated_at)->toIso8601String(),
+            'latestCallId' => $latestCall?->id,
         ];
     }
 

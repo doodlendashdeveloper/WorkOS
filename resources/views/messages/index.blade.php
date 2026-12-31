@@ -69,7 +69,9 @@
                 @endforeach
 
                 @foreach(array_filter($channels, fn ($c) => ($c['rawType'] ?? null) === 'direct') as $ch)
-                  @php($emp = getEmployeeById($ch['employeeId'] ?? null))
+                  @php
+                    $emp = getEmployeeById($ch['employeeId'] ?? null);
+                  @endphp
                   <div class="d-flex align-items-center justify-content-between rounded p-3 user-list mb-1 {{ ($activeChannel['id'] ?? null) === $ch['id'] ? 'active' : '' }}" data-search="{{ strtolower($ch['name'] ?? '') }}">
                     <div class="d-flex align-items-center">
                       <a href="{{ url('/messages') }}?channel={{ $ch['id'] }}" class="avatar me-2 flex-shrink-0">{!! $chatAvatar($emp, $ch['name'] ?? '') !!}</a>
@@ -147,17 +149,44 @@
                       <div class="small">No messages yet — start the discussion below.</div>
                     </div>
                   @else
-                    @php($lastDay = null)
+                    @php
+                      $lastDay = null;
+                    @endphp
                     @foreach($messages as $m)
-                      @php($sender = getEmployeeById($m['senderId'] ?? null))
-                      @php($isOwn = ($m['senderId'] ?? null) === $myEmployeeId)
-                      @php($msgDay = $m['dateKey'] ?? $m['timestamp'] ?? '')
+                      @php
+                        $msgDay = $m['dateKey'] ?? $m['timestamp'] ?? '';
+                      @endphp
                       @if($msgDay !== $lastDay)
-                        @php($lastDay = $msgDay)
+                        @php
+                          $lastDay = $msgDay;
+                        @endphp
                         <div class="wo-chat-date-divider" aria-label="{{ $m['dateLabel'] ?? '' }}">
                           <time datetime="{{ $msgDay }}">{{ $m['dateLabel'] ?? $m['timestamp'] ?? '' }}</time>
                         </div>
                       @endif
+
+                      @if(($m['type'] ?? null) === 'call_log')
+                        @php
+                          $callMode = ($m['callType'] ?? 'audio') === 'video' ? 'video' : 'voice';
+                          $callDirection = ($m['direction'] ?? 'incoming') === 'outgoing' ? 'Outgoing' : 'Incoming';
+                          $callTitle = !empty($m['missed']) ? 'Missed '.$callMode.' call' : ucfirst($callMode).' call';
+                          $callPeople = implode(', ', $m['participants'] ?? []);
+                        @endphp
+                        <div class="wo-chat-call-log {{ !empty($m['missed']) ? 'is-missed' : '' }}" id="chat-{{ $m['id'] }}" role="group" aria-label="{{ $callTitle }}">
+                          <span class="wo-chat-call-log-icon"><i class="ti {{ ($m['callType'] ?? 'audio') === 'video' ? 'ti-video' : (!empty($m['missed']) ? 'ti-phone-x' : (($m['direction'] ?? 'incoming') === 'outgoing' ? 'ti-phone-outgoing' : 'ti-phone-incoming')) }}" aria-hidden="true"></i></span>
+                          <span class="wo-chat-call-log-copy">
+                            <strong>{{ $callTitle }}</strong>
+                            <small>{{ $callDirection }}{{ !empty($m['missed']) ? ' · No answer' : ' · '.$m['duration'] }}{{ $callPeople !== '' ? ' · '.$callPeople : '' }}</small>
+                          </span>
+                          <time datetime="{{ $m['datetime'] }}">{{ $m['timestamp'] }}</time>
+                        </div>
+                        @continue
+                      @endif
+
+                      @php
+                        $sender = getEmployeeById($m['senderId'] ?? null);
+                        $isOwn = ($m['senderId'] ?? null) === $myEmployeeId;
+                      @endphp
 
                       <div class="chat-list {{ $isOwn ? 'ms-auto' : 'mb-3' }}" id="msg-{{ $m['id'] }}">
                         <div class="d-flex align-items-start {{ $isOwn ? 'justify-content-end' : '' }}">
@@ -268,7 +297,9 @@
                           <div class="message-box {{ $isOwn ? 'sent-message' : 'receive-message' }} p-2 px-3" style="width:100%;">
                             <div class="ps-3" style="border-left: 2px solid var(--wo-border);">
                               @foreach($m['replies'] ?? [] as $rep)
-                                @php($rSender = getEmployeeById($rep['senderId'] ?? null))
+                                @php
+                                  $rSender = getEmployeeById($rep['senderId'] ?? null);
+                                @endphp
                                 <div class="mb-1.5" style="font-size: 12px;">
                                   <span class="fw-semibold">{{ $rSender ? $rSender['name'] : 'User' }}:</span>
                                   <div class="wo-chat-message-content">{!! $rep['text'] !!}</div>
@@ -492,6 +523,7 @@ if (thread) thread.scrollTop = thread.scrollHeight;
   if (!channelId) return;
   let lastId = @json($messageState['latestId'] ?? null);
   let lastChangedAt = @json($messageState['latestChangedAt'] ?? null);
+  let lastCallId = @json($messageState['latestCallId'] ?? null);
   setInterval(async () => {
     try {
       const res = await fetch(`{{ url('/api/messages/poll') }}?channel=${channelId}`, { headers: { 'Accept': 'application/json' } });
@@ -500,9 +532,11 @@ if (thread) thread.scrollTop = thread.scrollHeight;
       const newMessage = data.latestId && lastId && data.latestId > lastId;
       const changedMessage = data.latestChangedAt && lastChangedAt
         && Date.parse(data.latestChangedAt) > Date.parse(lastChangedAt);
-      if (newMessage || changedMessage) { window.location.reload(); }
+      const newCallLog = data.latestCallId && data.latestCallId !== lastCallId;
+      if (newMessage || changedMessage || newCallLog) { window.location.reload(); }
       if (data.latestId) lastId = data.latestId;
       if (data.latestChangedAt) lastChangedAt = data.latestChangedAt;
+      if (data.latestCallId) lastCallId = data.latestCallId;
     } catch (e) { /* offline — retry next tick */ }
   }, 15000);
 })();
