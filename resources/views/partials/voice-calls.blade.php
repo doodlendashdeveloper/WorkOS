@@ -1,5 +1,5 @@
 <div class="modal fade wo-voice-call-modal" id="voiceCallModal" tabindex="-1" aria-labelledby="voiceCallTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+  <div class="modal-dialog">
     <div class="modal-content">
       <div class="wo-call-screen-header">
         <div class="d-flex align-items-center gap-3 min-w-0">
@@ -10,6 +10,7 @@
               <span class="wo-call-live-indicator"><span></span><span id="voiceCallStatus" aria-live="polite">Connecting…</span></span>
             </div>
             <div class="small text-muted text-truncate" id="voiceCallConversationName">Conversation</div>
+            <div class="small text-muted text-truncate wo-call-header-participants" id="voiceCallHeaderParticipants" aria-live="polite">Waiting for participants</div>
           </div>
         </div>
         <div class="d-flex align-items-center gap-2">

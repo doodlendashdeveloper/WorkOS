@@ -23,6 +23,7 @@ const callVideoSpeakerName = document.getElementById('voiceVideoSpeakerName');
 const callVideoParticipants = document.getElementById('voiceVideoParticipants');
 const callHeaderIcon = document.getElementById('voiceCallHeaderIcon');
 const callMiniIcon = document.getElementById('voiceCallMiniIcon');
+const callHeaderParticipants = document.getElementById('voiceCallHeaderParticipants');
 const callLiveIndicator = document.querySelector('.wo-call-live-indicator');
 const incomingTitle = document.getElementById('incomingVoiceCallTitle');
 const incomingConversation = document.getElementById('incomingVoiceCallConversation');
@@ -58,6 +59,75 @@ let callJoinedAt = null;
 let endingCall = false;
 let acceptingCall = false;
 let startingCall = false;
+let callAudioContext = null;
+let callSoundTimer = null;
+let callSoundType = null;
+let callHasConnected = false;
+
+function unlockCallAudio() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+        callAudioContext ||= new AudioContextClass();
+        if (callAudioContext.state === 'suspended') callAudioContext.resume().catch(() => {});
+    } catch { /* Call audio cues remain optional on unsupported browsers. */ }
+}
+
+document.addEventListener('pointerdown', unlockCallAudio, { once: true });
+document.addEventListener('keydown', unlockCallAudio, { once: true });
+
+function playCallTone(frequencies, duration = 0.42) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+        callAudioContext ||= new AudioContextClass();
+        if (callAudioContext.state === 'suspended') callAudioContext.resume().catch(() => {});
+        const now = callAudioContext.currentTime;
+        const gain = callAudioContext.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.075, now + 0.035);
+        gain.gain.setValueAtTime(0.075, now + Math.max(0.05, duration - 0.08));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        gain.connect(callAudioContext.destination);
+        frequencies.forEach((frequency) => {
+            const oscillator = callAudioContext.createOscillator();
+            oscillator.type = 'sine';
+            oscillator.frequency.value = frequency;
+            oscillator.connect(gain);
+            oscillator.start(now);
+            oscillator.stop(now + duration);
+        });
+        window.setTimeout(() => gain.disconnect(), Math.ceil(duration * 1000) + 100);
+    } catch { /* Sound is optional when the browser blocks audio playback. */ }
+}
+
+function stopCallSound() {
+    window.clearInterval(callSoundTimer);
+    callSoundTimer = null;
+    callSoundType = null;
+}
+
+function startCallSound(type) {
+    stopCallSound();
+    callSoundType = type;
+    const ring = () => {
+        if (type === 'incoming') {
+            playCallTone([660, 880], 0.22);
+            window.setTimeout(() => {
+                if (callSoundType === type) playCallTone([660, 880], 0.22);
+            }, 330);
+        } else {
+            playCallTone([440, 480], 1.05);
+        }
+    };
+    ring();
+    callSoundTimer = window.setInterval(ring, type === 'incoming' ? 2200 : 3400);
+}
+
+function playConnectedTone() {
+    playCallTone([660], 0.16);
+    window.setTimeout(() => playCallTone([880], 0.2), 190);
+}
 
 async function callRequest(path, options = {}) {
     const response = await fetch(`${appUrl}${path}`, {
@@ -147,6 +217,11 @@ function renderCallState(call) {
     if (callHeaderIcon) callHeaderIcon.innerHTML = `<i class="ti ${modeIcon}" aria-hidden="true"></i>`;
     if (callMiniIcon) callMiniIcon.innerHTML = `<i class="ti ${modeIcon}" aria-hidden="true"></i>`;
     if (callMiniTitle) callMiniTitle.textContent = `${modeLabel}${activeConversationName ? ` · ${activeConversationName}` : ''}`;
+    if (callHeaderParticipants) {
+        callHeaderParticipants.textContent = others.length
+            ? others.map((participant) => `${participant.name} · ${participant.state === 'accepted' ? 'in call' : participant.state}`).join(', ')
+            : 'Waiting for participants';
+    }
     if (callSpeakerName) callSpeakerName.textContent = primaryParticipant?.name || 'Waiting for participant';
     if (callVideoSpeakerName) callVideoSpeakerName.textContent = call.conversationName || activeConversationName || primaryParticipant?.name || 'Video call';
     if (callVideoParticipants) callVideoParticipants.textContent = others.map((participant) => `${participant.name} · ${participant.state}`).join('  •  ');
@@ -160,6 +235,9 @@ function renderCallState(call) {
     }
 
     if (otherAccepted.length) {
+        stopCallSound();
+        if (!callHasConnected) playConnectedTone();
+        callHasConnected = true;
         showCallStatus('In call');
         callLiveIndicator?.classList.add('is-connected');
         callMini?.classList.add('is-connected');
@@ -389,6 +467,7 @@ async function pollCallState() {
 async function finishCall(message = '', notifyServer = true) {
     if (endingCall) return;
     endingCall = true;
+    stopCallSound();
     const callId = activeCallId;
     window.clearInterval(callStateTimer);
     window.clearInterval(callClockTimer);
@@ -424,6 +503,7 @@ async function finishCall(message = '', notifyServer = true) {
     activeCallIsCaller = false;
     pendingInvite = null;
     callJoinedAt = null;
+    callHasConnected = false;
     microphoneMuted = false;
     cameraEnabled = false;
     activeCallType = 'audio';
@@ -491,6 +571,8 @@ async function startCall(callType, sourceButton) {
             body: JSON.stringify({ call_type: callType }),
         });
         activeCallId = data.call.id;
+        callHasConnected = false;
+        startCallSound('outgoing');
         if (callHangupButton) callHangupButton.disabled = false;
         if (callMinimizeButton) callMinimizeButton.disabled = false;
         activeCallIsCaller = true;
@@ -521,11 +603,27 @@ async function startCall(callType, sourceButton) {
 }
 
 async function pollIncomingCall() {
-    if (!incomingModal || activeCallId || pendingInvite || acceptingCall || endingCall) return;
+    if (!incomingModal || activeCallId || acceptingCall || endingCall) return;
+    if (pendingInvite) {
+        try {
+            const current = (await callRequest(`/api/voice-calls/${encodeURIComponent(pendingInvite.id)}`)).call;
+            if (current.status === 'ended') {
+                pendingInvite = null;
+                stopCallSound();
+                incomingModal.hide();
+            }
+        } catch {
+            pendingInvite = null;
+            stopCallSound();
+            incomingModal.hide();
+        }
+        return;
+    }
     try {
         const data = await callRequest('/api/voice-calls/incoming');
         if (!data.call) return;
         pendingInvite = data.call;
+        startCallSound('incoming');
         if (incomingTitle) incomingTitle.textContent = `${data.call.callerName} is calling`;
         if (incomingConversation) incomingConversation.textContent = data.call.conversationName;
         if (incomingTypeLabel) incomingTypeLabel.textContent = `Incoming ${data.call.callType === 'video' ? 'video' : 'voice'} call`;
@@ -537,6 +635,7 @@ async function pollIncomingCall() {
 async function acceptIncomingCall() {
     if (!pendingInvite || acceptingCall) return;
     acceptingCall = true;
+    stopCallSound();
     let media = null;
     if (callHangupButton) callHangupButton.disabled = true;
     if (callMinimizeButton) callMinimizeButton.disabled = true;
@@ -553,6 +652,7 @@ async function acceptIncomingCall() {
         });
         pendingInvite = null;
         activeCallId = data.call.id;
+        callHasConnected = false;
         if (callHangupButton) callHangupButton.disabled = false;
         if (callMinimizeButton) callMinimizeButton.disabled = false;
         activeCallIsCaller = false;
@@ -572,6 +672,7 @@ async function acceptIncomingCall() {
         callModal?.hide();
         if (pendingInvite) {
             incomingModal?.show();
+            startCallSound('incoming');
             displayCallError(error);
         } else if (activeCallId) {
             await finishCall('', true);
@@ -587,6 +688,7 @@ async function declineIncomingCall() {
     if (!pendingInvite) return;
     const invite = pendingInvite;
     pendingInvite = null;
+    stopCallSound();
     incomingModal?.hide();
     try {
         await callRequest(`/api/voice-calls/${encodeURIComponent(invite.id)}/decline`, {
