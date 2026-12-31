@@ -154,10 +154,70 @@ function formatAttachmentSize(bytes) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+const draftVoiceWaveHeights = [31, 48, 38, 62, 44, 77, 52, 35, 68, 46, 88, 57, 39, 73, 50, 94, 61, 42, 79, 36, 66, 47, 85, 54, 34, 71, 45, 91, 59, 40, 75, 50];
+
+function createDraftVoicePlayer(file) {
+    const player = document.createElement('div');
+    player.className = 'wo-chat-voice-note wo-chat-voice-note--draft';
+    player.dataset.voiceNote = '';
+
+    const audio = document.createElement('audio');
+    audio.preload = 'metadata';
+    audio.dataset.previewUrl = URL.createObjectURL(file);
+    audio.src = audio.dataset.previewUrl;
+
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'wo-chat-voice-play';
+    play.dataset.voiceToggle = '';
+    play.setAttribute('aria-label', 'Play recording preview');
+    play.innerHTML = '<i class="ti ti-player-play-filled" aria-hidden="true"></i>';
+
+    const content = document.createElement('div');
+    content.className = 'wo-chat-voice-content';
+    const wave = document.createElement('button');
+    wave.type = 'button';
+    wave.className = 'wo-chat-voice-wave';
+    wave.dataset.voiceSeek = '';
+    wave.setAttribute('role', 'slider');
+    wave.setAttribute('tabindex', '0');
+    wave.setAttribute('aria-label', 'Recording preview position');
+    wave.setAttribute('aria-valuemin', '0');
+    wave.setAttribute('aria-valuemax', '100');
+    wave.setAttribute('aria-valuenow', '0');
+    draftVoiceWaveHeights.forEach((height) => {
+        const bar = document.createElement('span');
+        bar.className = 'wo-chat-voice-bar';
+        bar.dataset.voiceBar = '';
+        bar.style.setProperty('--voice-bar-height', `${height}%`);
+        wave.append(bar);
+    });
+
+    const meta = document.createElement('div');
+    meta.className = 'wo-chat-voice-meta';
+    const current = document.createElement('span');
+    current.dataset.voiceCurrent = '';
+    current.textContent = '0:00';
+    const duration = document.createElement('span');
+    duration.dataset.voiceDuration = '';
+    duration.textContent = '0:00';
+    meta.append(current, duration);
+    content.append(wave, meta);
+
+    const mic = document.createElement('i');
+    mic.className = 'ti ti-microphone wo-chat-voice-mic';
+    mic.setAttribute('aria-hidden', 'true');
+    player.append(audio, play, content, mic);
+    bindVoicePlayer(player);
+
+    return player;
+}
+
 function renderAttachmentPreview(files, feedback = '') {
     if (!attachmentPreview) return;
 
     attachmentPreview.querySelectorAll('[data-preview-url]').forEach((preview) => {
+        if (preview instanceof HTMLAudioElement) preview.pause();
         URL.revokeObjectURL(preview.dataset.previewUrl);
     });
     attachmentPreview.replaceChildren();
@@ -167,14 +227,9 @@ function renderAttachmentPreview(files, feedback = '') {
         item.className = 'wo-chat-draft-attachment';
 
         const extension = attachmentExtension(file);
-        if (file.type.startsWith('audio/')) {
-            const audio = document.createElement('audio');
-            audio.className = 'wo-chat-draft-audio';
-            audio.controls = true;
-            audio.preload = 'metadata';
-            audio.dataset.previewUrl = URL.createObjectURL(file);
-            audio.src = audio.dataset.previewUrl;
-            item.append(audio);
+        if (file.type.startsWith('audio/') || ['webm', 'ogg', 'mp3', 'm4a', 'wav'].includes(extension)) {
+            item.classList.add('wo-chat-draft-voice');
+            item.append(createDraftVoicePlayer(file));
         } else if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
             const image = document.createElement('img');
             image.className = 'wo-chat-draft-attachment-image';
@@ -650,7 +705,11 @@ function seekVoiceMessage(player, clientX) {
     renderVoiceProgress(player);
 }
 
-document.querySelectorAll('[data-voice-note]').forEach((player) => {
+const boundVoicePlayers = new WeakSet();
+
+function bindVoicePlayer(player) {
+    if (boundVoicePlayers.has(player)) return;
+    boundVoicePlayers.add(player);
     const audio = player.querySelector('audio');
     const toggle = player.querySelector('[data-voice-toggle]');
     const wave = player.querySelector('[data-voice-seek]');
@@ -696,4 +755,6 @@ document.querySelectorAll('[data-voice-note]').forEach((player) => {
         renderVoiceProgress(player);
     });
     renderVoiceProgress(player);
-});
+}
+
+document.querySelectorAll('[data-voice-note]').forEach(bindVoicePlayer);

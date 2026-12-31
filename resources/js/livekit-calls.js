@@ -1,6 +1,10 @@
 const callButton = document.getElementById('voiceCallButton');
 const videoCallButton = document.getElementById('videoCallButton');
 const callModalElement = document.getElementById('voiceCallModal');
+const callMini = document.getElementById('voiceCallMini');
+const callMiniTitle = document.getElementById('voiceCallMiniTitle');
+const callMiniStatus = document.getElementById('voiceCallMiniStatus');
+const callMiniClock = document.getElementById('voiceCallMiniClock');
 const incomingModalElement = document.getElementById('incomingVoiceCallModal');
 const callStatus = document.getElementById('voiceCallStatus');
 const callParticipants = document.getElementById('voiceCallParticipants');
@@ -8,6 +12,7 @@ const callClock = document.getElementById('voiceCallClock');
 const callMuteButton = document.getElementById('voiceCallMute');
 const callCameraButton = document.getElementById('voiceCallCamera');
 const callHangupButton = document.getElementById('voiceCallHangup');
+const callMinimizeButton = document.getElementById('voiceCallMinimize');
 const callAudioStage = document.getElementById('voiceAudioStage');
 const callVideoStage = document.getElementById('voiceVideoStage');
 const callVideoGrid = document.getElementById('voiceVideoGrid');
@@ -85,6 +90,7 @@ async function requestCallMedia(callType = 'audio') {
 
 function showCallStatus(message) {
     if (callStatus) callStatus.textContent = message;
+    if (callMiniStatus) callMiniStatus.textContent = message;
 }
 
 function formatCallDuration(totalSeconds) {
@@ -103,6 +109,7 @@ function startCallClock() {
         const duration = formatCallDuration(Math.floor((Date.now() - callJoinedAt) / 1000));
         if (callClock) callClock.textContent = duration;
         if (videoClock) videoClock.textContent = duration;
+        if (callMiniClock) callMiniClock.textContent = duration;
     }, 1000);
 }
 
@@ -130,6 +137,7 @@ function renderCallState(call) {
     const modeLabel = activeCallType === 'video' ? 'Video call' : 'Voice call';
     const callTitle = document.getElementById('voiceCallTitle');
     if (callTitle) callTitle.textContent = modeLabel;
+    if (callMiniTitle) callMiniTitle.textContent = `${modeLabel}${activeConversationName ? ` · ${activeConversationName}` : ''}`;
     if (callSpeakerName) callSpeakerName.textContent = primaryParticipant?.name || 'Waiting for participant';
     if (callVideoSpeakerName) callVideoSpeakerName.textContent = call.conversationName || activeConversationName || primaryParticipant?.name || 'Video call';
     if (callVideoParticipants) callVideoParticipants.textContent = others.map((participant) => `${participant.name} · ${participant.state}`).join('  •  ');
@@ -146,6 +154,7 @@ function renderCallState(call) {
     if (otherAccepted.length) {
         showCallStatus('In call');
         callLiveIndicator?.classList.add('is-connected');
+        callMini?.classList.add('is-connected');
         document.querySelector('.wo-call-audio-avatar-wrap')?.classList.add('is-connected');
         startCallClock();
     } else if (call.status === 'ringing') {
@@ -306,7 +315,9 @@ async function finishCall(message = '', notifyServer = true) {
     cameraEnabled = false;
     activeCallType = 'audio';
     activeConversationName = '';
+    callMini?.classList.add('d-none');
     callLiveIndicator?.classList.remove('is-connected');
+    callMini?.classList.remove('is-connected');
     document.querySelector('.wo-call-audio-avatar-wrap')?.classList.remove('is-connected');
     if (callClock) callClock.textContent = '00:00';
     if (callMuteButton) {
@@ -347,6 +358,7 @@ async function startCall(callType, sourceButton) {
     showCallStatus(callType === 'video' ? 'Requesting camera and microphone…' : 'Requesting microphone…');
     callModal?.show();
     if (callHangupButton) callHangupButton.disabled = true;
+    if (callMinimizeButton) callMinimizeButton.disabled = true;
     let media = null;
 
     try {
@@ -358,6 +370,7 @@ async function startCall(callType, sourceButton) {
         });
         activeCallId = data.call.id;
         if (callHangupButton) callHangupButton.disabled = false;
+        if (callMinimizeButton) callMinimizeButton.disabled = false;
         activeCallIsCaller = true;
         activeCallType = data.call.callType || callType;
         activeConversationName = document.querySelector('#chatMain .card-header h6')?.textContent?.trim() || 'Conversation';
@@ -380,6 +393,7 @@ async function startCall(callType, sourceButton) {
     } finally {
         sourceButton.disabled = false;
         if (!activeCallId && callHangupButton) callHangupButton.disabled = false;
+        if (!activeCallId && callMinimizeButton) callMinimizeButton.disabled = false;
         startingCall = false;
     }
 }
@@ -403,6 +417,7 @@ async function acceptIncomingCall() {
     acceptingCall = true;
     let media = null;
     if (callHangupButton) callHangupButton.disabled = true;
+    if (callMinimizeButton) callMinimizeButton.disabled = true;
 
     try {
         media = await requestCallMedia(pendingInvite.callType || 'audio');
@@ -417,6 +432,7 @@ async function acceptIncomingCall() {
         pendingInvite = null;
         activeCallId = data.call.id;
         if (callHangupButton) callHangupButton.disabled = false;
+        if (callMinimizeButton) callMinimizeButton.disabled = false;
         activeCallIsCaller = false;
         activeCallType = data.call.callType || invite.callType || 'audio';
         const conversationLabel = document.getElementById('voiceCallConversationName');
@@ -440,6 +456,7 @@ async function acceptIncomingCall() {
         }
     } finally {
         if (!activeCallId && callHangupButton) callHangupButton.disabled = false;
+        if (!activeCallId && callMinimizeButton) callMinimizeButton.disabled = false;
         acceptingCall = false;
     }
 }
@@ -477,6 +494,20 @@ callMuteButton?.addEventListener('click', () => {
 document.getElementById('voiceCallEnableAudio')?.addEventListener('click', async () => {
     try { await liveKitRoom?.startAudio(); } catch { /* the UI remains available for another tap */ }
 });
+function restoreCallWindow() {
+    if (!activeCallId) return;
+    callMini?.classList.add('d-none');
+    callModal?.show();
+}
+
+document.getElementById('voiceCallMinimize')?.addEventListener('click', () => callModal?.hide());
+document.getElementById('voiceCallRestore')?.addEventListener('click', restoreCallWindow);
+document.getElementById('voiceCallMiniRestore')?.addEventListener('click', restoreCallWindow);
+document.getElementById('voiceCallMiniHangup')?.addEventListener('click', () => finishCall('', true));
+callModalElement?.addEventListener('hidden.bs.modal', () => {
+    if (activeCallId && !endingCall) callMini?.classList.remove('d-none');
+});
+callModalElement?.addEventListener('shown.bs.modal', () => callMini?.classList.add('d-none'));
 callCameraButton?.addEventListener('click', () => {
     if (!localCamera || activeCallType !== 'video') return;
     cameraEnabled = !cameraEnabled;

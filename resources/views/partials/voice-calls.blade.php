@@ -12,7 +12,10 @@
             <div class="small text-muted text-truncate" id="voiceCallConversationName">Conversation</div>
           </div>
         </div>
-        <button type="button" class="btn btn-icon btn-light d-none" id="voiceCallEnableAudio" title="Enable call audio" aria-label="Enable call audio"><i class="ti ti-volume-2"></i></button>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-icon btn-light" id="voiceCallMinimize" title="Minimize call" aria-label="Minimize call"><i class="ti ti-minus"></i></button>
+          <button type="button" class="btn btn-icon btn-light d-none" id="voiceCallEnableAudio" title="Enable call audio" aria-label="Enable call audio"><i class="ti ti-volume-2"></i></button>
+        </div>
       </div>
 
       <div class="modal-body wo-call-screen-body">
@@ -59,6 +62,17 @@
     </div>
   </div>
 </div>
+
+<aside class="wo-call-mini d-none" id="voiceCallMini" aria-label="Ongoing call">
+  <span class="wo-call-mini-icon"><i class="ti ti-phone-call" aria-hidden="true"></i></span>
+  <button type="button" class="wo-call-mini-main" id="voiceCallRestore" aria-label="Return to call">
+    <span class="wo-call-mini-title" id="voiceCallMiniTitle">Voice call</span>
+    <span class="wo-call-mini-status"><span class="wo-call-mini-dot"></span><span id="voiceCallMiniStatus">Connecting…</span></span>
+  </button>
+  <span class="wo-call-mini-clock" id="voiceCallMiniClock">00:00</span>
+  <button type="button" class="wo-call-mini-action" id="voiceCallMiniRestore" title="Open call" aria-label="Open call"><i class="ti ti-arrows-maximize"></i></button>
+  <button type="button" class="wo-call-mini-action wo-call-mini-end" id="voiceCallMiniHangup" title="End call" aria-label="End call"><i class="ti ti-phone-off"></i></button>
+</aside>
 
 <div class="modal fade wo-incoming-call-modal" id="incomingVoiceCallModal" tabindex="-1" aria-labelledby="incomingVoiceCallTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-dialog-centered">
