@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BS51EzrL.css",
+    "file": "assets/app-BrIm8jVz.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -15,22 +15,34 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-DM6v1wUv.js",
+    "file": "assets/app-GnyjnHfR.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
-      "node_modules/livekit-client/dist/livekit-client.esm.mjs",
-      "resources/js/chat-realtime.js"
+      "resources/js/chat-realtime.js",
+      "resources/js/livekit-calls.js"
     ],
     "css": [
       "assets/app-Bf4bJ6eu.css"
     ]
   },
   "resources/js/chat-realtime.js": {
-    "file": "assets/chat-realtime-CtnISlwb.js",
+    "file": "assets/chat-realtime-DEsFKz0W.js",
     "name": "chat-realtime",
     "src": "resources/js/chat-realtime.js",
     "isDynamicEntry": true
+  },
+  "resources/js/livekit-calls.js": {
+    "file": "assets/livekit-calls-ZXk01RxS.js",
+    "name": "livekit-calls",
+    "src": "resources/js/livekit-calls.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ],
+    "dynamicImports": [
+      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
+    ]
   }
 }

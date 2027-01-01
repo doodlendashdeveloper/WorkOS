@@ -1,17 +1,23 @@
 <?php
 
+use App\Models\Attendance\AttendanceCorrectionRequest;
 use App\Models\Attendance\AttendanceSession;
 use App\Models\Calendar\CalendarEvent;
 use App\Models\Messaging\Conversation;
 use App\Models\Messaging\ConversationMember;
 use App\Models\Messaging\Message;
+use App\Models\Messaging\MessageAttachment;
+use App\Models\Messaging\MessageReaction;
 use App\Models\Notes\Note;
+use App\Models\Notes\NoteShare;
 use App\Models\Organization\Department;
 use App\Models\Organization\EmployeeProfile;
+use App\Models\Projects\Milestone;
 use App\Models\Projects\Project;
 use App\Models\Tasks\Task;
 use App\Models\Tasks\TaskStatus;
 use App\Models\User;
+use App\Services\ConversationService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\TaskStatusSeeder;
 use Illuminate\Http\UploadedFile;
@@ -104,7 +110,7 @@ it('shows pending approvals and decides them', function () {
         'check_in_at' => now()->subDay()->setTime(9, 0),
         'status' => 'present',
     ]);
-    $correction = \App\Models\Attendance\AttendanceCorrectionRequest::create([
+    $correction = AttendanceCorrectionRequest::create([
         'employee_id' => $emp->id,
         'attendance_session_id' => $session->id,
         'requested_check_in' => '2026-01-01 08:30:00',
@@ -202,16 +208,19 @@ it('shows task deadlines and milestones as calendar sources', function () {
     $project = dcProject();
     $task = dcTask(['project_id' => $project->id, 'due_date' => now()->addDays(5)->toDateString()]);
     $task->assignees()->attach($emp->id);
-    \App\Models\Projects\Milestone::create([
+    Milestone::create([
         'project_id' => $project->id,
         'title' => 'Beta freeze',
         'due_date' => now()->addDays(6)->toDateString(),
         'status' => 'pending',
     ]);
 
-    $this->actingAs($user)->get('/calendar?view=month&type=Deadline')
+    $deadlineDate = now()->addDays(5)->toDateString();
+    $milestoneDate = now()->addDays(6)->toDateString();
+
+    $this->actingAs($user)->get('/calendar?view=month&type=Deadline&date='.$deadlineDate)
         ->assertOk()->assertSee('Write spec');
-    $this->actingAs($user)->get('/calendar?view=month&type=Milestone')
+    $this->actingAs($user)->get('/calendar?view=month&type=Milestone&date='.$milestoneDate)
         ->assertOk()->assertSee('Beta freeze');
 });
 
@@ -277,7 +286,7 @@ it('shares a note and revokes access', function () {
 
     $this->actingAs($viewer)->get('/notes')->assertOk()->assertSee('Shared spec');
 
-    $share = \App\Models\Notes\NoteShare::where('note_id', $note->id)->firstOrFail();
+    $share = NoteShare::where('note_id', $note->id)->firstOrFail();
     $this->actingAs($owner)->delete('/notes/'.$note->id.'/shares/'.$share->id)->assertRedirect();
     $this->actingAs($viewer)->get('/notes')->assertOk()->assertDontSee('Shared spec');
 });
@@ -337,7 +346,7 @@ it('lets only the author delete a note', function () {
 
 function dcConversation(User $user, EmployeeProfile $target): Conversation
 {
-    return app(\App\Services\ConversationService::class)->findOrCreateDirect($user, $target);
+    return app(ConversationService::class)->findOrCreateDirect($user, $target);
 }
 
 it('creates a direct conversation once and reuses it', function () {
@@ -367,7 +376,7 @@ it('sends messages, tracks unread counts and marks read on view', function () {
     $this->actingAs($b)->get('/messages?channel='.$conv->id)->assertOk()->assertSee('Hello there');
     $member = ConversationMember::where('conversation_id', $conv->id)->where('employee_id', $bEmp->id)->first();
     expect($member->last_read_at)->not->toBeNull();
-    expect(app(\App\Services\ConversationService::class)->totalUnread($b))->toBe(0);
+    expect(app(ConversationService::class)->totalUnread($b))->toBe(0);
 });
 
 it('blocks non-members from reading or posting', function () {
@@ -410,11 +419,11 @@ it('toggles reactions and threads replies', function () {
 
     $this->actingAs($b)->post('/api/messages/'.$message->id.'/react', ['emoji' => '🚀'], ['Accept' => 'application/json'])
         ->assertOk()->assertJson(['ok' => true]);
-    expect(\App\Models\Messaging\MessageReaction::count())->toBe(1);
+    expect(MessageReaction::count())->toBe(1);
 
     // Same reaction toggles off.
     $this->actingAs($b)->post('/api/messages/'.$message->id.'/react', ['emoji' => '🚀'], ['Accept' => 'application/json'])->assertOk();
-    expect(\App\Models\Messaging\MessageReaction::count())->toBe(0);
+    expect(MessageReaction::count())->toBe(0);
 
     $this->actingAs($b)->post('/api/messages/'.$message->id.'/reply', ['text' => 'Yes!'], ['Accept' => 'application/json'])->assertOk();
     expect(Message::where('parent_id', $message->id)->count())->toBe(1);
@@ -456,7 +465,7 @@ it('stores and authorizes message attachments', function () {
         'attachment' => $file,
     ], ['Accept' => 'application/json'])->assertOk();
 
-    $attachment = \App\Models\Messaging\MessageAttachment::firstOrFail();
+    $attachment = MessageAttachment::firstOrFail();
     expect($attachment->file_name)->toBe('spec.pdf');
 
     $this->actingAs($b)->get('/api/messages/attachments/'.$attachment->id)->assertOk();

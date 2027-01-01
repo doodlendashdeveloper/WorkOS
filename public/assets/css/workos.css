@@ -1952,6 +1952,9 @@ body.sidebar-collapsed .wo-nav-link.active::before {
   letter-spacing: 0.06em;
 }
 
+.mini-sidebar .sidebar .sidebar-logo .sidebar-brand-text {
+  display: none;
+}
 .mini-sidebar .sidebar .sidebar-logo .logo-small {
   margin-inline: auto;
 }
@@ -2306,7 +2309,7 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 @media (max-width: 575.98px) {
   .chat-messages .chat-list > .d-flex > div { max-width: 100%; }
 }
-.chat-messages .message-box { width: fit-content; max-width: 100%; }
+.chat-messages .message-box { width: fit-content; max-width: 100%; border-radius: 13px; box-shadow: rgba(23, 35, 55, 0.04) 0px 2px 8px; border: 1px solid var(--wo-border); }
 .chat-messages .sent-message { color: var(--wo-text); }
 .wo-chat-date-divider { display: flex; justify-content: center; margin: 16px 0; }
 .wo-chat-date-divider time {
@@ -2697,7 +2700,6 @@ body.sidebar-collapsed .wo-nav-link.active::before {
 #composerForm [data-corepine-emoji] { display: inline-flex; align-items: center; }
 .wo-chat-send-button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; }
 .wo-chat-send-button:disabled { cursor: not-allowed; opacity: .55; }
-.wo-chat-send-state { color: var(--wo-text-muted, #697586); font-size: 11px; }
 .wo-chat-recording-state { color: var(--wo-danger, #d64545); font-size: 11px; font-variant-numeric: tabular-nums; }
 #voiceMessageRecord.is-recording { border-color: var(--wo-danger, #d64545); background: color-mix(in srgb, var(--wo-danger, #d64545) 10%, var(--wo-surface)); color: var(--wo-danger, #d64545); animation: wo-voice-record-pulse 1.3s ease-in-out infinite; }
 @keyframes wo-voice-record-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--wo-danger, #d64545) 15%, transparent); } }

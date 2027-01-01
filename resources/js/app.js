@@ -2,7 +2,6 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import anchor from '@alpinejs/anchor';
 import './chat-composer';
-import './livekit-calls';
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 
@@ -12,7 +11,7 @@ Alpine.start();
 
 const reverbKey = import.meta.env.VITE_REVERB_APP_KEY;
 const reverbHost = import.meta.env.VITE_REVERB_HOST;
-if (reverbKey && reverbHost) {
+if (reverbKey && reverbHost && !window.Echo) {
     const reverbPort = Number(import.meta.env.VITE_REVERB_PORT || 8080);
     const reverbScheme = import.meta.env.VITE_REVERB_SCHEME || 'http';
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -35,3 +34,28 @@ if (reverbKey && reverbHost) {
 }
 
 import('./chat-realtime');
+
+let liveKitCallsPromise;
+const loadLiveKitCalls = () => {
+    liveKitCallsPromise ||= import('./livekit-calls');
+    return liveKitCallsPromise;
+};
+
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('#voiceCallButton, #videoCallButton');
+    if (!button) return;
+    event.preventDefault();
+    try {
+        const calls = await loadLiveKitCalls();
+        calls.startCall(button.id === 'videoCallButton' ? 'video' : 'audio', button);
+    } catch (error) {
+        window.woToast?.(error.message || 'Could not load calling.', 'error');
+    }
+});
+
+const employeeId = document.querySelector('meta[name="employee-id"]')?.content;
+if (employeeId && window.Echo) {
+    window.Echo.private(`user.${employeeId}`).listen('.chat.updated', (event) => {
+        if (event.change === 'call.started') loadLiveKitCalls();
+    });
+}

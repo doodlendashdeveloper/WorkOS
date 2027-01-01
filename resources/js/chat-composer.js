@@ -125,7 +125,6 @@ const messageText = document.getElementById('msgText');
 const attachmentInput = document.getElementById('msgAttachment');
 const sendButton = document.getElementById('sendMessageButton');
 const sendButtonMarkup = sendButton?.innerHTML || '';
-const sendingState = document.getElementById('messageSendingState');
 const attachmentPreview = document.getElementById('messageAttachmentPreview');
 const voiceRecordButton = document.getElementById('voiceMessageRecord');
 const voiceRecordingState = document.getElementById('voiceMessageRecordingState');
@@ -524,7 +523,6 @@ if (mainEditor) {
             sendButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Sending</span>';
         }
         if (voiceRecordButton) voiceRecordButton.disabled = true;
-        if (sendingState) sendingState.textContent = 'Sending message…';
 
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -546,7 +544,11 @@ if (mainEditor) {
             if (attachmentInput) attachmentInput.value = '';
             setAttachmentFiles([]);
             savedRange = null;
-            window.refreshWorkOSChat?.();
+            window.refreshWorkOSChat?.({
+                conversationId: composerForm.querySelector('[name="channelId"]')?.value,
+                change: 'message.created',
+                messageId: result.message?.id,
+            });
         } catch (error) {
             if (typeof window.woToast === 'function') window.woToast(error.message || 'Could not send the message.', 'error');
             else window.alert(error.message || 'Could not send the message.');
@@ -559,7 +561,6 @@ if (mainEditor) {
             });
             if (sendButton) sendButton.innerHTML = sendButtonMarkup;
             if (voiceRecordButton) voiceRecordButton.disabled = false;
-            if (sendingState) sendingState.textContent = '';
             updateSendState();
         }
     });
@@ -617,7 +618,11 @@ if (mainEditor) {
     });
 }
 
-document.querySelectorAll('[data-edit-message]').forEach((element) => {
+const initializedEditEditors = new WeakSet();
+
+function initializeEditEditor(element) {
+    if (initializedEditEditors.has(element)) return;
+    initializedEditEditors.add(element);
     const editor = createEditor(element);
     const form = element.closest('form');
     installKeyboardHandlers(editor, form, false);
@@ -630,7 +635,12 @@ document.querySelectorAll('[data-edit-message]').forEach((element) => {
             editor.focus();
         }
     });
-});
+}
+
+window.refreshWorkOSChatEditors = (root = document) => {
+    root.querySelectorAll?.('[data-edit-message]').forEach(initializeEditEditor);
+};
+window.refreshWorkOSChatEditors();
 
 const messageLightbox = document.getElementById('messageImageLightbox');
 const messageLightboxImage = document.getElementById('messageLightboxImage');

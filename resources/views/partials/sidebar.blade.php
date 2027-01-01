@@ -23,7 +23,7 @@
       <span class="wo-brand-mark" style="width:34px;height:34px;border-radius:9px;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
       </span>
-      <span class="fw-bold fs-5" style="letter-spacing:-0.02em;">WorkOS</span>
+      <span class="fw-bold fs-5 sidebar-brand-text" style="letter-spacing:-0.02em;">WorkOS</span>
     </a>
     <a href="{{ url('/') }}" class="logo-small text-decoration-none" title="WorkOS" style="color: var(--wo-text);">
       <span class="wo-brand-mark d-inline-flex" style="width:34px;height:34px;border-radius:9px;">

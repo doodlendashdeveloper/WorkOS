@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ActivityTimeline\ActivityLog;
 use App\Models\FileManagement\File;
 use App\Models\FileManagement\Folder;
 use App\Models\Organization\Department;
@@ -291,7 +292,7 @@ it('renders the task edit form and updates task details', function () {
         ->assertSee('task-assignee-select')
         ->assertSee('Save Task');
 
-    $this->actingAs($this->admin)->put(route('tasks.update', $task), [
+    $this->actingAs($this->admin)->post(route('tasks.update', $task), [
         'title' => 'Updated task',
         'description' => 'Updated description',
         'project_id' => $project->id,
@@ -847,7 +848,7 @@ it('moves a project between board statuses and logs activity', function () {
 
     expect($project->fresh()->status)->toBe('In Progress');
 
-    $log = \App\Models\ActivityTimeline\ActivityLog::where('subject_type', Project::class)
+    $log = ActivityLog::where('subject_type', Project::class)
         ->where('subject_id', $project->id)->latest('created_at')->first();
     expect($log)->not->toBeNull()
         ->and($log->event_type)->toBe('project.status_changed')

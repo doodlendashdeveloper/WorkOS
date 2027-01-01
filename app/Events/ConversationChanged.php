@@ -2,12 +2,12 @@
 
 namespace App\Events;
 
+use App\Models\Messaging\ConversationMember;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use App\Models\Messaging\ConversationMember;
 
 class ConversationChanged implements ShouldBroadcastNow, ShouldDispatchAfterCommit
 {
@@ -17,7 +17,8 @@ class ConversationChanged implements ShouldBroadcastNow, ShouldDispatchAfterComm
         public int $conversationId,
         public string $change,
         public ?int $actorEmployeeId = null,
-        public ?int $messageId = null,
+        public int|string|null $messageId = null,
+        public array $messageIds = [],
     ) {}
 
     public function broadcastOn(): array
@@ -40,6 +41,7 @@ class ConversationChanged implements ShouldBroadcastNow, ShouldDispatchAfterComm
             'change' => $this->change,
             'actorEmployeeId' => $this->actorEmployeeId,
             'messageId' => $this->messageId,
+            'messageIds' => $this->messageIds,
         ];
     }
 

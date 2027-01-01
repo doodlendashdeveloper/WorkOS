@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="app-url" content="{{ url('/') }}">
+  <meta name="employee-id" content="{{ auth()->user()?->employeeProfile?->id ?? '' }}">
   <title>{{ $title ?? 'Dashboard' }} — WorkOS</title>
   <meta name="description" content="WorkOS — Enterprise Company Workforce & Project Management Platform">
   <link rel="icon" type="image/png" href="{{ asset('assets/theme/img/favicon.png') }}">

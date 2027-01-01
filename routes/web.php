@@ -185,6 +185,7 @@ Route::post('/api/messages/{message}/update', [MessageController::class, 'update
 Route::delete('/api/messages/{message}', [MessageController::class, 'destroy']);
 Route::get('/api/messages/attachments/{attachment}', [MessageController::class, 'attachment']);
 Route::get('/api/messages/poll', [MessageController::class, 'poll']);
+Route::get('/api/conversations/{conversation}/updates', [ConversationController::class, 'updates'])->name('api.conversations.updates');
 Route::post('/api/conversations/{conversation}/voice-calls', [VoiceCallController::class, 'start'])->name('voice-calls.start');
 Route::get('/api/voice-calls/incoming', [VoiceCallController::class, 'incoming'])->name('voice-calls.incoming');
 Route::get('/api/voice-calls/{call}', [VoiceCallController::class, 'show'])->name('voice-calls.show');

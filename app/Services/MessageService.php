@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Events\ConversationChanged;
+use App\Models\Messaging\CallSession;
 use App\Models\Messaging\Conversation;
 use App\Models\Messaging\ConversationMember;
-use App\Models\Messaging\CallSession;
 use App\Models\Messaging\Message;
 use App\Models\Messaging\MessageAttachment;
 use App\Models\Messaging\MessageReaction;
@@ -49,13 +49,14 @@ class MessageService
         $latestCall = CallSession::where('conversation_id', $conversation->id)
             ->where('status', 'ended')
             ->latest('ended_at')
-            ->first(['id']);
+            ->first(['id', 'ended_at']);
 
         return [
             'latestId' => $latest?->id,
             'latestAt' => optional($latest?->created_at)->toIso8601String(),
             'latestChangedAt' => optional($latestChanged?->updated_at)->toIso8601String(),
             'latestCallId' => $latestCall?->id,
+            'latestCallAt' => optional($latestCall?->ended_at)->toIso8601String(),
         ];
     }
 
@@ -105,7 +106,7 @@ class MessageService
             return $message;
         });
 
-        ConversationChanged::dispatch($conversation->id, 'reply.created', $employee->id, $reply->id);
+        ConversationChanged::dispatch($conversation->id, 'reply.created', $employee->id, $parent->id);
 
         return $reply;
     }
@@ -148,11 +149,11 @@ class MessageService
             return;
         }
 
-        $hasNewReads = DB::transaction(function () use ($conversation, $employee) {
+        $newReadMessageIds = DB::transaction(function () use ($conversation, $employee) {
             $member = ConversationMember::where('conversation_id', $conversation->id)
                 ->where('employee_id', $employee->id)->first();
             if (! $member) {
-                return false;
+                return [];
             }
 
             $messageIds = Message::where('conversation_id', $conversation->id)
@@ -168,11 +169,16 @@ class MessageService
             }
             $member->update(['last_read_at' => $now]);
 
-            return $newMessageIds->isNotEmpty();
+            return $newMessageIds->map(fn ($id) => (int) $id)->all();
         });
 
-        if ($hasNewReads) {
-            ConversationChanged::dispatch($conversation->id, 'messages.read', $employee->id);
+        if ($newReadMessageIds !== []) {
+            ConversationChanged::dispatch(
+                $conversation->id,
+                'messages.read',
+                $employee->id,
+                messageIds: $newReadMessageIds
+            );
         }
     }
 

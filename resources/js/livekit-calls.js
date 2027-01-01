@@ -552,7 +552,7 @@ function displayCallError(error) {
     else window.alert(error.message || 'Could not start the voice call.');
 }
 
-async function startCall(callType, sourceButton) {
+export async function startCall(callType, sourceButton) {
     if (!sourceButton || activeCallId || startingCall || acceptingCall || pendingInvite || endingCall) return;
     startingCall = true;
     sourceButton.disabled = true;
@@ -698,8 +698,6 @@ async function declineIncomingCall() {
     } catch { /* the incoming prompt is dismissed locally */ }
 }
 
-callButton?.addEventListener('click', () => startCall('audio', callButton));
-videoCallButton?.addEventListener('click', () => startCall('video', videoCallButton));
 document.getElementById('acceptVoiceCall')?.addEventListener('click', acceptIncomingCall);
 document.getElementById('declineVoiceCall')?.addEventListener('click', declineIncomingCall);
 callHangupButton?.addEventListener('click', () => finishCall('', true));

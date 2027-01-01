@@ -64,7 +64,7 @@ class VoiceCallController extends Controller
             return $call;
         });
 
-        ConversationChanged::dispatch($conversation->id, 'call.started', $employee->id);
+        ConversationChanged::dispatch($conversation->id, 'call.started', $employee->id, $call->id);
 
         return response()->json([
             'call' => $this->callPayload($call->load('participants.employee.user'), $employee->id),
@@ -168,7 +168,7 @@ class VoiceCallController extends Controller
         });
 
         if ($call->fresh()->status === 'ended') {
-            ConversationChanged::dispatch($call->conversation_id, 'call.ended', $employee->id);
+            ConversationChanged::dispatch($call->conversation_id, 'call.ended', $employee->id, $call->id);
         }
 
         return response()->json(['ok' => true]);
@@ -200,7 +200,7 @@ class VoiceCallController extends Controller
         });
 
         if ($call->fresh()->status === 'ended') {
-            ConversationChanged::dispatch($call->conversation_id, 'call.ended', $employee->id);
+            ConversationChanged::dispatch($call->conversation_id, 'call.ended', $employee->id, $call->id);
         }
 
         return response()->json(['ok' => true]);
@@ -278,11 +278,11 @@ class VoiceCallController extends Controller
     {
         $this->ensureLiveKitConfigured();
 
-        $tokenOptions = (new AccessTokenOptions())
+        $tokenOptions = (new AccessTokenOptions)
             ->setIdentity('workos-employee-'.$employee->id)
             ->setName($employee->name ?? 'WorkOS teammate')
             ->setTtl(10 * 60);
-        $grant = (new VideoGrant())
+        $grant = (new VideoGrant)
             ->setRoomJoin()
             ->setRoomName($call->room_name)
             ->setCanPublish()

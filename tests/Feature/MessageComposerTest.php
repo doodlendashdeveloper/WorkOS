@@ -1,12 +1,15 @@
 <?php
 
+use App\Events\ConversationChanged;
 use App\Models\Messaging\Conversation;
 use App\Models\Messaging\ConversationMember;
 use App\Models\Messaging\Message;
 use App\Models\Organization\EmployeeProfile;
 use App\Models\User;
+use App\Services\MessageService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
@@ -121,8 +124,9 @@ it('sanitizes historical message bodies when they are rendered', function () {
         ->get('/messages?channel='.$this->conversation->id)
         ->assertOk()
         ->assertSee('<strong>bold</strong>', false)
-        ->assertDontSee('<img', false)
         ->assertDontSee('onerror', false);
+
+    expect(Message::findOrFail($messageId)->safeBody())->not->toContain('<img');
 });
 
 it('sanitizes formatted message edits before persisting them', function () {
@@ -152,7 +156,7 @@ it('refreshes polling state after a message is edited or deleted', function () {
         'body' => 'Original message',
     ]);
     $message->forceFill(['updated_at' => now()->subMinute()])->saveQuietly();
-    $before = app(\App\Services\MessageService::class)->latestState($this->conversation)['latestChangedAt'];
+    $before = app(MessageService::class)->latestState($this->conversation)['latestChangedAt'];
     $currentTime = now();
 
     Carbon::setTestNow($currentTime->copy()->addSeconds(2));
@@ -197,3 +201,104 @@ it('keeps the existing 5000-character message limit after formatting markup', fu
 
     $this->assertDatabaseCount('messages', 1);
 });
+
+it('returns only requested conversation message updates and denies nonmembers', function () {
+    $message = Message::create([
+        'conversation_id' => $this->conversation->id,
+        'sender_id' => $this->employee->id,
+        'body' => '<p>Realtime update</p>',
+    ]);
+
+    $this->actingAs($this->user)
+        ->getJson(route('api.conversations.updates', $this->conversation).'?message_ids[]='.$message->id)
+        ->assertOk()
+        ->assertJsonCount(1, 'items')
+        ->assertJsonPath('items.0.id', 'msg-'.$message->id)
+        ->assertJsonPath('items.0.kind', 'message')
+        ->assertJsonPath('items.0.html', fn ($html) => str_contains($html, 'Realtime update'));
+
+    $other = User::factory()->create(['is_active' => true]);
+    $other->assignRole('Employee');
+    EmployeeProfile::create([
+        'user_id' => $other->id,
+        'employee_code' => 'MSG-'.str()->random(10),
+        'employment_status' => 'active',
+    ]);
+
+    $this->actingAs($other)
+        ->getJson(route('api.conversations.updates', $this->conversation))
+        ->assertForbidden();
+});
+
+it('authorizes private conversation and user websocket channels by membership', function () {
+    config([
+        'broadcasting.default' => 'reverb',
+        'broadcasting.connections.reverb.key' => 'test-reverb-key',
+        'broadcasting.connections.reverb.secret' => 'test-reverb-secret',
+        'broadcasting.connections.reverb.app_id' => 'test-reverb-app',
+    ]);
+    Broadcast::forgetDrivers();
+    require base_path('routes/channels.php');
+
+    $other = User::factory()->create(['is_active' => true]);
+    $other->assignRole('Employee');
+    $otherEmployee = EmployeeProfile::create([
+        'user_id' => $other->id,
+        'employee_code' => 'MSG-'.str()->random(10),
+        'employment_status' => 'active',
+    ]);
+
+    expect($this->conversation->members()->pluck('employee_id')->all())->toBe([$this->employee->id]);
+    expect($other->employeeProfile?->id)->toBe($otherEmployee->id);
+
+    $channelHandlers = Broadcast::connection()->getChannels();
+    expect(($channelHandlers['conversation.{conversation}'])($other, $this->conversation))->toBeFalse();
+
+    $socket = ['socket_id' => '1234.5678'];
+    $this->actingAs($this->user)
+        ->postJson('/broadcasting/auth', [...$socket, 'channel_name' => 'private-conversation.'.$this->conversation->id])
+        ->assertOk();
+    $this->actingAs($other)
+        ->postJson('/broadcasting/auth', [...$socket, 'channel_name' => 'private-conversation.'.$this->conversation->id])
+        ->assertForbidden();
+    $this->actingAs($this->user)
+        ->postJson('/broadcasting/auth', [...$socket, 'channel_name' => 'private-user.'.$this->employee->id])
+        ->assertOk();
+    $this->actingAs($this->user)
+        ->postJson('/broadcasting/auth', [...$socket, 'channel_name' => 'private-user.'.$otherEmployee->id])
+        ->assertForbidden();
+    auth()->logout();
+    $this->postJson('/broadcasting/auth', [...$socket, 'channel_name' => 'private-conversation.'.$this->conversation->id])
+        ->assertForbidden();
+});
+
+it('broadcasts chat changes to private user channels without a queue', function () {
+    $other = User::factory()->create(['is_active' => true]);
+    $other->assignRole('Employee');
+    $otherEmployee = EmployeeProfile::create([
+        'user_id' => $other->id,
+        'employee_code' => 'MSG-'.str()->random(10),
+        'employment_status' => 'active',
+    ]);
+    ConversationMember::create([
+        'conversation_id' => $this->conversation->id,
+        'employee_id' => $otherEmployee->id,
+    ]);
+
+    $event = new ConversationChanged($this->conversation->id, 'message.created', $this->employee->id, 123);
+    $callEvent = new ConversationChanged($this->conversation->id, 'call.started', $this->employee->id, '11111111-1111-4111-8111-111111111111');
+
+    expect($callEvent->broadcastOn())->toHaveCount(2)
+        ->and($callEvent->broadcastWith()['change'])->toBe('call.started')
+        ->and($event)->toBeInstanceOf(\Illuminate\Contracts\Broadcasting\ShouldBroadcastNow::class)
+        ->and(collect($event->broadcastOn())->map(fn ($channel) => $channel->name)->all())
+        ->toBe(['private-user.'.$this->employee->id, 'private-user.'.$otherEmployee->id])
+        ->and($event->broadcastWith())->toBe([
+            'conversationId' => $this->conversation->id,
+            'change' => 'message.created',
+            'actorEmployeeId' => $this->employee->id,
+            'messageId' => 123,
+            'messageIds' => [],
+        ]);
+});
+

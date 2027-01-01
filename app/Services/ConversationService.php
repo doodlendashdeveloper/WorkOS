@@ -36,13 +36,10 @@ class ConversationService
             return 0;
         }
 
-        return ConversationMember::where('employee_id', $employee->id)
-            ->get()
-            ->sum(fn (ConversationMember $m) => Message::where('conversation_id', $m->conversation_id)
-                ->where('sender_id', '!=', $employee->id)
-                ->whereNull('deleted_at')
-                ->when($m->last_read_at, fn ($q, $at) => $q->where('created_at', '>', $at))
-                ->count());
+        $conversationIds = ConversationMember::where('employee_id', $employee->id)
+            ->pluck('conversation_id');
+
+        return array_sum($this->unreadCounts($conversationIds, $employee->id));
     }
 
     public function find(int $id): ?Conversation
@@ -119,7 +116,7 @@ class ConversationService
             return $existing;
         }
 
-        return DB::transaction(function () use ($user, $me, $target) {
+        return DB::transaction(function () use ($me, $target) {
             $conversation = Conversation::create([
                 'type' => 'direct',
                 'created_by' => $me->id,

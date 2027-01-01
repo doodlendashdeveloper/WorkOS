@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Messaging\Conversation;
 use App\Models\Messaging\CallSession;
+use App\Models\Messaging\Conversation;
+use App\Models\Messaging\Message;
 use App\Models\Organization\EmployeeProfile;
 use App\Services\ConversationService;
+use App\Services\MessageService;
 use Illuminate\Http\Request;
 
 class ConversationController extends Controller
@@ -29,9 +31,9 @@ class ConversationController extends Controller
             if ($activeModel) {
                 // Mark the thread read once the user actually opens it.
                 $this->conversations->isMember($activeModel, $request->user())
-                    && app(\App\Services\MessageService::class)->markRead($activeModel);
+                    && app(MessageService::class)->markRead($activeModel);
                 // Chronological order for the thread view (query returns newest first).
-                $messages = app(\App\Services\MessageService::class)->thread($activeModel)
+                $messages = app(MessageService::class)->thread($activeModel)
                     ->getCollection()->reverse()->values()
                     ->map(fn ($m) => $this->messageArray($m, $request->user()));
                 $callLogs = CallSession::with(['participants.employee.user'])
@@ -43,7 +45,7 @@ class ConversationController extends Controller
                     ->map(fn (CallSession $call) => $this->callLogArray($call, $request->user()->employeeProfile?->id))
                     ->filter();
                 $messages = $messages->concat($callLogs)->sortBy('sortAt')->values();
-                $messageState = app(\App\Services\MessageService::class)->latestState($activeModel);
+                $messageState = app(MessageService::class)->latestState($activeModel);
                 // Refresh unread badge after marking read.
                 $channels = $this->conversations->inbox($request->user());
                 $active = collect($channels)->firstWhere('id', $active['id']) ?? $active;
@@ -60,6 +62,121 @@ class ConversationController extends Controller
             'messageEmployees' => EmployeeProfile::with('user')->where('employment_status', 'active')
                 ->orderBy('employee_code')->get(),
         ]);
+    }
+
+    public function updates(Request $request, Conversation $conversation)
+    {
+        $this->authorize('view', $conversation);
+        $user = $request->user();
+        $employee = $user->employeeProfile;
+        abort_unless($employee, 403);
+
+        $filters = $request->validate([
+            'message_ids' => ['nullable', 'array', 'max:100'],
+            'message_ids.*' => ['integer'],
+            'call_ids' => ['nullable', 'array', 'max:50'],
+            'call_ids.*' => ['uuid'],
+            'since_id' => ['nullable', 'integer', 'min:0'],
+            'changed_since' => ['nullable', 'date'],
+            'call_since' => ['nullable', 'date'],
+        ]);
+
+        $conversation->loadMissing(['members.employee.user', 'project', 'department', 'team']);
+        $messageIds = collect($filters['message_ids'] ?? [])->map(fn ($id) => (int) $id);
+        if (isset($filters['since_id']) || isset($filters['changed_since'])) {
+            $changedMessages = Message::withTrashed()
+                ->where('conversation_id', $conversation->id)
+                ->where(function ($query) use ($filters) {
+                    if (isset($filters['since_id'])) {
+                        $query->where('id', '>', $filters['since_id']);
+                    }
+                    if (isset($filters['changed_since'])) {
+                        $method = isset($filters['since_id']) ? 'orWhere' : 'where';
+                        $query->{$method}('updated_at', '>', $filters['changed_since']);
+                    }
+                })
+                ->limit(100)
+                ->get(['id', 'parent_id']);
+            $messageIds = $messageIds->merge($changedMessages->map(fn (Message $message) => $message->parent_id ?: $message->id));
+        }
+
+        $messageIds = $messageIds->unique()->values();
+        $messages = Message::withTrashed()
+            ->where('conversation_id', $conversation->id)
+            ->whereNull('parent_id')
+            ->whereIn('id', $messageIds)
+            ->with([
+                'sender.user', 'attachments', 'reads',
+                'reactions' => fn ($query) => $query->select('id', 'message_id', 'employee_id', 'emoji'),
+                'replies' => fn ($query) => $query->whereNull('deleted_at')->with('sender.user')->orderBy('created_at'),
+            ])
+            ->get();
+
+        $renderContext = $this->messageRenderContext($user);
+        $items = $messages->map(function (Message $message) use ($user, $renderContext) {
+            $data = $this->messageArray($message, $user);
+
+            return [
+                'id' => 'msg-'.$message->id,
+                'kind' => 'message',
+                'dateKey' => $data['dateKey'],
+                'dateLabel' => $data['dateLabel'],
+                'sortAt' => $data['sortAt'],
+                'html' => view('messages.partials.message-item', ['m' => $data, ...$renderContext])->render(),
+            ];
+        })->all();
+
+        $callIds = $filters['call_ids'] ?? [];
+        $calls = CallSession::with(['participants.employee.user'])
+            ->where('conversation_id', $conversation->id)
+            ->where('status', 'ended')
+            ->when($callIds !== [], fn ($query) => $query->whereIn('id', $callIds))
+            ->when(isset($filters['call_since']), fn ($query) => $query->where('ended_at', '>', $filters['call_since']))
+            ->when($callIds === [] && ! isset($filters['call_since']), fn ($query) => $query->whereRaw('1 = 0'))
+            ->get()
+            ->map(fn (CallSession $call) => $this->callLogArray($call, $employee->id))
+            ->filter()
+            ->map(fn (array $data) => [
+                'id' => 'chat-'.$data['id'],
+                'kind' => 'call',
+                'dateKey' => $data['dateKey'],
+                'dateLabel' => $data['dateLabel'],
+                'sortAt' => $data['sortAt'],
+                'html' => view('messages.partials.call-log-item', ['m' => $data])->render(),
+            ])
+            ->all();
+
+        $unreadCounts = $this->conversations->unreadCounts(collect([$conversation->id]), $employee->id);
+        $unread = (int) ($unreadCounts[$conversation->id] ?? 0);
+
+        return response()->json([
+            'items' => [...$items, ...$calls],
+            'summary' => [
+                ...$this->conversations->channelArray($conversation, $employee->id, $unread),
+                'totalUnread' => $this->conversations->totalUnread($user),
+            ],
+            'latest' => app(MessageService::class)->latestState($conversation),
+        ]);
+    }
+
+    private function messageRenderContext($user): array
+    {
+        $employeeId = $user->employeeProfile?->id;
+        $initials = fn ($name) => strtoupper(mb_substr($name ?? '?', 0, 1));
+
+        return [
+            'myEmployeeId' => $employeeId,
+            'me' => $user,
+            'meEmp' => getEmployeeById($employeeId),
+            'initials' => $initials,
+            'chatAvatar' => function ($employee, $name) use ($initials) {
+                $initial = $employee['initials'] ?? $initials($name);
+                $color = $employee['color'] ?? 'var(--wo-primary)';
+
+                return '<span class="d-inline-flex align-items-center justify-content-center w-100 h-100 fw-semibold" style="background:'.$color.';border-radius:50%;font-size:.7rem;color:#fff;">'.$initial.'</span>';
+            },
+            'voiceWaveHeights' => [28, 42, 35, 58, 38, 72, 46, 31, 64, 44, 82, 52, 36, 68, 48, 92, 55, 40, 74, 34, 62, 45, 86, 51, 32, 70, 43, 96, 58, 37, 66, 49],
+        ];
     }
 
     /** Start a DM or create a group conversation. */
@@ -93,7 +210,7 @@ class ConversationController extends Controller
     }
 
     /** Shape a message for the thread view (keeps the original array contract). */
-    private function messageArray(\App\Models\Messaging\Message $m, $user): array
+    private function messageArray(Message $m, $user): array
     {
         $myId = $user->employeeProfile?->id;
         $createdAt = $m->created_at;
